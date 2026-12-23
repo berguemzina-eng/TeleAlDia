@@ -15,14 +15,9 @@ adb shell monkey -p $A -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null
 foto 1-inicio 12
 t DPAD_CENTER; foto 2-actualizar 15
 t DPAD_DOWN DPAD_CENTER; sleep 25; t DPAD_RIGHT DPAD_CENTER; foto 3-instalada 15; echo "DESPUES: $(ver)"
-ir 2; foto 4-acelerar
-ir 4; foto 5-diseno
-t DPAD_RIGHT DPAD_CENTER; foto 6-oceano 3
-t DPAD_DOWN DPAD_CENTER; foto 7-fondo 3
-ir 3; t DPAD_CENTER; foto 8-escritorio 4
-ir 4; t DPAD_DOWN DPAD_RIGHT DPAD_CENTER; sleep 2; foto 9-tras-fondo; ir 3; t DPAD_CENTER; foto 10-escritorio2 4
-ir 4; t DPAD_RIGHT DPAD_CENTER; sleep 2; t DPAD_RIGHT DPAD_CENTER; sleep 2; ir 5; foto 11-android
-ir 6; foto 12-fuentes; ir 7; foto 13-acerca
+ir 0; foto 4-inicio
+ir 4; t DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; sleep 2; t DPAD_DOWN DPAD_RIGHT DPAD_CENTER; foto 5-diseno 3; ir 3; t DPAD_CENTER; foto 6-escritorio 4
+ir 4; adb shell am force-stop $A; ir 4; t DPAD_RIGHT DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; sleep 2; t DPAD_DOWN DPAD_RIGHT DPAD_CENTER; foto 7-diseno 3; ir 3; t DPAD_CENTER; foto 8-escritorio 4
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | head -40
 echo "PROCESO: $(adb shell pidof $A)"
 exit 0

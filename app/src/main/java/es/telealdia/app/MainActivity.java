@@ -15,6 +15,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -412,6 +413,11 @@ public class MainActivity extends Activity {
         im.setImageBitmap(imagen);
         im.setScaleType(ImageView.ScaleType.CENTER_CROP);
         caja.addView(im, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        View borde = new View(this);
+        GradientDrawable linea = Estilo.caja(this, Color.TRANSPARENT);
+        linea.setStroke(dp(1), FOCO);
+        borde.setBackground(linea);
+        caja.addView(borde, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         caja.setOnClickListener(v -> {
             if (ocupado) { decir("Espera a que termine, o pulsa Parar.", SUAVE); return; }
             Estilo.prefs(this).edit().putInt(clave, n).apply();
@@ -618,7 +624,7 @@ public class MainActivity extends Activity {
 
     private static String cuando(long fecha) {
         long dias = (System.currentTimeMillis() - fecha) / (24L * 3600 * 1000);
-        return dias < 1 ? "hace menos de un día" : dias == 1 ? "hace 1 día" : "hace " + dias + " días";
+        return dias < 1 ? "hace poco" : dias == 1 ? "hace 1 día" : "hace " + dias + " días";
     }
 
     private static long espacioLibre() {
