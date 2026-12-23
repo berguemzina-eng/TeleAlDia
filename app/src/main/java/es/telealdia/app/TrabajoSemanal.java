@@ -20,7 +20,6 @@ public class TrabajoSemanal extends JobService {
         js.schedule(new JobInfo.Builder(ID, new ComponentName(c, TrabajoSemanal.class))
                 .setPeriodic(Historial.SEMANA)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPersisted(true)
                 .build());
     }
 
