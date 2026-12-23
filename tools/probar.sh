@@ -4,7 +4,9 @@ foto(){ sleep "${2:-2}"; adb exec-out screencap -p > capturas/$1.png; }
 t(){ for k in "$@"; do adb shell input keyevent $k; sleep 0.7; done; }
 ver(){ adb shell dumpsys package com.limelight | grep -m1 versionName; }
 echo "ANDROID $(adb shell getprop ro.build.version.release)"
-adb install -r TeleAlDia.apk
+adb install anterior.apk; echo "ANTERIOR: $(adb shell dumpsys package $A | grep -m1 versionName)"
+adb install -r TeleAlDia.apk; echo "ENCIMA: $(adb shell dumpsys package $A | grep -m1 versionName)"
+adb shell dumpsys package $A | grep -m1 -E "flags=\["; adb shell dumpsys package $A | sed -n '/requested permissions/,/install permissions/p'
 ls vieja; adb install vieja/*.apk; echo "ANTES: $(ver)"
 adb shell appops set $A REQUEST_INSTALL_PACKAGES allow
 adb logcat -c; sleep 20
@@ -14,6 +16,7 @@ t DPAD_CENTER; foto 2-buscado 15
 t DPAD_DOWN DPAD_CENTER; foto 3-descargando 1; foto 4-confirmar 25
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -oE 'text="[^"]+"[^>]*focused="[a-z]+"' | grep -oE 'text="[^"]+"|focused="true"' | tr '\n' ' '; echo
 t DPAD_RIGHT DPAD_CENTER; foto 5-tras-instalar 15; echo "DESPUES: $(ver)"
+adb shell am start -n $A/.MainActivity --ei seccion 2 >/dev/null; foto 5b-acelerar
 t BACK; adb shell am start -n $A/.MainActivity --ei seccion 3 >/dev/null; foto 6-mipantalla
 t DPAD_DOWN DPAD_CENTER; foto 7-activada 3
 adb shell dumpsys activity activities | grep -m1 mResumedActivity

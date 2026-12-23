@@ -227,8 +227,7 @@ public class MainActivity extends Activity {
         ActivityManager.MemoryInfo m = memoria();
         titulo("Acelerar la tele", "Memoria libre: " + Logica.tamano(m.availMem) + " de " + Logica.tamano(m.totalMem)
                 + "  ·  Espacio libre: " + Logica.tamano(espacioLibre()));
-        principal = boton("Cerrar apps en segundo plano", true, v -> cerrarApps());
-        boton("Opciones de desarrollador (animaciones a 0,5x)", false, v -> {
+        principal = boton("Opciones de desarrollador (animaciones a 0,5x)", true, v -> {
             if (Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 0)
                 decir("Primero actívalas: en Información, pulsa 7 veces sobre Compilación.", ACENTO);
             else abrir(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
@@ -466,21 +465,6 @@ public class MainActivity extends Activity {
         } finally {
             apk.delete();
         }
-    }
-
-    private void cerrarApps() {
-        if (ocupado) { decir("Espera a que termine, o pulsa Parar.", SUAVE); return; }
-        final ActivityManager am = getSystemService(ActivityManager.class);
-        final long antes = memoria().availMem;
-        for (ApplicationInfo a : getPackageManager().getInstalledApplications(0))
-            if ((a.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !a.packageName.equals(getPackageName()))
-                am.killBackgroundProcesses(a.packageName);
-        decir("Cerrando…", SUAVE);
-        contenido.postDelayed(() -> {
-            long ganado = memoria().availMem - antes;
-            decir(ganado > 5L << 20 ? "Liberados " + Logica.tamano(ganado) + " de memoria."
-                    : "Listo. Casi no había nada que cerrar.", VERDE);
-        }, 1500);
     }
 
     private void empezar() {

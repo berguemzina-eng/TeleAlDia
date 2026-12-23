@@ -28,6 +28,16 @@ android {
         }
     }
 
+    buildTypes {
+        release {
+            // Versión final: sin modo de pruebas, con la misma clave para instalarse encima.
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    lint { checkReleaseBuilds false }
+
     buildFeatures { buildConfig true }
 
     compileOptions {

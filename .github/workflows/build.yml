@@ -26,10 +26,10 @@ jobs:
           gradle-version: "8.7"
 
       - name: Probar y compilar
-        run: gradle testDebugUnitTest assembleDebug --no-daemon --stacktrace -Pnumero=${{ github.run_number }} -Prepo=${{ github.repository }}
+        run: gradle testDebugUnitTest assembleRelease --no-daemon --stacktrace -Pnumero=${{ github.run_number }} -Prepo=${{ github.repository }}
 
       - name: Preparar APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk TeleAlDia.apk
+        run: cp app/build/outputs/apk/release/app-release.apk TeleAlDia.apk
 
       - uses: actions/upload-artifact@v4
         with:
