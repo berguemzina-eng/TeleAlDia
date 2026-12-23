@@ -47,10 +47,10 @@
             android:taskAffinity="es.telealdia.app.pantalla"
             tools:ignore="DiscouragedApi" />
 
-        <!-- Apagado hasta que el usuario lo active en «Mi pantalla». -->
+        <!-- Apagado hasta que el usuario lo active en «Mi pantalla». Sin icono propio:
+             la tele enseña uno solo por app, y este taparía el de Tele al Día. -->
         <activity-alias
             android:name=".BotonInicio"
-            android:banner="@drawable/banner_pantalla"
             android:enabled="false"
             android:exported="true"
             android:label="@string/mi_pantalla"
@@ -59,10 +59,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
 

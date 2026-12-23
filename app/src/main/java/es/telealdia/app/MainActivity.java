@@ -282,19 +282,19 @@ public class MainActivity extends Activity {
         getPackageManager().setComponentEnabledSetting(aliasInicio(), si
                 ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP);
-        mostrar(PANTALLA);
-        principal.requestFocus();
-        if (!si) { decir("Hecho. El botón Inicio vuelve a la pantalla de Xiaomi.", VERDE); return; }
         ResolveInfo r = getPackageManager().resolveActivity(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
         String quien = r == null ? "" : r.activityInfo.packageName;
-        if (getPackageName().equals(quien)) decir("Listo. Pulsa Inicio en el mando para verla.", VERDE);
-        else if ("android".equals(quien)) decir("Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».", ACENTO);
-        else {
-            decir("Esta tele reserva el botón Inicio para la de Xiaomi. Tienes «Mi pantalla» como una app más.", ACENTO);
-            try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
-            catch (ActivityNotFoundException | SecurityException e) { /* la tele no deja elegir */ }
-        }
+        // Si la de Xiaomi tiene prioridad, dejarla activada no serviría de nada.
+        boolean reservado = si && !getPackageName().equals(quien) && !"android".equals(quien);
+        if (reservado) getPackageManager().setComponentEnabledSetting(aliasInicio(),
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        mostrar(PANTALLA);
+        principal.requestFocus();
+        if (!si) decir("Hecho. El botón Inicio vuelve a la pantalla de Xiaomi.", VERDE);
+        else if (reservado) decir("Esta tele reserva el botón Inicio para la de Xiaomi. Abre la tuya con «Abrir mi pantalla».", ACENTO);
+        else if (getPackageName().equals(quien)) decir("Listo. Pulsa Inicio en el mando para verla.", VERDE);
+        else decir("Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».", ACENTO);
     }
 
     private void pantallaFuentes() {

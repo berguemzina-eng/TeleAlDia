@@ -19,8 +19,8 @@ t DPAD_DOWN DPAD_CENTER; foto 7-activada 3
 adb shell dumpsys activity activities | grep -m1 mResumedActivity
 echo "MENU:"; adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER | grep -i telealdia
 t HOME; foto 8-boton-inicio 4
-adb shell am start -W -n $A/.BotonInicio | grep Status; foto 9-escritorio 4
-adb shell input keyevent --longpress DPAD_CENTER; foto 10-opciones
+adb shell am start -n $A/.MainActivity --ei seccion 3 >/dev/null; sleep 2; t DPAD_CENTER; foto 9-escritorio 4
+adb shell input swipe 250 270 250 270 1500; foto 10-opciones
 t BACK HOME; adb shell am start -a android.intent.action.ALL_APPS >/dev/null 2>&1; foto 11-todas 4
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | head -40
 echo "PROCESO: $(adb shell pidof $A)"
