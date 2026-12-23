@@ -13,18 +13,9 @@ final class Fuentes {
 
     Fuentes(Context c) { prefs = c.getSharedPreferences("fuentes", Context.MODE_PRIVATE); }
 
-    /** Tus apps: se ofrecen aunque todavía no estén en la tele. */
-    static Map<String, String> propias() {
-        Map<String, String> m = new LinkedHashMap<>();
-        m.put("com.ninas.alifba", "berguemzina-eng/Alf");
-        m.put("com.cheikhiyya.tariqa", "berguemzina-eng/Cheikhiyya");
-        return m;
-    }
-
     /** Apps cuyo autor publica el APK en GitHub: paquete y repositorio. */
     static Map<String, String> catalogo() {
         Map<String, String> m = new LinkedHashMap<>();
-        m.putAll(propias());
         m.put("com.spocky.projengmenu", "spocky/miproja1");
         m.put("org.jellyfin.androidtv", "jellyfin/jellyfin-androidtv");
         m.put("com.limelight", "moonlight-stream/moonlight-android");

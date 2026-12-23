@@ -73,20 +73,6 @@ final class Buscador {
             }
             lista.add(h);
         }
-        for (Map.Entry<String, String> e : Fuentes.propias().entrySet()) {
-            if (cancelar.get()) return lista;
-            pendientes.remove(e.getValue());
-            boolean esta = false;
-            for (Hallazgo h : lista) esta |= e.getKey().equals(h.paquete);
-            if (esta) continue;
-            Hallazgo h = new Hallazgo();
-            h.paquete = e.getKey();
-            h.nombre = e.getValue().substring(e.getValue().indexOf('/') + 1);
-            aviso.texto("Comprobando " + h.nombre + "…");
-            github(h, e.getValue(), 0);
-            if (h.estado == Hallazgo.Estado.NUEVA) h.nota = "Es tuya y aún no está en la tele";
-            lista.add(h);
-        }
         // Repositorios añadidos a mano cuya app todavía no está instalada.
         for (String repo : pendientes) {
             if (cancelar.get()) return lista;
