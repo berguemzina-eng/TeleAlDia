@@ -5,6 +5,7 @@ on:
 jobs:
   tele:
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +27,8 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash tools/probar.sh
-      - uses: actions/upload-artifact@v4
+      - name: Guardar capturas en una rama aparte
         if: always()
-        with: { name: capturas, path: capturas/ }
+        run: |
+          cd capturas && git init -q -b capturas && git add . && git -c user.name=prueba -c user.email=prueba@example.com commit -qm capturas
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" capturas
