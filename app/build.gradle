@@ -1,0 +1,41 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'es.telealdia.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'es.telealdia.app'
+        minSdk 26
+        targetSdk 34
+        // En GitHub el número sube solo con cada compilación.
+        versionCode((project.findProperty('numero') ?: '1').toInteger())
+        versionName "1.${project.findProperty('numero') ?: '0'}"
+        // Repositorio propio: así la app también se busca a sí misma.
+        buildConfigField 'String', 'REPO', "\"${project.findProperty('repo') ?: ''}\""
+    }
+
+    signingConfigs {
+        // Clave fija: cada versión nueva se instala encima de la anterior.
+        debug {
+            storeFile rootProject.file('firma/telealdia.p12')
+            storeType 'PKCS12'
+            storePassword 'telealdia'
+            keyAlias 'telealdia'
+            keyPassword 'telealdia'
+        }
+    }
+
+    buildFeatures { buildConfig true }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
