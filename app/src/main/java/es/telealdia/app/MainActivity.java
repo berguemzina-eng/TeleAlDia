@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
         LinearLayout raiz = new LinearLayout(this);
         raiz.setBackgroundColor(FONDO);
 
-        menu = columna();
+        menu = zona(View.FOCUS_RIGHT);
         menu.setBackgroundColor(PANEL);
         menu.setPadding(dp(40), dp(32), dp(20), dp(27));
         TextView marca = texto("Tele al Día", 22, TEXTO, true);
@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
         }
         raiz.addView(menu, new LinearLayout.LayoutParams(dp(220), -1));
 
-        LinearLayout derecha = columna();
+        LinearLayout derecha = zona(View.FOCUS_LEFT);
         derecha.setPadding(dp(32), dp(32), dp(48), 0);
         desplaza = new ScrollView(this);
         desplaza.setFillViewport(false);
@@ -185,8 +185,8 @@ public class MainActivity extends Activity {
             mostrar(ACTUALIZAR);
             (todas != null ? todas : principal).requestFocus();
         });
-        if (hallazgos != null) dato("Apps", (n == 0 ? "Nada pendiente" : n == 1 ? "1 por actualizar" : n + " por actualizar")
-                + "  ·  se buscó " + cuando(historial.fecha()), n > 0 ? ACENTO : VERDE);
+        if (hallazgos != null && fechaCargada > 0) dato("Apps", (n == 0 ? "Nada pendiente" : n == 1 ? "1 por actualizar" : n + " por actualizar")
+                + "  ·  se buscó " + cuando(fechaCargada), n > 0 ? ACENTO : VERDE);
         dato("Android", Build.VERSION.RELEASE + "  ·  parche de seguridad " + parche(), TEXTO);
         boolean b64 = Build.SUPPORTED_64_BIT_ABIS.length > 0;
         dato("Procesador", (b64 ? "64 bits" : "32 bits") + "  ·  " + Build.SUPPORTED_ABIS[0], TEXTO);
@@ -282,19 +282,19 @@ public class MainActivity extends Activity {
         getPackageManager().setComponentEnabledSetting(aliasInicio(), si
                 ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP);
-        mostrar(PANTALLA);
-        principal.requestFocus();
-        if (!si) { decir("Hecho. El botón Inicio vuelve a la pantalla de Xiaomi.", VERDE); return; }
         ResolveInfo r = getPackageManager().resolveActivity(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
         String quien = r == null ? "" : r.activityInfo.packageName;
-        if (getPackageName().equals(quien)) decir("Listo. Pulsa Inicio en el mando para verla.", VERDE);
-        else if ("android".equals(quien)) decir("Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».", ACENTO);
-        else {
-            decir("Esta tele reserva el botón Inicio para la de Xiaomi. Tienes «Mi pantalla» como una app más.", ACENTO);
-            try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
-            catch (ActivityNotFoundException | SecurityException e) { /* la tele no deja elegir */ }
-        }
+        // Si la de Xiaomi tiene prioridad, dejarla activada no serviría de nada.
+        boolean reservado = si && !getPackageName().equals(quien) && !"android".equals(quien);
+        if (reservado) getPackageManager().setComponentEnabledSetting(aliasInicio(),
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        mostrar(PANTALLA);
+        principal.requestFocus();
+        if (!si) decir("Hecho. El botón Inicio vuelve a la pantalla de Xiaomi.", VERDE);
+        else if (reservado) decir("Esta tele reserva el botón Inicio para la de Xiaomi. Abre la tuya con «Abrir mi pantalla».", ACENTO);
+        else if (getPackageName().equals(quien)) decir("Listo. Pulsa Inicio en el mando para verla.", VERDE);
+        else decir("Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».", ACENTO);
     }
 
     private void pantallaFuentes() {
@@ -645,6 +645,25 @@ public class MainActivity extends Activity {
         v.setTextColor(color);
         if (negrita) v.setTypeface(null, Typeface.BOLD);
         return v;
+    }
+
+    /** Columna de la que el mando solo sale por un lado: derecha desde el menú, izquierda desde el contenido. */
+    private LinearLayout zona(final int salida) {
+        LinearLayout l = new LinearLayout(this) {
+            @Override public View focusSearch(View actual, int direccion) {
+                View v = super.focusSearch(actual, direccion);
+                if (v != null && dentro(v)) return v;
+                if (direccion != salida) return actual;
+                return salida == View.FOCUS_LEFT ? menu.getChildAt(seccion + 1) : principal;
+            }
+
+            private boolean dentro(View v) {
+                for (Object p = v; p instanceof View; p = ((View) p).getParent()) if (p == this) return true;
+                return false;
+            }
+        };
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
     }
 
     private LinearLayout columna() {

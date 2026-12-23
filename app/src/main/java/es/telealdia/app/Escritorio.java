@@ -82,11 +82,12 @@ public class Escritorio extends Activity {
         raiz.addView(cabecera);
 
         desplaza = new ScrollView(this);
-        desplaza.setClipToPadding(false);
-        desplaza.setPadding(dp(48), dp(16), dp(48), dp(27));
         rejilla = new LinearLayout(this);
         rejilla.setOrientation(LinearLayout.VERTICAL);
         rejilla.setClipChildren(false);
+        // El margen va aquí dentro para que no se corte el borde de la app elegida.
+        rejilla.setClipToPadding(false);
+        rejilla.setPadding(dp(48), dp(16), dp(48), dp(27));
         desplaza.addView(rejilla);
         raiz.addView(desplaza, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(raiz);

@@ -1,5 +1,6 @@
 package es.telealdia.app;
 
+import android.util.Log;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -7,8 +8,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
 import java.net.URL;
+import java.net.UnknownHostException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.net.ssl.SSLException;
 
 final class Red {
     private Red() {}
@@ -32,7 +36,30 @@ final class Red {
         return c;
     }
 
+    /** Pide un texto; si la conexión falla (wifi recién encendido, corte breve), lo intenta tres veces. */
     static String texto(String url) throws IOException {
+        for (int intento = 1; ; intento++) {
+            try { return textoUnaVez(url); }
+            catch (ErrorHttp e) { throw e; }
+            catch (IOException e) {
+                Log.w("TeleAlDia", "Intento " + intento + " de " + url, e);
+                if (intento == 3) throw e;
+                try { Thread.sleep(1500L * intento); }
+                catch (InterruptedException i) { Thread.currentThread().interrupt(); throw e; }
+            }
+        }
+    }
+
+    /** Explicación corta de por qué no se pudo comprobar. */
+    static String motivo(Exception e) {
+        if (e instanceof UnknownHostException) return "La tele no tiene internet o le falla el DNS";
+        if (e instanceof SocketTimeoutException) return "La conexión tardó demasiado";
+        if (e instanceof SSLException) return "Conexión segura rechazada: mira si la fecha y la hora de la tele son correctas";
+        if (e instanceof IOException) return "Falló la conexión a internet";
+        return "La respuesta no se entendió (" + e.getClass().getSimpleName() + ")";
+    }
+
+    private static String textoUnaVez(String url) throws IOException {
         HttpURLConnection c = abrir(url);
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
