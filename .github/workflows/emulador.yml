@@ -14,6 +14,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: "8.7" }
       - run: gradle assembleDebug --no-daemon -Pnumero=1000 -Prepo=${{ github.repository }} && cp app/build/outputs/apk/debug/app-debug.apk TeleAlDia.apk
+      - name: App antigua para probar una actualización de verdad
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release list -R moonlight-stream/moonlight-android -L 4
+          V=$(gh release list -R moonlight-stream/moonlight-android -L 2 --json tagName --jq '.[1].tagName')
+          mkdir -p vieja nueva; gh release view "$V" -R moonlight-stream/moonlight-android --json assets --jq '.assets[].name'
+          gh release download "$V" -R moonlight-stream/moonlight-android -p '*onRoot*.apk' -D vieja; ls vieja
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

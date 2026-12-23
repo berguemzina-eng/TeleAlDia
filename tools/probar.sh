@@ -1,26 +1,27 @@
 #!/bin/bash
 A=es.telealdia.app; mkdir -p capturas
 foto(){ sleep "${2:-2}"; adb exec-out screencap -p > capturas/$1.png; }
-t(){ for k in "$@"; do adb shell input keyevent $k; sleep 0.6; done; }
-echo "ANDROID $(adb shell getprop ro.build.version.release) $(adb shell getprop ro.build.characteristics)"
+t(){ for k in "$@"; do adb shell input keyevent $k; sleep 0.7; done; }
+ver(){ adb shell dumpsys package com.limelight | grep -m1 versionName; }
+echo "ANDROID $(adb shell getprop ro.build.version.release)"
 adb install -r TeleAlDia.apk
-echo "EN EL MENU DE LA TELE:"; adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER | grep -i telealdia
-adb logcat -c
-adb shell monkey -p $A -c android.intent.category.LEANBACK_LAUNCHER 1
-foto 0-arranque 1; foto 1-inicio 4; foto 2-tras-buscar 25
-# menu: subir del todo a la izquierda y recorrer secciones
-t DPAD_LEFT; t DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP
-t DPAD_DOWN DPAD_CENTER; foto 3-actualizar
-t DPAD_DOWN DPAD_CENTER; foto 4-acelerar
-t DPAD_DOWN DPAD_CENTER; foto 5-mipantalla
-t DPAD_RIGHT DPAD_DOWN DPAD_CENTER; foto 6-activar 3
-adb shell dumpsys activity activities | grep -m3 -iE "mResumedActivity|topResumed"
-adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER | grep -i telealdia
-t HOME; foto 7-boton-inicio 3
-adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n $A/.BotonInicio; foto 8-escritorio 4
-adb shell am start -W -n $A/.MainActivity --ei seccion 4; foto 9-android
-adb shell am start -W -n $A/.MainActivity --ei seccion 5; foto 10-fuentes
-echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | head -60
+ls vieja; adb install vieja/*.apk; echo "ANTES: $(ver)"
+adb shell appops set $A REQUEST_INSTALL_PACKAGES allow
+adb logcat -c; sleep 20
+adb shell monkey -p $A -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null
+foto 1-inicio 12
+t DPAD_CENTER; foto 2-buscado 15
+t DPAD_DOWN DPAD_CENTER; foto 3-descargando 1; foto 4-confirmar 25
+adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -oE 'text="[^"]+"[^>]*focused="[a-z]+"' | grep -oE 'text="[^"]+"|focused="true"' | tr '\n' ' '; echo
+t DPAD_RIGHT DPAD_CENTER; foto 5-tras-instalar 15; echo "DESPUES: $(ver)"
+t BACK; adb shell am start -n $A/.MainActivity --ei seccion 3 >/dev/null; foto 6-mipantalla
+t DPAD_DOWN DPAD_CENTER; foto 7-activada 3
+adb shell dumpsys activity activities | grep -m1 mResumedActivity
+echo "MENU:"; adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER | grep -i telealdia
+t HOME; foto 8-boton-inicio 4
+adb shell am start -W -n $A/.BotonInicio | grep Status; foto 9-escritorio 4
+adb shell input keyevent --longpress DPAD_CENTER; foto 10-opciones
+t BACK HOME; adb shell am start -a android.intent.action.ALL_APPS >/dev/null 2>&1; foto 11-todas 4
+echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | head -40
 echo "PROCESO: $(adb shell pidof $A)"
-adb shell dumpsys jobscheduler | grep -m2 "$A/.TrabajoSemanal"
 exit 0
