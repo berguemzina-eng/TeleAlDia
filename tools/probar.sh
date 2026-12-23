@@ -22,6 +22,7 @@ t HOME; foto 8-boton-inicio 4
 adb shell am start -n $A/.MainActivity --ei seccion 3 >/dev/null; sleep 2; t DPAD_CENTER; foto 9-escritorio 4
 adb shell input swipe 250 270 250 270 1500; foto 10-opciones
 t BACK HOME; adb shell am start -a android.intent.action.ALL_APPS >/dev/null 2>&1; foto 11-todas 4
+echo "RED:"; adb logcat -d -s TeleAlDia | head -30; adb shell date; adb shell dumpsys connectivity | grep -m3 -iE "Active default|NetworkAgentInfo"
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | head -40
 echo "PROCESO: $(adb shell pidof $A)"
 exit 0

@@ -126,7 +126,7 @@ final class Buscador {
                     : "GitHub respondió con error " + e.codigo;
         } catch (IOException | JSONException | RuntimeException e) {
             h.estado = Hallazgo.Estado.ERROR;
-            h.nota = "No se pudo comprobar (¿hay internet?)";
+            h.nota = Red.motivo(e);
         }
     }
 
@@ -161,7 +161,7 @@ final class Buscador {
                     : "F-Droid respondió con error " + e.codigo;
         } catch (IOException | JSONException | RuntimeException e) {
             h.estado = Hallazgo.Estado.ERROR;
-            h.nota = "No se pudo comprobar (¿hay internet?)";
+            h.nota = Red.motivo(e);
         }
     }
 
