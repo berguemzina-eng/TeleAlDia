@@ -12,6 +12,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -52,6 +53,7 @@ public class Escritorio extends Activity {
     private ScrollView desplaza;
     private TextView avisos;
     private String pintado = "";
+    private int diseno;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("escritorio", Context.MODE_PRIVATE); }
 
@@ -59,10 +61,13 @@ public class Escritorio extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Estilo.cargar(this);
+        diseno = Estilo.marca(this);
         prefs = prefs(this);
         LinearLayout raiz = new LinearLayout(this);
         raiz.setOrientation(LinearLayout.VERTICAL);
-        raiz.setBackgroundColor(Estilo.FONDO);
+        raiz.setBackground(new BitmapDrawable(getResources(),
+                Fondos.crear(Estilo.fondoElegido(this), Estilo.COLORES[Estilo.tema(this)], 960, 540)));
         raiz.setClipChildren(false);
 
         LinearLayout cabecera = new LinearLayout(this);
@@ -95,6 +100,7 @@ public class Escritorio extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (diseno != Estilo.marca(this)) { recreate(); return; }
         cargar();
     }
 

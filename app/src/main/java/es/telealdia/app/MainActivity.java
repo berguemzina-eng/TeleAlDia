@@ -1,5 +1,7 @@
 package es.telealdia.app;
 
+import static es.telealdia.app.Estilo.*;
+
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
@@ -8,8 +10,12 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -25,6 +31,8 @@ import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -42,15 +50,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
-    private static final int FONDO = Estilo.FONDO, PANEL = Estilo.PANEL, FILA = Estilo.FILA, FOCO = Estilo.FOCO;
-    private static final int TEXTO = Estilo.TEXTO, SUAVE = Estilo.SUAVE, ACENTO = Estilo.ACENTO;
-    private static final int VERDE = Estilo.VERDE, ROJO = Estilo.ROJO;
-
     static final String SECCION = "seccion";
-    static final int INICIO = 0, ACTUALIZAR = 1, ACELERAR = 2, PANTALLA = 3, ANDROID = 4, FUENTES = 5;
-    private static final String[] SECCIONES = {"Inicio", "Actualizar", "Acelerar", "Mi pantalla", "Android", "Fuentes"};
+    private static final String ENFOCAR = "enfocar";
+    static final int INICIO = 0, ACTUALIZAR = 1, ACELERAR = 2, PANTALLA = 3, DISENO = 4, ANDROID = 5, FUENTES = 6, ACERCA = 7;
+    private static final String[] SECCIONES = {"Inicio", "Actualizar", "Acelerar", "Mi pantalla", "Diseño", "Android", "Fuentes", "Acerca de"};
+    private static final int[] ICONOS = {R.drawable.ic_inicio, R.drawable.ic_actualizar, R.drawable.ic_acelerar,
+            R.drawable.ic_pantalla, R.drawable.ic_diseno, R.drawable.ic_android, R.drawable.ic_fuentes, R.drawable.ic_acerca};
 
     private final ExecutorService hilo = Executors.newSingleThreadExecutor();
+    private final ExecutorService hiloIconos = Executors.newSingleThreadExecutor();
     private final AtomicBoolean cancelar = new AtomicBoolean();
     private Fuentes fuentes;
     private Historial historial;
@@ -63,11 +71,13 @@ public class MainActivity extends Activity {
     private ScrollView desplaza;
     private TextView estado;
     private ProgressBar barra;
-    private Button principal, todas;
+    private View principal;
+    private Button todas;
     private final Map<Hallazgo, TextView[]> filas = new HashMap<>();
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Estilo.cargar(this);
         fuentes = new Fuentes(this);
         historial = new Historial(this);
         borrarDescargas();
@@ -77,7 +87,7 @@ public class MainActivity extends Activity {
 
         menu = zona(View.FOCUS_RIGHT);
         menu.setBackgroundColor(PANEL);
-        menu.setPadding(dp(40), dp(32), dp(20), dp(27));
+        menu.setPadding(dp(36), dp(30), dp(16), dp(20));
         TextView marca = texto("Tele al Día", 22, TEXTO, true);
         marca.setPadding(dp(12), 0, 0, dp(20));
         menu.addView(marca);
@@ -85,6 +95,9 @@ public class MainActivity extends Activity {
             final int n = i;
             TextView t = texto(SECCIONES[i], 17, TEXTO, false);
             t.setPadding(dp(12), dp(11), dp(12), dp(11));
+            t.setGravity(Gravity.CENTER_VERTICAL);
+            t.setCompoundDrawablesRelativeWithIntrinsicBounds(ICONOS[i], 0, 0, 0);
+            t.setCompoundDrawablePadding(dp(12));
             t.setFocusable(true);
             t.setBackground(fondo(PANEL, FOCO, ACENTO));
             t.setOnClickListener(v -> mostrar(n));
@@ -143,6 +156,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         cancelar.set(true);
         hilo.shutdown();
+        hiloIconos.shutdown();
         super.onDestroy();
     }
 
@@ -164,6 +178,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < SECCIONES.length; i++) {
             TextView t = (TextView) menu.getChildAt(i + 1);
             t.setTextColor(i == n ? ACENTO : TEXTO);
+            t.setCompoundDrawableTintList(ColorStateList.valueOf(i == n ? ACENTO : SUAVE));
             t.setTypeface(null, i == n ? Typeface.BOLD : Typeface.NORMAL);
         }
         switch (n) {
@@ -171,8 +186,10 @@ public class MainActivity extends Activity {
             case ACTUALIZAR: actualizar(); break;
             case ACELERAR: acelerar(); break;
             case PANTALLA: miPantalla(); break;
+            case DISENO: diseno(); break;
             case ANDROID: sistema(); break;
-            default: pantallaFuentes();
+            case FUENTES: pantallaFuentes(); break;
+            default: acerca();
         }
         if (!ocupado) estado.setText("");
     }
@@ -185,16 +202,48 @@ public class MainActivity extends Activity {
             mostrar(ACTUALIZAR);
             (todas != null ? todas : principal).requestFocus();
         });
-        if (hallazgos != null && fechaCargada > 0) dato("Apps", (n == 0 ? "Nada pendiente" : n == 1 ? "1 por actualizar" : n + " por actualizar")
-                + "  ·  se buscó " + cuando(fechaCargada), n > 0 ? ACENTO : VERDE);
+        LinearLayout tarjetas = new LinearLayout(this);
+        tarjetas.setPadding(0, dp(12), 0, dp(6));
+        boolean sabe = hallazgos != null && fechaCargada > 0;
+        tarjeta(tarjetas, "Apps", !sabe ? "Sin buscar" : n == 0 ? "Al día" : n == 1 ? "1 pendiente" : n + " pendientes",
+                sabe ? "Se buscó " + cuando(fechaCargada) : "Pulsa Buscar", -1, !sabe ? TEXTO : n > 0 ? ACENTO : VERDE);
+        long libre = espacioLibre(), total = new StatFs(Environment.getDataDirectory().getPath()).getTotalBytes();
+        boolean poco = libre < 2L << 30;
+        tarjeta(tarjetas, "Almacenamiento", Logica.tamano(libre) + " libres", poco ? "Poco: borra alguna app" : "de " + Logica.tamano(total),
+                1f - libre / (float) total, poco ? ROJO : TEXTO);
+        ActivityManager.MemoryInfo m = memoria();
+        tarjeta(tarjetas, "Memoria", Logica.tamano(m.availMem) + " libres", "de " + Logica.tamano(m.totalMem),
+                1f - m.availMem / (float) m.totalMem, m.lowMemory ? ROJO : TEXTO);
+        contenido.addView(tarjetas);
         dato("Android", Build.VERSION.RELEASE + "  ·  parche de seguridad " + parche(), TEXTO);
         boolean b64 = Build.SUPPORTED_64_BIT_ABIS.length > 0;
         dato("Procesador", (b64 ? "64 bits" : "32 bits") + "  ·  " + Build.SUPPORTED_ABIS[0], TEXTO);
-        ActivityManager.MemoryInfo m = memoria();
-        dato("Memoria", Logica.tamano(m.availMem) + " libres de " + Logica.tamano(m.totalMem), m.lowMemory ? ROJO : TEXTO);
-        long libre = espacioLibre();
-        boolean poco = libre < 2L << 30;
-        dato("Almacenamiento", Logica.tamano(libre) + " libres" + (poco ? "  ·  poco: borra alguna app" : ""), poco ? ROJO : TEXTO);
+    }
+
+    /** Dato grande con una barra de lo ocupado. Con usado negativo, sin barra. */
+    private void tarjeta(LinearLayout fila, String nombre, String valor, String detalle, float usado, int color) {
+        LinearLayout t = columna();
+        t.setPadding(dp(16), dp(14), dp(16), dp(14));
+        t.setBackground(Estilo.caja(this, PANEL));
+        t.addView(texto(nombre, 14, SUAVE, false));
+        TextView v = texto(valor, 20, color, true);
+        v.setSingleLine(true);
+        t.addView(v);
+        t.addView(texto(detalle, 13, SUAVE, false));
+        if (usado >= 0) {
+            LinearLayout riel = new LinearLayout(this);
+            riel.setBackground(Estilo.caja(this, FILA));
+            View lleno = new View(this);
+            lleno.setBackground(Estilo.caja(this, color == ROJO ? ROJO : ACENTO));
+            riel.addView(lleno, new LinearLayout.LayoutParams(0, -1, Math.max(.02f, usado)));
+            riel.addView(new View(this), new LinearLayout.LayoutParams(0, -1, Math.max(0f, 1f - usado)));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(6));
+            p.topMargin = dp(10);
+            t.addView(riel, p);
+        }
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+        if (fila.getChildCount() > 0) p.leftMargin = dp(12);
+        fila.addView(t, p);
     }
 
     private void actualizar() {
@@ -217,7 +266,7 @@ public class MainActivity extends Activity {
                         getPackageManager().getLaunchIntentForPackage("com.android.vending")));
         if (hallazgos.isEmpty()) parrafo("No hay apps instaladas que comprobar.");
         for (final Hallazgo h : hallazgos) {
-            TextView[] t = fila(h.nombre, "", v -> alPulsar(h));
+            TextView[] t = fila(h.nombre, "", h.versionActual == null ? null : h.paquete, v -> alPulsar(h));
             filas.put(h, t);
             pintar(h);
         }
@@ -240,7 +289,7 @@ public class MainActivity extends Activity {
             if ((a.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !a.packageName.equals(getPackageName())) apps.add(a);
         apps.sort((x, y) -> Long.compare(peso(y), peso(x)));
         for (final ApplicationInfo a : apps) {
-            fila(String.valueOf(pm.getApplicationLabel(a)), Logica.tamano(peso(a)), v ->
+            fila(String.valueOf(pm.getApplicationLabel(a)), Logica.tamano(peso(a)), a.packageName, v ->
                     abrir(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))));
         }
     }
@@ -319,7 +368,7 @@ public class MainActivity extends Activity {
         });
         parrafo("Añade solo proyectos en los que confíes: la app comprueba que el APK sea compatible, no que sea seguro.");
         for (final String repo : fuentes.repos()) {
-            fila(repo, "Pulsa para quitar", v -> {
+            fila(repo, "Pulsa para quitar", null, v -> {
                 fuentes.quitar(repo);
                 mostrar(FUENTES);
                 principal.requestFocus();
@@ -330,6 +379,79 @@ public class MainActivity extends Activity {
         StringBuilder s = new StringBuilder("F-Droid, para cualquier app instalada fuera de Google Play.");
         for (String repo : Fuentes.catalogo().values()) s.append("\n").append(repo);
         parrafo(s.toString());
+    }
+
+    private void diseno() {
+        titulo("Diseño", "Elige el color de la app y el fondo de Mi pantalla.");
+        subtitulo("Color");
+        LinearLayout f = hilera();
+        for (int i = 0; i < Estilo.TEMAS.length; i++)
+            muestra(f, Estilo.TEMAS[i], Fondos.muestra(Estilo.COLORES[i], dp(120), dp(68)), Estilo.tema(this) == i, "tema", i);
+        subtitulo("Fondo de Mi pantalla");
+        f = hilera();
+        for (int i = 0; i < Fondos.NOMBRES.length; i++)
+            muestra(f, Fondos.NOMBRES[i], Fondos.crear(i, Estilo.COLORES[Estilo.tema(this)], dp(120), dp(68)),
+                    Estilo.fondoElegido(this) == i, "fondo", i);
+    }
+
+    private LinearLayout hilera() {
+        LinearLayout f = new LinearLayout(this);
+        f.setPadding(0, dp(8), 0, dp(4));
+        contenido.addView(f);
+        return f;
+    }
+
+    private void muestra(LinearLayout fila, String nombre, Bitmap imagen, boolean elegida, final String clave, final int n) {
+        LinearLayout todo = columna();
+        FrameLayout caja = new FrameLayout(this);
+        caja.setBackground(Estilo.caja(this, FILA));
+        caja.setForeground(fondo(Color.TRANSPARENT, Color.TRANSPARENT, ACENTO));
+        caja.setClipToOutline(true);
+        caja.setFocusable(true);
+        caja.setContentDescription(nombre + (elegida ? ", elegido" : ""));
+        ImageView im = new ImageView(this);
+        im.setImageBitmap(imagen);
+        im.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        caja.addView(im, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        View borde = new View(this);
+        GradientDrawable linea = Estilo.caja(this, Color.TRANSPARENT);
+        linea.setStroke(dp(1), FOCO);
+        borde.setBackground(linea);
+        caja.addView(borde, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        caja.setOnClickListener(v -> {
+            if (ocupado) { decir("Espera a que termine, o pulsa Parar.", SUAVE); return; }
+            Estilo.prefs(this).edit().putInt(clave, n).apply();
+            // Se vuelve a dibujar con el diseño nuevo, en esta misma sección.
+            getIntent().putExtra(SECCION, DISENO).putExtra(ENFOCAR, clave);
+            recreate();
+        });
+        todo.addView(caja, new LinearLayout.LayoutParams(-1, dp(68)));
+        TextView t = texto(elegida ? "✓ " + nombre : nombre, 14, elegida ? ACENTO : SUAVE, elegida);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        t.setPadding(0, dp(6), 0, 0);
+        todo.addView(t);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(120), -2);
+        if (fila.getChildCount() > 0) p.leftMargin = dp(12);
+        fila.addView(todo, p);
+        if (principal == null || (elegida && clave.equals(getIntent().getStringExtra(ENFOCAR)))) principal = caja;
+    }
+
+    private void acerca() {
+        titulo("Acerca de", "Tele al Día " + BuildConfig.VERSION_NAME);
+        principal = boton("Buscar una versión nueva", true, v -> {
+            if (ocupado) { decir("Ya se está buscando.", SUAVE); return; }
+            mostrar(ACTUALIZAR);
+            principal.requestFocus();
+            buscar(false);
+        });
+        subtitulo("Qué permisos usa");
+        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.");
+        subtitulo("Privacidad");
+        parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.");
+        if (!BuildConfig.REPO.isEmpty()) {
+            subtitulo("Código");
+            parrafo("github.com/" + BuildConfig.REPO);
+        }
     }
 
     // ---------- Acciones ----------
@@ -473,14 +595,14 @@ public class MainActivity extends Activity {
         barra.setProgress(0);
         barra.setVisibility(View.VISIBLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (seccion <= ACTUALIZAR) principal.setText(textoPrincipal());
+        if (seccion <= ACTUALIZAR) ((Button) principal).setText(textoPrincipal());
     }
 
     private void terminar() {
         ocupado = false;
         barra.setVisibility(View.INVISIBLE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (seccion <= ACTUALIZAR) principal.setText(textoPrincipal());
+        if (seccion <= ACTUALIZAR) ((Button) principal).setText(textoPrincipal());
     }
 
     private void abrir(Intent... opciones) {
@@ -502,7 +624,7 @@ public class MainActivity extends Activity {
 
     private static String cuando(long fecha) {
         long dias = (System.currentTimeMillis() - fecha) / (24L * 3600 * 1000);
-        return dias < 1 ? "hace menos de un día" : dias == 1 ? "hace 1 día" : "hace " + dias + " días";
+        return dias < 1 ? "hace poco" : dias == 1 ? "hace 1 día" : "hace " + dias + " días";
     }
 
     private static long espacioLibre() {
@@ -601,13 +723,25 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    private TextView[] fila(String nombre, String derecha, View.OnClickListener accion) {
+    private TextView[] fila(String nombre, String derecha, final String paquete, View.OnClickListener accion) {
         LinearLayout f = new LinearLayout(this);
         f.setGravity(Gravity.CENTER_VERTICAL);
         f.setFocusable(true);
         f.setPadding(dp(16), dp(10), dp(16), dp(10));
         f.setBackground(fondo(FILA, FOCO, ACENTO));
         f.setOnClickListener(accion);
+        if (paquete != null) {
+            final ImageView icono = new ImageView(this);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(34), dp(34));
+            p.rightMargin = dp(14);
+            f.addView(icono, p);
+            hiloIconos.execute(() -> {
+                try {
+                    final Drawable d = getPackageManager().getApplicationIcon(paquete);
+                    enPantalla(() -> icono.setImageDrawable(d));
+                } catch (PackageManager.NameNotFoundException e) { /* se queda sin icono */ }
+            });
+        }
         LinearLayout izq = columna();
         TextView a = texto(nombre, 17, TEXTO, false), d = texto("", 14, SUAVE, false), r = texto(derecha, 15, SUAVE, false);
         a.setSingleLine(true);

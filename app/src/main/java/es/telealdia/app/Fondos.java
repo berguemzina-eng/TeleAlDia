@@ -1,0 +1,133 @@
+package es.telealdia.app;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import java.util.Random;
+
+/** Fondos dibujados por la propia app con los colores del tema: no descarga imágenes. */
+final class Fondos {
+    private Fondos() {}
+
+    static final String[] NOMBRES = {"Liso", "Aurora", "Montañas", "Estrellas", "Mosaico"};
+
+    static Bitmap crear(int tipo, int[] t, int w, int h) {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+        c.drawColor(t[0]);
+        switch (tipo) {
+            case 1: aurora(c, p, t, w, h); break;
+            case 2: montanas(c, p, t, w, h); break;
+            case 3: estrellas(c, p, t, w, h); break;
+            case 4: mosaico(c, p, t, w, h); break;
+            default: break;
+        }
+        return b;
+    }
+
+    /** Muestra de un tema: menú, botón y filas en pequeño. */
+    static Bitmap muestra(int[] t, int w, int h) {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        c.drawColor(t[0]);
+        p.setColor(t[1]);
+        c.drawRect(0, 0, w * .28f, h, p);
+        p.setColor(t[4]);
+        c.drawRoundRect(w * .38f, h * .22f, w * .68f, h * .40f, h * .05f, h * .05f, p);
+        p.setColor(t[3]);
+        c.drawRoundRect(w * .38f, h * .50f, w * .90f, h * .62f, h * .04f, h * .04f, p);
+        p.setColor(t[2]);
+        c.drawRoundRect(w * .38f, h * .69f, w * .90f, h * .81f, h * .04f, h * .04f, p);
+        return b;
+    }
+
+    private static int alfa(int color, int a) { return (color & 0x00FFFFFF) | (a << 24); }
+
+    private static void cielo(Canvas c, Paint p, int arriba, int abajo, int w, int h) {
+        p.setShader(new LinearGradient(0, 0, 0, h, arriba, abajo, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
+        p.setShader(null);
+    }
+
+    private static void luz(Canvas c, Paint p, float x, float y, float r, int color, int w, int h) {
+        p.setShader(new RadialGradient(x, y, r, color, alfa(color, 0), Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
+        p.setShader(null);
+    }
+
+    private static void aurora(Canvas c, Paint p, int[] t, int w, int h) {
+        cielo(c, p, t[0], t[1], w, h);
+        luz(c, p, w * .12f, h * 1.05f, w * .55f, alfa(t[3], 210), w, h);
+        luz(c, p, w * .92f, h * .95f, w * .42f, alfa(t[4], 70), w, h);
+        luz(c, p, w * .60f, h * 1.15f, w * .40f, alfa(t[3], 170), w, h);
+    }
+
+    private static void montanas(Canvas c, Paint p, int[] t, int w, int h) {
+        cielo(c, p, t[0], t[3], w, h);
+        p.setColor(alfa(t[4], 230));
+        c.drawCircle(w * .78f, h * .52f, h * .075f, p);
+        luz(c, p, w * .78f, h * .52f, h * .34f, alfa(t[4], 70), w, h);
+        int[] capas = {t[2], t[1], t[0]};
+        for (int k = 0; k < 3; k++) {
+            Path m = new Path();
+            m.moveTo(0, h);
+            for (int x = 0; x <= w; x += Math.max(1, w / 240)) {
+                double u = x / (double) w * Math.PI * 2;
+                double y = .70 + k * .10 - .060 * Math.sin(u * (1.3 + k * .5) + k * 2.1)
+                        - .028 * Math.sin(u * (3.7 + k) + k) - .009 * Math.sin(u * 11 + k * 3);
+                m.lineTo(x, (float) (y * h));
+            }
+            m.lineTo(w, h);
+            m.close();
+            p.setColor(capas[k]);
+            c.drawPath(m, p);
+        }
+    }
+
+    private static void estrellas(Canvas c, Paint p, int[] t, int w, int h) {
+        cielo(c, p, t[0], t[1], w, h);
+        luz(c, p, w * .75f, h * .75f, w * .45f, alfa(t[3], 120), w, h);
+        Random r = new Random(7);
+        for (int i = 0; i < 170; i++) {
+            float brillo = r.nextFloat();
+            p.setColor(alfa(i % 9 == 0 ? t[4] : 0xFFFFFFFF, 40 + (int) (brillo * 150)));
+            c.drawCircle(r.nextFloat() * w, r.nextFloat() * h, h * (.0010f + brillo * brillo * .0026f), p);
+        }
+    }
+
+    /** Estrellas de ocho puntas enlazadas, en línea fina. */
+    private static void mosaico(Canvas c, Paint p, int[] t, int w, int h) {
+        cielo(c, p, t[0], t[1], w, h);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(1f, h / 540f * 1.4f));
+        float lado = h / 5f, r = lado / 2;
+        for (int f = 0; f <= 5; f++) {
+            for (int k = 0; k <= w / lado + 1; k++) {
+                float x = k * lado, y = f * lado;
+                p.setColor(alfa(t[3], 150));
+                Path e = new Path();
+                for (int i = 0; i < 16; i++) {
+                    double a = Math.PI / 8 * i;
+                    double d = i % 2 == 0 ? r : r * .765;
+                    float px = x + (float) (d * Math.cos(a)), py = y + (float) (d * Math.sin(a));
+                    if (i == 0) e.moveTo(px, py); else e.lineTo(px, py);
+                }
+                e.close();
+                c.drawPath(e, p);
+                p.setColor(alfa(t[4], 46));
+                c.drawCircle(x, y, r * .34f, p);
+            }
+        }
+        p.setStyle(Paint.Style.FILL);
+        // Se oscurece hacia arriba para que la hora y las apps se lean bien.
+        p.setShader(new LinearGradient(0, 0, 0, h * .8f, alfa(t[0], 215), alfa(t[0], 0), Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
+        p.setShader(null);
+    }
+}

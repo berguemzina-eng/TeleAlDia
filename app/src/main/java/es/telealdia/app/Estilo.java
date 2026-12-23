@@ -1,26 +1,59 @@
 package es.telealdia.app;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 
-/** Colores y formas comunes a las dos pantallas. */
+/** Colores y formas comunes. El tema elegido se carga al abrir cada pantalla. */
 final class Estilo {
     private Estilo() {}
 
-    static final int FONDO = 0xFF0D191E, PANEL = 0xFF15262D, FILA = 0xFF1B313A, FOCO = 0xFF2B4D5A;
-    static final int TEXTO = 0xFFEAF2F3, SUAVE = 0xFF9DB3BA, ACENTO = 0xFFF2B544;
-    static final int VERDE = 0xFF7FD6A0, ROJO = 0xFFFF9A8A;
+    static final String[] TEMAS = {"Noche", "Océano", "Bosque", "Granate", "Grafito"};
+    /** Fondo, panel, fila, foco y acento de cada tema. */
+    static final int[][] COLORES = {
+            {0xFF0D191E, 0xFF15262D, 0xFF1B313A, 0xFF2B4D5A, 0xFFF2B544},
+            {0xFF0A1322, 0xFF121F36, 0xFF1A2C4B, 0xFF2C4A7C, 0xFF74C6FF},
+            {0xFF0D1712, 0xFF15241C, 0xFF1D3227, 0xFF305442, 0xFFB9E27C},
+            {0xFF1A0E14, 0xFF27151E, 0xFF361D2A, 0xFF5B3147, 0xFFFFA48C},
+            {0xFF0B0B0C, 0xFF171719, 0xFF232326, 0xFF414147, 0xFFFF9457},
+    };
+    static final int TEXTO = 0xFFEFF3F4, SUAVE = 0xFFA6B5BB, VERDE = 0xFF7FD6A0, ROJO = 0xFFFF9A8A;
+
+    static int FONDO, PANEL, FILA, FOCO, ACENTO;
+
+    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("diseno", Context.MODE_PRIVATE); }
+
+    static int tema(Context c) { return Math.min(prefs(c).getInt("tema", 0), TEMAS.length - 1); }
+
+    static int fondoElegido(Context c) { return Math.min(prefs(c).getInt("fondo", 1), Fondos.NOMBRES.length - 1); }
+
+    /** Resume el diseño elegido, para saber si cambió mientras una pantalla estaba detrás. */
+    static int marca(Context c) { return tema(c) * 100 + fondoElegido(c); }
+
+    static void cargar(Context c) {
+        int[] t = COLORES[tema(c)];
+        FONDO = t[0];
+        PANEL = t[1];
+        FILA = t[2];
+        FOCO = t[3];
+        ACENTO = t[4];
+    }
 
     static int dp(Context c, int n) { return Math.round(n * c.getResources().getDisplayMetrics().density); }
+
+    static GradientDrawable caja(Context c, int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(dp(c, 8));
+        g.setColor(color);
+        return g;
+    }
 
     static StateListDrawable fondo(Context c, int normal, int foco, int borde) {
         StateListDrawable s = new StateListDrawable();
         int[][] estados = {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}};
         for (int i = 0; i < 3; i++) {
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(c, 8));
-            g.setColor(i < 2 ? foco : normal);
+            GradientDrawable g = caja(c, i < 2 ? foco : normal);
             if (i < 2) g.setStroke(dp(c, 3), borde);
             s.addState(estados[i], g);
         }
