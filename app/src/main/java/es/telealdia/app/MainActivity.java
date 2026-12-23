@@ -3,12 +3,13 @@ package es.telealdia.app;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -41,15 +42,19 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
-    private static final int FONDO = 0xFF0D191E, PANEL = 0xFF15262D, FILA = 0xFF1B313A, FOCO = 0xFF2B4D5A;
-    private static final int TEXTO = 0xFFEAF2F3, SUAVE = 0xFF9DB3BA, ACENTO = 0xFFF2B544;
-    private static final int VERDE = 0xFF7FD6A0, ROJO = 0xFFFF9A8A;
+    private static final int FONDO = Estilo.FONDO, PANEL = Estilo.PANEL, FILA = Estilo.FILA, FOCO = Estilo.FOCO;
+    private static final int TEXTO = Estilo.TEXTO, SUAVE = Estilo.SUAVE, ACENTO = Estilo.ACENTO;
+    private static final int VERDE = Estilo.VERDE, ROJO = Estilo.ROJO;
 
-    private static final String[] SECCIONES = {"Inicio", "Actualizar", "Acelerar", "Android", "Fuentes"};
+    static final String SECCION = "seccion";
+    static final int INICIO = 0, ACTUALIZAR = 1, ACELERAR = 2, PANTALLA = 3, ANDROID = 4, FUENTES = 5;
+    private static final String[] SECCIONES = {"Inicio", "Actualizar", "Acelerar", "Mi pantalla", "Android", "Fuentes"};
 
     private final ExecutorService hilo = Executors.newSingleThreadExecutor();
     private final AtomicBoolean cancelar = new AtomicBoolean();
     private Fuentes fuentes;
+    private Historial historial;
+    private long fechaCargada;
     private boolean ocupado;
     private int seccion;
     private List<Hallazgo> hallazgos;      // null: aún no se ha buscado
@@ -64,7 +69,9 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         fuentes = new Fuentes(this);
+        historial = new Historial(this);
         borrarDescargas();
+        TrabajoSemanal.programar(this);
         LinearLayout raiz = new LinearLayout(this);
         raiz.setBackgroundColor(FONDO);
 
@@ -106,8 +113,31 @@ public class MainActivity extends Activity {
         derecha.addView(barra, pb);
         raiz.addView(derecha, new LinearLayout.LayoutParams(0, -1, 1));
         setContentView(raiz);
-        mostrar(0);
+        recargar();
+        mostrar(getIntent().getIntExtra(SECCION, INICIO));
         principal.requestFocus();
+        if (historial.caducado()) buscar(true);
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (!i.hasExtra(SECCION)) return;
+        mostrar(i.getIntExtra(SECCION, INICIO));
+        principal.requestFocus();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        // La búsqueda semanal pudo terminar mientras la app estaba en segundo plano.
+        if (!ocupado && historial.fecha() > fechaCargada) {
+            recargar();
+            if (seccion <= ACTUALIZAR) { mostrar(seccion); principal.requestFocus(); }
+        }
+    }
+
+    private void recargar() {
+        fechaCargada = historial.fecha();
+        hallazgos = historial.cargar();
     }
 
     @Override protected void onDestroy() {
@@ -118,7 +148,7 @@ public class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (seccion != 0) { mostrar(0); principal.requestFocus(); }
+        if (seccion != INICIO) { mostrar(INICIO); principal.requestFocus(); }
         else super.onBackPressed();
     }
 
@@ -137,10 +167,11 @@ public class MainActivity extends Activity {
             t.setTypeface(null, i == n ? Typeface.BOLD : Typeface.NORMAL);
         }
         switch (n) {
-            case 0: inicio(); break;
-            case 1: actualizar(); break;
-            case 2: acelerar(); break;
-            case 3: sistema(); break;
+            case INICIO: inicio(); break;
+            case ACTUALIZAR: actualizar(); break;
+            case ACELERAR: acelerar(); break;
+            case PANTALLA: miPantalla(); break;
+            case ANDROID: sistema(); break;
             default: pantallaFuentes();
         }
         if (!ocupado) estado.setText("");
@@ -149,6 +180,13 @@ public class MainActivity extends Activity {
     private void inicio() {
         titulo("Tu tele", Build.MANUFACTURER + " " + Build.MODEL);
         principal = boton(textoPrincipal(), true, v -> buscarOParar());
+        final int n = Historial.porActualizar(hallazgos);
+        if (n > 0) boton(n == 1 ? "Ver 1 actualización" : "Ver " + n + " actualizaciones", false, v -> {
+            mostrar(ACTUALIZAR);
+            (todas != null ? todas : principal).requestFocus();
+        });
+        if (hallazgos != null) dato("Apps", (n == 0 ? "Nada pendiente" : n == 1 ? "1 por actualizar" : n + " por actualizar")
+                + "  ·  se buscó " + cuando(historial.fecha()), n > 0 ? ACENTO : VERDE);
         dato("Android", Build.VERSION.RELEASE + "  ·  parche de seguridad " + parche(), TEXTO);
         boolean b64 = Build.SUPPORTED_64_BIT_ABIS.length > 0;
         dato("Procesador", (b64 ? "64 bits" : "32 bits") + "  ·  " + Build.SUPPORTED_ABIS[0], TEXTO);
@@ -219,6 +257,46 @@ public class MainActivity extends Activity {
         parrafo("Compilación: " + Build.DISPLAY);
     }
 
+    private void miPantalla() {
+        titulo("Mi pantalla", "Una pantalla de inicio ligera: tus apps y la hora, sin anuncios ni recomendaciones.");
+        principal = boton("Abrir mi pantalla", true, v -> startActivity(new Intent(this, Escritorio.class)));
+        final boolean activa = botonInicioActivo();
+        boton(activa ? "Dejar de usarla como inicio" : "Usarla como pantalla de inicio", false, v -> usarComoInicio(!activa));
+        final int ocultas = Escritorio.ocultas(Escritorio.prefs(this)).size();
+        if (ocultas > 0) boton(ocultas == 1 ? "Volver a mostrar 1 app oculta" : "Volver a mostrar " + ocultas + " apps ocultas", false, v -> {
+            Escritorio.prefs(this).edit().remove("ocultas").apply();
+            mostrar(PANTALLA);
+            principal.requestFocus();
+        });
+        parrafo("Deja pulsado OK sobre una app para moverla al principio, ocultarla o desinstalarla.");
+        parrafo("La pantalla de Xiaomi no se borra. Puedes volver a ella cuando quieras desde aquí.");
+    }
+
+    private ComponentName aliasInicio() { return new ComponentName(getPackageName(), "es.telealdia.app.BotonInicio"); }
+
+    private boolean botonInicioActivo() {
+        return getPackageManager().getComponentEnabledSetting(aliasInicio()) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
+    private void usarComoInicio(boolean si) {
+        getPackageManager().setComponentEnabledSetting(aliasInicio(), si
+                ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                PackageManager.DONT_KILL_APP);
+        mostrar(PANTALLA);
+        principal.requestFocus();
+        if (!si) { decir("Hecho. El botón Inicio vuelve a la pantalla de Xiaomi.", VERDE); return; }
+        ResolveInfo r = getPackageManager().resolveActivity(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
+        String quien = r == null ? "" : r.activityInfo.packageName;
+        if (getPackageName().equals(quien)) decir("Listo. Pulsa Inicio en el mando para verla.", VERDE);
+        else if ("android".equals(quien)) decir("Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».", ACENTO);
+        else {
+            decir("Esta tele reserva el botón Inicio para la de Xiaomi. Tienes «Mi pantalla» como una app más.", ACENTO);
+            try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
+            catch (ActivityNotFoundException | SecurityException e) { /* la tele no deja elegir */ }
+        }
+    }
+
     private void pantallaFuentes() {
         titulo("Fuentes", "Añade una app que publique su APK en GitHub y la buscaremos también.");
         final EditText campo = new EditText(this);
@@ -236,7 +314,7 @@ public class MainActivity extends Activity {
             String repo = Logica.normalizarRepo(campo.getText().toString());
             if (repo == null) { decir("Escríbelo así: usuario/proyecto", ROJO); return; }
             fuentes.anadir(repo);
-            mostrar(4);
+            mostrar(FUENTES);
             principal.requestFocus();
             decir(repo + " añadido. Ve a Actualizar y pulsa Buscar.", VERDE);
         });
@@ -244,7 +322,7 @@ public class MainActivity extends Activity {
         for (final String repo : fuentes.repos()) {
             fila(repo, "Pulsa para quitar", v -> {
                 fuentes.quitar(repo);
-                mostrar(4);
+                mostrar(FUENTES);
                 principal.requestFocus();
                 decir(repo + " quitado.", SUAVE);
             });
@@ -260,21 +338,30 @@ public class MainActivity extends Activity {
     private String textoPrincipal() { return ocupado ? "Parar" : "Buscar actualizaciones"; }
 
     private void buscarOParar() {
-        if (ocupado) { cancelar.set(true); decir("Parando…", SUAVE); return; }
+        if (ocupado) { cancelar.set(true); decir("Parando…", SUAVE); } else buscar(false);
+    }
+
+    /** sola: la app la lanzó al abrirse, así que no cambia de pantalla. */
+    private void buscar(final boolean sola) {
         empezar();
+        final long inicio = System.currentTimeMillis();
         hilo.execute(() -> {
             final List<Hallazgo> r = new Buscador(this, fuentes).buscar(cancelar, t -> enPantalla(() -> decir(t, SUAVE)));
             enPantalla(() -> {
                 boolean parado = cancelar.get();
-                hallazgos = r;
+                if (!parado && Historial.util(r)) { historial.guardar(r, inicio); fechaCargada = inicio; }
+                // Una búsqueda parada, o automática y sin internet, no borra lo que ya se sabía.
+                if (hallazgos == null || (!parado && (!sola || Historial.util(r)))) hallazgos = r;
                 terminar();
-                mostrar(1);
+                boolean quieta = sola && seccion != ACTUALIZAR;
+                if (!quieta || seccion == INICIO) mostrar(quieta ? INICIO : ACTUALIZAR);
                 int n = 0, errores = 0;
                 for (Hallazgo h : r) {
                     if (h.estado == Hallazgo.Estado.ACTUALIZAR) n++;
                     if (h.estado == Hallazgo.Estado.ERROR) errores++;
                 }
-                (todas != null ? todas : principal).requestFocus();
+                if (!quieta) (todas != null ? todas : principal).requestFocus();
+                else if (seccion == INICIO) principal.requestFocus();
                 String fin = parado ? "Búsqueda parada. " : "";
                 fin += n == 0 ? "No hay actualizaciones que instalar." : n == 1 ? "1 app por actualizar." : n + " apps por actualizar.";
                 if (errores > 0) fin += " No se pudieron comprobar " + errores + ".";
@@ -322,6 +409,7 @@ public class MainActivity extends Activity {
             enPantalla(() -> {
                 boolean parado = cancelar.get();
                 terminar();
+                if (hallazgos != null && fechaCargada > 0) historial.guardar(hallazgos, fechaCargada);
                 String fin = (parado ? "Parado. " : "") + (b == 1 ? "1 app instalada." : b + " apps instaladas.");
                 if (m > 0) fin += m == 1 ? " 1 no se pudo: mira el motivo en la lista." : " " + m + " no se pudieron: mira el motivo en la lista.";
                 decir(fin, m > 0 ? ROJO : VERDE);
@@ -401,14 +489,14 @@ public class MainActivity extends Activity {
         barra.setProgress(0);
         barra.setVisibility(View.VISIBLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (seccion <= 1) principal.setText(textoPrincipal());
+        if (seccion <= ACTUALIZAR) principal.setText(textoPrincipal());
     }
 
     private void terminar() {
         ocupado = false;
         barra.setVisibility(View.INVISIBLE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (seccion <= 1) principal.setText(textoPrincipal());
+        if (seccion <= ACTUALIZAR) principal.setText(textoPrincipal());
     }
 
     private void abrir(Intent... opciones) {
@@ -426,6 +514,11 @@ public class MainActivity extends Activity {
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
         getSystemService(ActivityManager.class).getMemoryInfo(m);
         return m;
+    }
+
+    private static String cuando(long fecha) {
+        long dias = (System.currentTimeMillis() - fecha) / (24L * 3600 * 1000);
+        return dias < 1 ? "hace menos de un día" : dias == 1 ? "hace 1 día" : "hace " + dias + " días";
     }
 
     private static long espacioLibre() {
@@ -566,18 +659,7 @@ public class MainActivity extends Activity {
         return p;
     }
 
-    private StateListDrawable fondo(int normal, int foco, int borde) {
-        StateListDrawable s = new StateListDrawable();
-        int[][] estados = {{android.R.attr.state_focused}, {android.R.attr.state_pressed}, {}};
-        for (int i = 0; i < 3; i++) {
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(8));
-            g.setColor(i < 2 ? foco : normal);
-            if (i < 2) g.setStroke(dp(3), borde);
-            s.addState(estados[i], g);
-        }
-        return s;
-    }
+    private StateListDrawable fondo(int normal, int foco, int borde) { return Estilo.fondo(this, normal, foco, borde); }
 
-    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    private int dp(int n) { return Estilo.dp(this, n); }
 }

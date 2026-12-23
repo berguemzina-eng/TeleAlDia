@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Tele al Día</string>
+    <string name="mi_pantalla">Mi pantalla</string>
 </resources>
