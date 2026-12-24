@@ -51,7 +51,7 @@ final class Estilo {
         int fiesta = Hijri.ocasion(c);
         int[] t = (fiesta != Hijri.NADA ? FIESTAS[fiesta - 1] : COLORES[tema(c)]).clone();
         if (noche(c)) {
-            for (int i = 0; i < 4; i++) t[i] = atenuar(t[i], i == 3 ? .72f : .52f);
+            for (int i = 0; i < 4; i++) t[i] = atenuar(t[i], i == 3 ? .72f : i == 2 && fiesta != Hijri.NADA ? .8f : .52f);
             t[4] = atenuar(t[4], .82f);
         }
         return t;

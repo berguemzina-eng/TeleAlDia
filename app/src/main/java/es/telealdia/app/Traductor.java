@@ -19,6 +19,10 @@ import java.util.regex.Pattern;
 final class Traductor {
     private static final Pattern HUECO = Pattern.compile("\\{n?\\}");
 
+    /** Encierran un nombre propio (una app, una foto, un enlace) para que no se traduzca. */
+    static final char ABRE = '\u0001', CIERRA = '\u0002';
+    private static final Pattern NOMBRE = Pattern.compile("\u0001([^\u0002]*)\u0002");
+
     private static final class Molde {
         Pattern patron;
         String destino;
@@ -58,6 +62,21 @@ final class Traductor {
 
     synchronized String traducir(String t) {
         if (t == null || t.isEmpty()) return t;
+        if (t.indexOf(ABRE) >= 0) {
+            // Cada nombre se cambia por una señal de una letra, se traduce el resto y se devuelve a su sitio.
+            List<String> nombres = new ArrayList<>();
+            Matcher m = NOMBRE.matcher(t);
+            StringBuilder s = new StringBuilder();
+            int fin = 0;
+            while (m.find()) {
+                s.append(t, fin, m.start()).append((char) ('\uE000' + nombres.size()));
+                nombres.add(m.group(1));
+                fin = m.end();
+            }
+            String r = traducir(s.append(t.substring(fin)).toString().replace(String.valueOf(ABRE), ""));
+            for (int i = 0; i < nombres.size(); i++) r = r.replace(String.valueOf((char) ('\uE000' + i)), nombres.get(i));
+            return r;
+        }
         String ya = hechas.get(t);
         if (ya == null) hechas.put(t, ya = calcular(t));
         return ya;

@@ -54,7 +54,7 @@ final class Fondos {
 
     /** Para el álbum: la foto entera y, para los lados, la misma muy borrosa y oscura. Null si no se puede abrir. */
     static Bitmap[] album(File f, int w, int h) {
-        Bitmap detras = foto(f, new int[] {0xFF000000}, 48, 27, 90);
+        Bitmap detras = foto(f, new int[] {0xFF000000}, 32, 18, 90);
         if (detras == null) return null;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
@@ -63,7 +63,11 @@ final class Fondos {
         while (o.outWidth / (o.inSampleSize * 2) >= w || o.outHeight / (o.inSampleSize * 2) >= h) o.inSampleSize *= 2;
         o.inJustDecodeBounds = false;
         Bitmap entera = BitmapFactory.decodeFile(f.getPath(), o);
-        return entera == null ? null : new Bitmap[] {detras, entera};
+        if (entera == null) return null;
+        // Agrandada en dos pasos queda suave, sin escalones.
+        Bitmap suave = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888);
+        new Canvas(suave).drawBitmap(detras, null, new RectF(0, 0, 320, 180), new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG));
+        return new Bitmap[] {suave, entera};
     }
 
     /** La foto, recortada para llenar w × h y oscurecida arriba para que se lea la hora. Null si no se puede abrir. */
@@ -152,7 +156,7 @@ final class Fondos {
             p.setColor(alfa(i % 7 == 0 ? t[4] : 0xFFFFFFFF, 30 + (int) (brillo * 130)));
             c.drawCircle(r.nextFloat() * w, r.nextFloat() * h * .7f, h * (.0010f + brillo * brillo * .0024f), p);
         }
-        float x = w * .87f, y = h * .50f, l = h * .105f;
+        float x = w * (Idioma.derechaAIzquierda() ? .13f : .87f), y = h * .50f, l = h * .105f;
         luz(c, p, x, y, l * 3.2f, alfa(t[4], 60), w, h);
         Path luna = new Path(), hueco = new Path();
         luna.addCircle(x, y, l, Path.Direction.CW);

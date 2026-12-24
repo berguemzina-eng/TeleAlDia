@@ -65,8 +65,12 @@ final class Idioma {
 
     static int direccion() { return activo ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR; }
 
+    /** Un nombre que no hay que traducir, aunque vaya dentro de una frase. */
+    static String literal(String s) { return Traductor.ABRE + String.valueOf(s) + Traductor.CIERRA; }
+
     static String t(String s) {
-        if (!activo || arabe == null || s == null) return s;
+        if (s == null) return null;
+        if (!activo || arabe == null) return s.replaceAll("[\u0001\u0002]", "");
         String r = arabe.traducir(s);
         if (BuildConfig.DEMO && r.equals(s) && s.matches("(?s).*[a-záéíóúñ]{3}.*")) Log.i("SinTraducir", s);
         return r;

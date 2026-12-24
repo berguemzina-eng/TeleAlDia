@@ -366,25 +366,25 @@ public class Escritorio extends Activity {
     }
 
     private void entrar(Apps.Ficha f) {
-        if (f.protegida) Pin.verificar(this, "PIN para abrir " + f.nombre, () -> abrir(f.abrir));
+        if (f.protegida) Pin.verificar(this, "PIN para abrir " + Idioma.literal(f.nombre), () -> abrir(f.abrir));
         else abrir(f.abrir);
     }
 
     private void entrar(Enlaces.Enlace e) {
         Runnable ya = () -> abrir(Enlaces.abrir(this, e.url));
-        if (Enlaces.protegido(this, e.url)) Pin.verificar(this, "PIN para abrir " + e.nombre, ya); else ya.run();
+        if (Enlaces.protegido(this, e.url)) Pin.verificar(this, "PIN para abrir " + Idioma.literal(e.nombre), ya); else ya.run();
     }
 
     private void opciones(final Apps.Ficha f) {
         if (ninos) return;
-        if (f.protegida) Pin.verificar(this, "PIN para cambiar " + f.nombre, () -> menu(f)); else menu(f);
+        if (f.protegida) Pin.verificar(this, "PIN para cambiar " + Idioma.literal(f.nombre), () -> menu(f)); else menu(f);
     }
 
     private void menu(final Apps.Ficha f) {
         ultima = f.paquete;
         String[] textos = {f.favorita ? "Quitar de favoritas" : "Añadir a favoritas", "Mover al principio",
                 f.protegida ? "Quitar el PIN de esta app" : "Pedir PIN para abrirla", "Ocultar", "Información y desinstalar"};
-        new Dialogo(this).setTitle(f.nombre).setItems(textos, (d, n) -> {
+        new Dialogo(this).setTitle(Idioma.literal(f.nombre)).setItems(textos, (d, n) -> {
             switch (n) {
                 case 0: {
                     List<String> l = Apps.lista(prefs, "favoritas");
@@ -405,7 +405,7 @@ public class Escritorio extends Activity {
                     if (!f.protegida && !Pin.activo(this)) {
                         Pin.crear(this, () -> {
                             Pin.proteger(this, f.paquete, true);
-                            Idioma.aviso(this, "PIN guardado. " + f.nombre + " lo pedirá al abrirse, igual que Ajustes, Play Store y Tele al Día.", Toast.LENGTH_LONG);
+                            Idioma.aviso(this, "PIN guardado. " + Idioma.literal(f.nombre) + " lo pedirá al abrirse, igual que Ajustes, Play Store y Tele al Día.", Toast.LENGTH_LONG);
                             cargar();
                         });
                         return;
@@ -488,8 +488,8 @@ public class Escritorio extends Activity {
         seccion("Favoritas", vistas, 4, 204);
         vistas = new ArrayList<>();
         if (album) vistas.add(acceso("Álbum de fotos", R.drawable.ic_foto, v -> abrir(new Intent(this, Album.class)), null));
-        for (Enlaces.Enlace e : enlaces) vistas.add(acceso(e.nombre, R.drawable.ic_enlace, v -> entrar(e), v -> {
-            new Dialogo(this).setTitle(e.nombre).setItems(new String[] {"Quitar este enlace"}, (d, n) -> { Enlaces.quitar(this, e.url); cargar(); }).show();
+        for (Enlaces.Enlace e : enlaces) vistas.add(acceso(Idioma.literal(e.nombre), R.drawable.ic_enlace, v -> entrar(e), v -> {
+            new Dialogo(this).setTitle(Idioma.literal(e.nombre)).setItems(new String[] {"Quitar este enlace"}, (d, n) -> { Enlaces.quitar(this, e.url); cargar(); }).show();
             return true;
         }));
         seccion("Accesos", vistas, 4, 204);
@@ -574,7 +574,7 @@ public class Escritorio extends Activity {
         caja.setForeground(Estilo.fondo(this, Color.TRANSPARENT, Color.TRANSPARENT, Estilo.ACENTO));
         caja.setClipToOutline(true);
         caja.setFocusable(true);
-        caja.setContentDescription(f.protegida ? Idioma.t(f.nombre + ", con PIN") : f.nombre);
+        caja.setContentDescription(f.protegida ? Idioma.t(Idioma.literal(f.nombre) + ", con PIN") : f.nombre);
         caja.setTag(f.paquete);
         if (primera == null) primera = caja;
         if (f.imagen != null) {

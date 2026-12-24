@@ -324,7 +324,7 @@ public class MainActivity extends Activity {
                         getPackageManager().getLaunchIntentForPackage("com.android.vending")));
         if (hallazgos.isEmpty()) parrafo("No hay apps instaladas que comprobar.");
         for (final Hallazgo h : hallazgos) {
-            TextView[] t = fila(h.nombre, "", h.versionActual == null ? null : h.paquete, v -> alPulsar(h));
+            TextView[] t = fila(Idioma.literal(h.nombre), "", h.versionActual == null ? null : h.paquete, v -> alPulsar(h));
             filas.put(h, t);
             pintar(h);
         }
@@ -347,7 +347,7 @@ public class MainActivity extends Activity {
             if ((a.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !a.packageName.equals(getPackageName())) apps.add(a);
         apps.sort((x, y) -> Long.compare(peso(y), peso(x)));
         for (final ApplicationInfo a : apps) {
-            fila(String.valueOf(pm.getApplicationLabel(a)), Logica.tamano(peso(a)), a.packageName, v ->
+            fila(Idioma.literal(String.valueOf(pm.getApplicationLabel(a))), Logica.tamano(peso(a)), a.packageName, v ->
                     abrir(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))));
         }
     }
@@ -383,7 +383,7 @@ public class MainActivity extends Activity {
         }
         subtitulo("Ajustes de Mi pantalla");
         final String ciudad = new Tiempo(this).ciudad();
-        fila("El tiempo", ciudad == null ? "Elegir ciudad" : ciudad, null, v -> elegirCiudad());
+        fila("El tiempo", ciudad == null ? "Elegir ciudad" : Idioma.literal(ciudad), null, v -> elegirCiudad());
         final boolean pedido = Encendido.pedido(this), permitido = Encendido.permitido(this);
         fila("Mando desde el móvil", Mando.activo(this) ? "Activado" : "Desactivado", null, v -> mando());
         TextView[] salir = fila("Salir siempre al encender la tele", !pedido ? "Desactivado" : permitido ? "Activado" : "Falta el permiso", null, v -> {
@@ -434,7 +434,7 @@ public class MainActivity extends Activity {
         final List<Enlaces.Enlace> l = Enlaces.lista(this);
         if (l.isEmpty()) { decir("Se añaden desde el móvil: abre «Mando desde el móvil» y toca Enviar.", ACENTO); return; }
         String[] t = new String[l.size()];
-        for (int i = 0; i < t.length; i++) t[i] = l.get(i).nombre;
+        for (int i = 0; i < t.length; i++) t[i] = Idioma.literal(l.get(i).nombre);
         new Dialogo(this).setTitle("Pulsa uno para quitarlo").setItems(t, (d, n) -> {
             Enlaces.quitar(this, l.get(n).url);
             volverAPantalla("Enlace quitado.");
@@ -445,7 +445,7 @@ public class MainActivity extends Activity {
         final List<Recordatorios.Nota> l = Recordatorios.lista(this);
         if (l.isEmpty()) { decir("Se añaden desde el móvil: abre «Mando desde el móvil» y toca Recordatorios.", ACENTO); return; }
         String[] t = new String[l.size()];
-        for (int i = 0; i < t.length; i++) t[i] = Idioma.cifras(l.get(i).hhmm()) + "  ·  " + l.get(i).texto + (l.get(i).diario ? "  ·  cada día" : "");
+        for (int i = 0; i < t.length; i++) t[i] = Idioma.cifras(l.get(i).hhmm()) + "  ·  " + Idioma.literal(l.get(i).texto) + (l.get(i).diario ? "  ·  cada día" : "");
         new Dialogo(this).setTitle("Pulsa uno para quitarlo").setItems(t, (d, n) -> {
             Recordatorios.quitar(this, l.get(n).id);
             volverAPantalla("Recordatorio quitado.");
@@ -524,11 +524,11 @@ public class MainActivity extends Activity {
                 enPantalla(() -> {
                     if (lista.isEmpty()) { decir("No encuentro esa ciudad. Prueba a escribirla de otra forma.", ROJO); return; }
                     String[] textos = new String[lista.size()];
-                    for (int i = 0; i < textos.length; i++) textos[i] = lista.get(i).nombre + "  ·  " + lista.get(i).detalle;
+                    for (int i = 0; i < textos.length; i++) textos[i] = Idioma.literal(lista.get(i).nombre) + "  ·  " + Idioma.literal(lista.get(i).detalle);
                     decir("", SUAVE);
                     new Dialogo(this).setTitle("¿Cuál es la tuya?").setItems(textos, (d, n) -> {
                         new Tiempo(this).elegir(lista.get(n));
-                        volverAPantalla("Listo. El tiempo de " + lista.get(n).nombre + " saldrá junto a la hora.");
+                        volverAPantalla("Listo. El tiempo de " + Idioma.literal(lista.get(n).nombre) + " saldrá junto a la hora.");
                     }).show();
                 });
             } catch (IOException | JSONException | RuntimeException e) { enPantalla(() -> decir(Red.motivo(e), ROJO)); }
@@ -686,7 +686,7 @@ public class MainActivity extends Activity {
                 Bitmap mini = Fondos.foto(foto, Estilo.COLORES[0], dp(100), dp(56), -110);
                 final int cual = i;
                 String nombre = Fotos.nombreDe(this, foto);
-                if (mini != null) marco(f, nombre.isEmpty() ? "Foto " + (i + 1) : nombre, mini, false, 100, 56, v -> foto(foto, cual));
+                if (mini != null) marco(f, nombre.isEmpty() ? "Foto " + (i + 1) : Idioma.literal(nombre), mini, false, 100, 56, v -> foto(foto, cual));
             }
         }
         if (fotos.length > 0) boton("Ver el álbum", false, v -> startActivity(new Intent(this, Album.class)));
@@ -695,7 +695,7 @@ public class MainActivity extends Activity {
     }
 
     private void foto(final File foto, final int cual) {
-        new Dialogo(this).setTitle(Fotos.nombreDe(this, foto)).setItems(new String[] {"Verla en grande", "Ponerle nombre", "Quitar"}, (d, n) -> {
+        new Dialogo(this).setTitle(Idioma.literal(Fotos.nombreDe(this, foto))).setItems(new String[] {"Verla en grande", "Ponerle nombre", "Quitar"}, (d, n) -> {
             if (n == 0) startActivity(new Intent(this, Album.class).putExtra(Album.DESDE, cual));
             else if (n == 1) nombrar(foto);
             else { Fotos.quitar(this, foto); cambiarDiseno("fondo", e -> { }); }
@@ -1103,7 +1103,7 @@ public class MainActivity extends Activity {
                 TextView t = texto("Versión " + h.versionNueva + "\n" + v.paquete + "\n" + "Sirve para esta tele.", 16, TEXTO, false);
                 t.setLineSpacing(0, 1.3f);
                 t.setPadding(dp(24), dp(12), dp(24), 0);
-                AlertDialog d = new Dialogo(this).setTitle("¿Instalar " + h.nombre + "?").setView(t)
+                AlertDialog d = new Dialogo(this).setTitle("¿Instalar " + Idioma.literal(h.nombre) + "?").setView(t)
                         .setPositiveButton("Instalar", (x, n) -> instalarRecibida(h, apk, v)).setNegativeButton("Cancelar", null).create();
                 d.show();
             });
@@ -1117,7 +1117,7 @@ public class MainActivity extends Activity {
             apk.delete();
             enPantalla(() -> {
                 terminar();
-                if (bien) decir(h.nombre + " instalada.", VERDE);
+                if (bien) decir(Idioma.literal(h.nombre) + " instalada.", VERDE);
                 else if (h.enSistema) decir("En la ventana de Android: pulsa Instalar y, al terminar, Abrir.", ACENTO);
                 else decir(h.nota, ROJO);
             });
@@ -1131,11 +1131,11 @@ public class MainActivity extends Activity {
             Verificador v = null;
             for (String enlace : h.enlaces) {
                 Red.descargar(enlace, apk, cancelar, (hechos, total) -> enPantalla(() -> {
-                    decir("Descargando " + h.nombre + ": " + Logica.tamano(hechos)
+                    decir("Descargando " + Idioma.literal(h.nombre) + ": " + Logica.tamano(hechos)
                             + (total > 0 ? " de " + Logica.tamano(total) : ""), SUAVE);
                     barra.setProgress(total > 0 ? (int) (hechos * 1000 / total) : 0);
                 }));
-                enPantalla(() -> decir("Comprobando que " + h.nombre + " sirve para esta tele…", SUAVE));
+                enPantalla(() -> decir("Comprobando que " + Idioma.literal(h.nombre) + " sirve para esta tele…", SUAVE));
                 v = Verificador.revisar(this, apk, h);
                 if (v.resultado != Verificador.Resultado.OTRO_PROCESADOR) break;
             }
@@ -1177,7 +1177,7 @@ public class MainActivity extends Activity {
                 enPantalla(() -> abrirYa(ArchivoPropio.instalar()));
                 return false;
             }
-            enPantalla(() -> decir("Confirma la instalación de " + h.nombre + " en la ventana de Android.", ACENTO));
+            enPantalla(() -> decir("Confirma la instalación de " + Idioma.literal(h.nombre) + " en la ventana de Android.", ACENTO));
             String error = Instalador.instalar(getApplicationContext(), apk, cancelar);
             if (error != null) { h.nota = error; return false; }
             h.paquete = v.paquete;
