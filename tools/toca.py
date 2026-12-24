@@ -1,5 +1,7 @@
 import re,subprocess,sys
-def sh(*a): return subprocess.run(['adb',*a],capture_output=True,text=True,timeout=60).stdout
+def sh(*a):
+    try: return subprocess.run(['adb',*a],capture_output=True,text=True,timeout=40).stdout
+    except subprocess.TimeoutExpired: print('ADB COLGADO'); sys.exit()
 sh('shell','uiautomator','dump','/sdcard/u.xml'); x=sh('shell','cat','/sdcard/u.xml')
 modo,q=sys.argv[1],(sys.argv+[''])[2]
 if modo=='url':

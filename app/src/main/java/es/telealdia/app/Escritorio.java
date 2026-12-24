@@ -492,7 +492,7 @@ public class Escritorio extends Activity {
             new Dialogo(this).setTitle(e.nombre).setItems(new String[] {"Quitar este enlace"}, (d, n) -> { Enlaces.quitar(this, e.url); cargar(); }).show();
             return true;
         }));
-        seccion("Accesos", vistas, 5, 160);
+        seccion("Accesos", vistas, 4, 204);
         vistas = new ArrayList<>();
         for (Entrada e : entradas) vistas.add(boton(e));
         seccion("Entradas", vistas, 5, 160);
