@@ -1,19 +1,23 @@
 package es.telealdia.app;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
+import java.io.File;
 import java.util.Random;
 
 /** Fondos dibujados por la propia app con los colores del tema: no descarga imágenes. */
 final class Fondos {
     private Fondos() {}
 
-    static final String[] NOMBRES = {"Liso", "Aurora", "Montañas", "Estrellas", "Mosaico"};
+    static final String[] NOMBRES = {"Liso", "Aurora", "Montañas", "Estrellas", "Mosaico", "Tu foto"};
+    static final int FOTO = 5;
 
     static Bitmap crear(int tipo, int[] t, int w, int h) {
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -44,6 +48,29 @@ final class Fondos {
         c.drawRoundRect(w * .38f, h * .50f, w * .90f, h * .62f, h * .04f, h * .04f, p);
         p.setColor(t[2]);
         c.drawRoundRect(w * .38f, h * .69f, w * .90f, h * .81f, h * .04f, h * .04f, p);
+        return b;
+    }
+
+    /** La foto, recortada para llenar w × h y oscurecida arriba para que se lea la hora. Null si no se puede abrir. */
+    static Bitmap foto(File f, int[] t, int w, int h, int velo) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getPath(), o);
+        if (o.outWidth <= 0) return null;
+        o.inSampleSize = 1;
+        while (o.outWidth / (o.inSampleSize * 2) >= w && o.outHeight / (o.inSampleSize * 2) >= h) o.inSampleSize *= 2;
+        o.inJustDecodeBounds = false;
+        Bitmap original = BitmapFactory.decodeFile(f.getPath(), o);
+        if (original == null) return null;
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+        float k = Math.max(w / (float) original.getWidth(), h / (float) original.getHeight());
+        float x = (w - original.getWidth() * k) / 2, y = (h - original.getHeight() * k) / 2;
+        c.drawBitmap(original, null, new RectF(x, y, w - x, h - y), p);
+        original.recycle();
+        p.setShader(new LinearGradient(0, 0, 0, h, alfa(t[0], Math.min(230, velo + 110)), alfa(t[0], velo), Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, w, h, p);
         return b;
     }
 
