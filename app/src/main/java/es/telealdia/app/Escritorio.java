@@ -106,7 +106,7 @@ public class Escritorio extends Activity {
         lado.addView(tiempo);
         cabecera.addView(lado, new LinearLayout.LayoutParams(0, -2, 1));
         avisos = ficha("Tele al Día", v -> {
-            Runnable entrar = () -> startActivity(new Intent(this, MainActivity.class)
+            Runnable entrar = () -> abrir(new Intent(this, MainActivity.class)
                     .putExtra(MainActivity.SECCION, MainActivity.ACTUALIZAR));
             if (Pin.teleCerrada(this)) Pin.verificar(this, "PIN para abrir Tele al Día", () -> { Pin.prolongar(); entrar.run(); });
             else entrar.run();
@@ -137,6 +137,16 @@ public class Escritorio extends Activity {
         desplaza.addView(rejilla);
         raiz.addView(desplaza, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(raiz);
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        Encendido.seVe();
+    }
+
+    @Override protected void onStop() {
+        Encendido.seTapa();
+        super.onStop();
     }
 
     @Override protected void onResume() {
@@ -316,7 +326,7 @@ public class Escritorio extends Activity {
     }
 
     private void abrir(Intent i) {
-        try { startActivity(i); }
+        try { startActivity(i); Encendido.elegido = true; }
         catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, "No se puede abrir", Toast.LENGTH_SHORT).show();
         }
