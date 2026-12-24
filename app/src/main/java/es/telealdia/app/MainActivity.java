@@ -632,7 +632,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         if (n > 0) p.setMarginStart(dp(12));
         fila.addView(t, p);
-        if (principal == null || (elegido && "idioma".equals(getIntent().getStringExtra(ENFOCAR)))) principal = t;
+        if (elegido) principal = t;
     }
 
     /** Guarda un cambio de aspecto y vuelve a dibujar la app en esta misma sección. */
