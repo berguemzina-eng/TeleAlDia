@@ -364,3 +364,50 @@ Guardado. Para empezar: Modo niños, Activarlo.	تم الحفظ. للبدء: و�
 Si pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Las fotos, los mensajes, los enlaces, los APK, la copia de seguridad y el mando van entre el móvil y la tele por tu wifi, sin salir a internet.	إذا فعّلت الطقس تتلقى Open-Meteo الإحداثيات التقريبية للمدينة التي تختارها، لا موقع التلفاز. الصور والرسائل والروابط وملفات APK والنسخة الاحتياطية والتحكم تنتقل بين الهاتف والتلفاز عبر الواي فاي دون الخروج إلى الإنترنت.
 ▲▼ Tamaño  ·  OK Pausa	▲▼ الحجم  ·  OK إيقاف مؤقت
 Tamaño {n} de {n}	الحجم {n} من {n}
+Feliz cumpleaños, {}	عيد ميلاد سعيد يا {}
+¡Feliz cumpleaños!	عيد ميلاد سعيد
+Wifi para invitados	واي فاي للضيوف
+Apunta con la cámara del móvil y toca Conectar.	وجّه كاميرا هاتفك إلى الرمز والمس اتصال.
+Temporizador	المؤقت
+Se acabó el tiempo	انتهى الوقت
+Dormir	النوم
+Hora de dormir	حان وقت النوم
+La tele se para en 1 minuto.	سيتوقف التلفاز بعد دقيقة.
+Avisar dentro de	نبّهني بعد
+Parar la tele dentro de	أوقف التلفاز بعد
+{n} minutos	{n} دقيقة
+5 minutos	5 دقائق
+10 minutos	10 دقائق
+Quitarlo	إلغاؤه
+Para que funcione con otra app abierta, activa «Salir siempre al encender la tele».	ليعمل وتطبيق آخر مفتوح، فعّل «الظهور دائمًا عند تشغيل التلفاز».
+La tele no puede con este vídeo	لا يستطيع التلفاز تشغيل هذا الفيديو
+Escribe aquí, o en el móvil: Mando, Enviar.	اكتب هنا، أو من الهاتف: صفحة التحكم ثم إرسال.
+espacio	مسافة
+Orden de las secciones	ترتيب الأقسام
+Cambiar	تغيير
+Pulsa una para subirla	اضغط على قسم ليصعد
+Listo	تم
+Cumpleaños	أعياد الميلاد
+Cumpleaños quitado.	أُزيل عيد الميلاد.
+Se pone desde el móvil: abre «Mando desde el móvil» y toca Enviar.	تُضاف من الهاتف: افتح «التحكم من الهاتف» والمس إرسال.
+Escribir desde el móvil	الكتابة من الهاتف
+Tele al Día pasa a ser el teclado de la tele: escribes con el mando, como siempre, o desde el móvil. No guarda lo que escribes. Algunas apps, como YouTube, usan su propio teclado y ahí no sirve.	يصبح Tele al Día لوحة مفاتيح التلفاز: تكتب بجهاز التحكم كالعادة، أو من الهاتف. لا يحفظ ما تكتبه. بعض التطبيقات مثل YouTube لها لوحة خاصة بها، فلا يعمل فيها.
+En la pantalla que se abre, activa «Teclado de Tele al Día». Después vuelve aquí y elígelo.	في الشاشة التي ستُفتح فعّل «Teclado de Tele al Día». ثم عد إلى هنا واختره.
+Si tu tele no lo enseña, usa estos comandos ADB desde el móvil:	إن لم يظهر في تلفازك فاستعمل أوامر ADB هذه من الهاتف:
+Tamaño de los iconos	حجم الأيقونات
+Pequeños	صغيرة
+Normales	عادية
+Grandes	كبيرة
+Tu álbum ({n} de {n})	ألبومك ({n} من {n})
+De fondo cambian solas cada 10 minutos. Pulsa una para verla, ponerle nombre o quitarla.	في الخلفية تتغير وحدها كل 10 دقائق. اضغط على واحدة لعرضها أو تسميتها أو إزالتها.
+▶ {}	▶ {}
+Enviar fotos y vídeos desde el móvil	إرسال صور وفيديوهات من الهاتف
+Música del álbum	موسيقى الألبوم
+Quitar «{}»	إزالة «{}»
+Enviar canciones desde el móvil	إرسال أغانٍ من الهاتف
+3. Elige las canciones y envíalas.	3. اختر الأغاني وأرسلها.
+3. Elige fotos o vídeos cortos y envíalos.	3. اختر صورًا أو فيديوهات قصيرة وأرسلها.
+Recibidas: {n}	المستلم: {n}
+Fotos y vídeos	صور وفيديوهات
+Lleva favoritas, orden, diseño, ciudad, cumpleaños y fotos. No lleva vídeos, música, la clave del wifi ni el PIN.	تشمل المفضلة والترتيب والتصميم والمدينة وأعياد الميلاد والصور. لا تشمل الفيديوهات ولا الموسيقى ولا كلمة سر الواي فاي ولا الرمز السري.
+Si pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Lo que envías desde el móvil llega a la tele por tu wifi, sin salir a internet. El teclado no guarda lo que escribes.	إذا فعّلت الطقس تتلقى Open-Meteo الإحداثيات التقريبية للمدينة التي تختارها، لا موقع التلفاز. ما ترسله من الهاتف يصل إلى التلفاز عبر الواي فاي دون الخروج إلى الإنترنت. لوحة المفاتيح لا تحفظ ما تكتبه.

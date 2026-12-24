@@ -31,5 +31,29 @@ public class NovedadesTest {
         assertEquals(ms("2027-03-28T08:00:00+02:00"), Recordatorios.proxima(8, 0, ms("2027-03-27T08:00:00+01:00"), z));
     }
 
+    @Test public void wifiDeInvitados() {
+        assertEquals("WIFI:T:WPA;S:Casa\\;1;P:a\\:b\\\\c\\,d12;;", Invitados.texto("Casa;1", "a:b\\c,d12"));
+        assertTrue(Invitados.vale("Casa", "12345678"));
+        assertTrue(Invitados.vale("Abierta", ""));
+        assertFalse(Invitados.vale("Casa", "corta"));
+        assertFalse(Invitados.vale("", "12345678"));
+        assertFalse(Invitados.vale("un nombre de wifi bastante largo", "12345678901234567890123456789012345678901234567890123456789012"));
+    }
+
+    @Test public void cumples() {
+        assertTrue(Cumples.existe(29, 2));
+        assertFalse(Cumples.existe(31, 4));
+        assertFalse(Cumples.existe(1, 13));
+        assertTrue(Cumples.toca(29, 2, java.time.LocalDate.of(2027, 2, 28)));
+        assertFalse(Cumples.toca(29, 2, java.time.LocalDate.of(2028, 2, 28)));
+        assertTrue(Cumples.toca(29, 2, java.time.LocalDate.of(2028, 2, 29)));
+    }
+
+    @Test public void relojDeCuenta() {
+        assertEquals("05:00", Cuenta.reloj(300000));
+        assertEquals("1:30:00", Cuenta.reloj(5400000));
+        assertEquals("00:01", Cuenta.reloj(1));
+    }
+
     private static long ms(String s) { return OffsetDateTime.parse(s).toInstant().toEpochMilli(); }
 }

@@ -34,7 +34,8 @@ final class Copia {
     private static final String[][] CLAVES = {
             {"escritorio", "orden", "t"}, {"escritorio", "favoritas", "t"}, {"escritorio", "ocultas", "l"},
             {"escritorio", "alEncender", "b"}, {"escritorio", "fabrica", "t"},
-            {"diseno", "tema", "n"}, {"diseno", "fondo", "n"}, {"diseno", "noche", "b"}, {"diseno", "idioma", "t"}, {"diseno", "letra", "n"}, {"diseno", "album", "n"},
+            {"diseno", "tema", "n"}, {"diseno", "fondo", "n"}, {"diseno", "noche", "b"}, {"diseno", "idioma", "t"}, {"diseno", "letra", "n"}, {"diseno", "album", "n"}, {"diseno", "iconos", "n"}, {"escritorio", "secciones", "t"},
+            {"cumples", "lista", "t"},
             {"diseno", "hijri", "b"}, {"diseno", "hijriDias", "n"}, {"diseno", "fiestas", "b"},
             {"enlaces", "lista", "t"}, {"recordatorios", "lista", "t"}, {"ninos", "apps", "l"},
             {"tiempo", "ciudad", "t"}, {"tiempo", "lat", "t"}, {"tiempo", "lon", "t"}, {"fuentes", "repos", "l"}};
@@ -63,6 +64,11 @@ final class Copia {
                 z.putNextEntry(new ZipEntry("fotos/" + f.getName()));
                 try (InputStream in = new FileInputStream(f)) { pasar(in, z, Integer.MAX_VALUE); }
             }
+            for (Cumples.Cumple x : Cumples.lista(c)) {
+                if (!Cumples.foto(c, x.id).exists()) continue;
+                z.putNextEntry(new ZipEntry("cumples/" + x.id + ".jpg"));
+                try (InputStream in = new FileInputStream(Cumples.foto(c, x.id))) { pasar(in, z, Integer.MAX_VALUE); }
+            }
         }
     }
 
@@ -71,9 +77,12 @@ final class Copia {
         File sala = new File(c.getCacheDir(), "copia");
         vaciar(sala);
         sala.mkdirs();
+        File salaCumples = new File(c.getCacheDir(), "copia-cumples");
+        vaciar(salaCumples);
+        salaCumples.mkdirs();
         try {
             JSONObject todo = null;
-            int fotos = 0, leidas = 0;
+            int fotos = 0, leidas = 0, caras = 0;
             List<Integer> cuales = new ArrayList<>();
             try (ZipInputStream z = new ZipInputStream(new FileInputStream(origen))) {
                 for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
@@ -87,6 +96,8 @@ final class Copia {
                         try (OutputStream o = new FileOutputStream(f)) { pasar(z, o, MAX_FOTO); }
                         if (Fotos.esImagen(f)) { fotos++; cuales.add(leidas); } else f.delete();
                         leidas++;
+                    } else if (e.getName().matches("cumples/\\d{1,4}\\.jpg") && caras++ < Cumples.MAXIMO) {
+                        try (OutputStream o = new FileOutputStream(new File(salaCumples, e.getName().substring(8)))) { pasar(z, o, MAX_FOTO); }
                     }
                 }
             }
@@ -125,11 +136,14 @@ final class Copia {
             JSONArray nombres = todo.optJSONArray("fotos.nombres");
             for (int i = 0; nombres != null && i < fotos; i++)
                 if (cuales.get(i) < nombres.length()) Fotos.nombrar(c, new File(Fotos.carpeta(c), Fotos.nombre(i)), nombres.getString(cuales.get(i)));
+            File[] viejas = Cumples.carpeta(c).listFiles(), retratos = salaCumples.listFiles();
+            if (viejas != null) for (File f : viejas) f.delete();
+            if (retratos != null) for (File f : retratos) if (Fotos.esImagen(f)) f.renameTo(new File(Cumples.carpeta(c), f.getName()));
             Recordatorios.programar(c);
             return true;
         } catch (IOException | JSONException | RuntimeException e) {
             return false;
-        } finally { vaciar(sala); }
+        } finally { vaciar(sala); vaciar(salaCumples); }
     }
 
     private static void pasar(InputStream in, OutputStream out, int maximo) throws IOException {

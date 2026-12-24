@@ -56,6 +56,7 @@ final class Encendido {
         if (arrancada < 300) empezar();
         Mando.arrancar(c);
         Recordatorios.programar(c);
+        Cuenta.programar(c);
         recordar();
     }
 
@@ -68,7 +69,7 @@ final class Encendido {
 
     /** Lo que tocaba con la tele apagada sale al encenderla, cuando ya se ve la pantalla. */
     private static void recordar() {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> Recordatorios.revisar(app), 12000);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> { Recordatorios.revisar(app); Cuenta.revisar(app); }, 12000);
     }
 
     private static void parar() {
