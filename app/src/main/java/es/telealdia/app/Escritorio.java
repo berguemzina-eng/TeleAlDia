@@ -69,6 +69,9 @@ public class Escritorio extends Activity {
     private String pintado = "", ultima = "";
     private View primera;
     private int diseno;
+    private TextView hijri, saludo;
+    private boolean ninos;
+    private View salidaNinos;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("escritorio", Context.MODE_PRIVATE); }
 
@@ -78,6 +81,7 @@ public class Escritorio extends Activity {
         super.onCreate(b);
         Estilo.cargar(this);
         diseno = Estilo.marca(this);
+        ninos = Ninos.activo(this);
         prefs = prefs(this);
         if (b != null) ultima = b.getString("ultima", "");
         raiz = new LinearLayout(this);
@@ -106,6 +110,11 @@ public class Escritorio extends Activity {
         red.setCompoundDrawablePadding(dp(6));
         linea.addView(red);
         lado.addView(linea);
+        hijri = new TextView(this);
+        hijri.setTextSize(14);
+        hijri.setTextColor(Estilo.TEXTO);
+        hijri.setAlpha(.8f);
+        lado.addView(hijri);
         tiempo = new TextView(this);
         tiempo.setTextSize(15);
         tiempo.setTextColor(Estilo.TEXTO);
@@ -139,7 +148,25 @@ public class Escritorio extends Activity {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.setMarginStart(dp(12));
         cabecera.addView(ajustes, p);
+        if (ninos) {
+            avisos.setVisibility(View.GONE);
+            ajustes.setVisibility(View.GONE);
+            TextView salir = ficha("Salir del modo niños", v -> Pin.verificar(this, "PIN para salir", () -> { Ninos.poner(this, false); recreate(); }));
+            salir.setGravity(Gravity.CENTER_VERTICAL);
+            salir.setCompoundDrawablePadding(dp(8));
+            salir.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
+            salir.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_candado, 0, 0, 0);
+            cabecera.addView(salir);
+            salidaNinos = salir;
+        }
         raiz.addView(cabecera);
+        saludo = new TextView(this);
+        saludo.setTextSize(16);
+        saludo.setTextColor(Estilo.ACENTO);
+        saludo.setTypeface(null, Typeface.BOLD);
+        saludo.setPadding(dp(48), dp(4), dp(48), 0);
+        raiz.addView(saludo);
+        ponerDia();
 
         desplaza = new ScrollView(this);
         rejilla = new LinearLayout(this);
@@ -188,6 +215,15 @@ public class Escritorio extends Activity {
         cambiarFoto();
     }
 
+    /** Lo que cambia cada día: fecha hijri y saludo de las fiestas. */
+    private void ponerDia() {
+        hijri.setVisibility(Hijri.visible(this) ? View.VISIBLE : View.GONE);
+        hijri.setText(Hijri.texto(this));
+        int fiesta = Hijri.ocasion(this);
+        saludo.setText(fiesta == Hijri.NADA ? "" : Idioma.t(Hijri.saludo(fiesta)));
+        saludo.setVisibility(fiesta == Hijri.NADA ? View.GONE : View.VISIBLE);
+    }
+
     private void pedirTiempo() {
         hiloTiempo.execute(() -> { if (new Tiempo(this).actualizar()) runOnUiThread(this::ponerTiempo); });
     }
@@ -199,6 +235,7 @@ public class Escritorio extends Activity {
         // Con una ventana abierta encima se espera, para no cerrarla.
         if (diseno != Estilo.marca(this)) { if (hasWindowFocus()) recreate(); return; }
         cambiarFoto();
+        ponerDia();
         ponerTiempo();
         pedirTiempo();
     }
@@ -280,7 +317,7 @@ public class Escritorio extends Activity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         desplaza.smoothScrollTo(0, 0);
-        (primera != null ? primera : avisos).requestFocus();
+        (primera != null ? primera : ninos ? salidaNinos : avisos).requestFocus();
     }
 
     @Override protected void onDestroy() {
@@ -292,6 +329,7 @@ public class Escritorio extends Activity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
+        if (ninos) return;
         // Si es la pantalla de inicio de la tele, no hay nada detrás a donde volver.
         ResolveInfo r = getPackageManager().resolveActivity(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
@@ -304,9 +342,13 @@ public class Escritorio extends Activity {
         hilo.execute(() -> {
             final int nuevas = Historial.porActualizar(new Historial(this).cargar());
             final List<Apps.Ficha> apps = Apps.listar(this);
-            StringBuilder s = new StringBuilder();
+            final List<Enlaces.Enlace> enlaces = ninos ? new ArrayList<>() : Enlaces.lista(this);
+            final boolean album = !ninos && Fotos.hay(this);
+            if (ninos) { Set<String> suyas = Ninos.apps(this); apps.removeIf(f -> !suyas.contains(f.paquete)); }
+            StringBuilder s = new StringBuilder().append(album).append('|');
+            for (Enlaces.Enlace e : enlaces) s.append(e.nombre).append(e.url).append('|');
             for (Apps.Ficha f : apps) s.append(f.paquete).append('/').append(f.clase).append(f.favorita).append(f.protegida).append('|');
-            final List<Entrada> entradas = entradas();
+            final List<Entrada> entradas = ninos ? new ArrayList<>() : entradas();
             for (Entrada e : entradas) s.append(e.nombre).append('|');
             final boolean cerrados = Pin.ajustesCerrados(this), tele = Pin.teleCerrada(this);
             final String clave = s.toString();
@@ -318,25 +360,31 @@ public class Escritorio extends Activity {
                 ajustes.setCompoundDrawablesRelativeWithIntrinsicBounds(cerrados ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setCompoundDrawablesRelativeWithIntrinsicBounds(tele ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setTextColor(nuevas == 0 ? Estilo.TEXTO : Estilo.ACENTO);
-                if (cambia) { pintado = clave; pintar(apps, entradas); }
+                if (cambia) { pintado = clave; pintar(apps, entradas, enlaces, album); }
             });
         });
     }
 
     private void entrar(Apps.Ficha f) {
-        if (f.protegida) Pin.verificar(this, "PIN para abrir " + f.nombre, () -> abrir(f.abrir));
+        if (f.protegida) Pin.verificar(this, "PIN para abrir " + Idioma.literal(f.nombre), () -> abrir(f.abrir));
         else abrir(f.abrir);
     }
 
+    private void entrar(Enlaces.Enlace e) {
+        Runnable ya = () -> abrir(Enlaces.abrir(this, e.url));
+        if (Enlaces.protegido(this, e.url)) Pin.verificar(this, "PIN para abrir " + Idioma.literal(e.nombre), ya); else ya.run();
+    }
+
     private void opciones(final Apps.Ficha f) {
-        if (f.protegida) Pin.verificar(this, "PIN para cambiar " + f.nombre, () -> menu(f)); else menu(f);
+        if (ninos) return;
+        if (f.protegida) Pin.verificar(this, "PIN para cambiar " + Idioma.literal(f.nombre), () -> menu(f)); else menu(f);
     }
 
     private void menu(final Apps.Ficha f) {
         ultima = f.paquete;
         String[] textos = {f.favorita ? "Quitar de favoritas" : "Añadir a favoritas", "Mover al principio",
                 f.protegida ? "Quitar el PIN de esta app" : "Pedir PIN para abrirla", "Ocultar", "Información y desinstalar"};
-        new Dialogo(this).setTitle(f.nombre).setItems(textos, (d, n) -> {
+        new Dialogo(this).setTitle(Idioma.literal(f.nombre)).setItems(textos, (d, n) -> {
             switch (n) {
                 case 0: {
                     List<String> l = Apps.lista(prefs, "favoritas");
@@ -357,7 +405,7 @@ public class Escritorio extends Activity {
                     if (!f.protegida && !Pin.activo(this)) {
                         Pin.crear(this, () -> {
                             Pin.proteger(this, f.paquete, true);
-                            Idioma.aviso(this, "PIN guardado. " + f.nombre + " lo pedirá al abrirse, igual que Ajustes, Play Store y Tele al Día.", Toast.LENGTH_LONG);
+                            Idioma.aviso(this, "PIN guardado. " + Idioma.literal(f.nombre) + " lo pedirá al abrirse, igual que Ajustes, Play Store y Tele al Día.", Toast.LENGTH_LONG);
                             cargar();
                         });
                         return;
@@ -421,17 +469,30 @@ public class Escritorio extends Activity {
 
     // ---------- Dibujo ----------
 
-    private void pintar(List<Apps.Ficha> apps, List<Entrada> entradas) {
+    private void pintar(List<Apps.Ficha> apps, List<Entrada> entradas, List<Enlaces.Enlace> enlaces, boolean album) {
         rejilla.removeAllViews();
         primera = null;
-        View anterior = null;
+        if (ninos) {
+            List<View> suyas = new ArrayList<>();
+            for (Apps.Ficha f : apps) suyas.add(cartel(f, 115));
+            seccion(suyas.isEmpty() ? null : "¿A qué jugamos?", suyas, 4, 204);
+            (primera != null ? primera : salidaNinos).requestFocus();
+            return;
+        }
         List<Apps.Ficha> favoritas = new ArrayList<>(), resto = new ArrayList<>();
         for (Apps.Ficha f : apps) (f.favorita ? favoritas : resto).add(f);
 
-        boolean titulos = !favoritas.isEmpty() || !entradas.isEmpty();
+        boolean titulos = !favoritas.isEmpty() || !entradas.isEmpty() || !enlaces.isEmpty() || album;
         List<View> vistas = new ArrayList<>();
         for (Apps.Ficha f : favoritas) vistas.add(cartel(f, 115));
         seccion("Favoritas", vistas, 4, 204);
+        vistas = new ArrayList<>();
+        if (album) vistas.add(acceso("Álbum de fotos", R.drawable.ic_foto, v -> abrir(new Intent(this, Album.class)), null));
+        for (Enlaces.Enlace e : enlaces) vistas.add(acceso(Idioma.literal(e.nombre), R.drawable.ic_enlace, v -> entrar(e), v -> {
+            new Dialogo(this).setTitle(Idioma.literal(e.nombre)).setItems(new String[] {"Quitar este enlace"}, (d, n) -> { Enlaces.quitar(this, e.url); cargar(); }).show();
+            return true;
+        }));
+        seccion("Accesos", vistas, 4, 204);
         vistas = new ArrayList<>();
         for (Entrada e : entradas) vistas.add(boton(e));
         seccion("Entradas", vistas, 5, 160);
@@ -472,21 +533,7 @@ public class Escritorio extends Activity {
     }
 
     private View boton(final Entrada e) {
-        TextView t = new TextView(this);
-        t.setText(Idioma.t(e.nombre));
-        t.setTextSize(16);
-        t.setTextColor(Estilo.TEXTO);
-        t.setSingleLine(true);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPaddingRelative(dp(16), dp(15), dp(12), dp(15));
-        t.setCompoundDrawablesRelativeWithIntrinsicBounds(e.antena ? R.drawable.ic_antena : R.drawable.ic_hdmi, 0, 0, 0);
-        t.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
-        t.setCompoundDrawablePadding(dp(12));
-        t.setFocusable(true);
-        t.setBackground(Estilo.fondo(this, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
-        t.setOnClickListener(v -> abrir(e.abrir));
-        t.setOnLongClickListener(v -> {
+        return acceso(e.nombre, e.antena ? R.drawable.ic_antena : R.drawable.ic_hdmi, v -> abrir(e.abrir), v -> {
             new Dialogo(this).setTitle(e.nombre).setItems(new String[] {"Ocultar este botón"}, (d, n) -> {
                 Set<String> s = ocultas(prefs);
                 s.add(ENTRADA + e.nombre);
@@ -496,6 +543,24 @@ public class Escritorio extends Activity {
             }).show();
             return true;
         });
+    }
+
+    private View acceso(String nombre, int icono, View.OnClickListener accion, View.OnLongClickListener larga) {
+        TextView t = new TextView(this);
+        t.setText(Idioma.t(nombre));
+        t.setTextSize(16);
+        t.setTextColor(Estilo.TEXTO);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPaddingRelative(dp(16), dp(15), dp(12), dp(15));
+        t.setCompoundDrawablesRelativeWithIntrinsicBounds(icono, 0, 0, 0);
+        t.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
+        t.setCompoundDrawablePadding(dp(12));
+        t.setFocusable(true);
+        t.setBackground(Estilo.fondo(this, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
+        t.setOnClickListener(accion);
+        if (larga != null) t.setOnLongClickListener(larga);
         if (primera == null) primera = t;
         return t;
     }
@@ -509,7 +574,7 @@ public class Escritorio extends Activity {
         caja.setForeground(Estilo.fondo(this, Color.TRANSPARENT, Color.TRANSPARENT, Estilo.ACENTO));
         caja.setClipToOutline(true);
         caja.setFocusable(true);
-        caja.setContentDescription(f.protegida ? Idioma.t(f.nombre + ", con PIN") : f.nombre);
+        caja.setContentDescription(f.protegida ? Idioma.t(Idioma.literal(f.nombre) + ", con PIN") : f.nombre);
         caja.setTag(f.paquete);
         if (primera == null) primera = caja;
         if (f.imagen != null) {

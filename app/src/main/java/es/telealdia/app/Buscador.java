@@ -59,7 +59,7 @@ final class Buscador {
             if (cancelar.get()) return lista;
             if (p.applicationInfo == null || (p.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0) continue;
             Hallazgo h = deInstalada(p);
-            aviso.texto("Comprobando " + h.nombre + "…");
+            aviso.texto("Comprobando " + Idioma.literal(h.nombre) + "…");
             String repo = repoDe.get(h.paquete);
             boolean dePlay = PLAY.equals(instalador(h.paquete));
             if (repo != null && (!dePlay || anadidos.contains(h.paquete))) {

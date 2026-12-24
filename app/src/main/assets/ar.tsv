@@ -301,3 +301,64 @@ hace 2{n} días	منذ 2{n} يومًا
 {} (hace 1{n} meses)	{} (منذ 1{n} شهرًا)
 {} (hace 2{n} meses)	{} (منذ 2{n} شهرًا)
 {} (hace 2 años)	{} (منذ سنتين)
+Ramadán karim	رمضان كريم
+Feliz Eid	عيد مبارك
+Esta tele no puede abrir páginas web.	لا يستطيع هذا التلفاز فتح المواقع.
+Recordatorio	تذكير
+Mensaje	رسالة
+Vale	حسنًا
+En pausa	متوقف مؤقتًا
+Salir del modo niños	الخروج من وضع الأطفال
+PIN para salir	الرمز السري للخروج
+¿A qué jugamos?	ماذا نفتح اليوم؟
+Álbum de fotos	ألبوم الصور
+Accesos	الاختصارات
+Quitar este enlace	إزالة هذا الرابط
+Instalar un APK desde el móvil	تثبيت APK من الهاتف
+3. Elige el archivo APK y envíalo.	3. اختر ملف APK وأرسله.
+Instala solo apps de quien te fíes.	ثبّت فقط تطبيقات ممن تثق به.
+Comprobando el archivo…	جارٍ فحص الملف…
+Ya tienes una versión más nueva de esa app.	لديك نسخة أحدث من هذا التطبيق.
+Sirve para esta tele.	يناسب هذا التلفاز.
+¿Instalar {}?	هل تثبّت {}؟
+{} instalada.	ثُبّت {}.
+Tamaño de la letra	حجم الخط
+Grande	كبير
+Normal	عادي
+Colores de Ramadán y los Eid	ألوان رمضان والعيد
+Automáticos	تلقائية
+Desactivarlos	إيقافها
+Activarlos	تفعيلها
+Ver 10 minutos los de Ramadán	معاينة رمضان 10 دقائق
+Ver 10 minutos los de Eid al-Fitr	معاينة عيد الفطر 10 دقائق
+Ver 10 minutos los de Eid al-Adha	معاينة عيد الأضحى 10 دقائق
+Cambian solas cada 10 minutos, y cada minuto en el salvapantallas. Pulsa una para verla, ponerle nombre o quitarla.	تتغير وحدها كل 10 دقائق، وكل دقيقة في شاشة التوقف. اضغط على صورة لعرضها أو تسميتها أو إزالتها.
+Ver el álbum	عرض الألبوم
+Verla en grande	عرضها كبيرة
+Ponerle nombre	تسميتها
+Nombre de la foto	اسم الصورة
+Guardar	حفظ
+Fecha hijri	التاريخ الهجري
+Un día antes	يوم إلى الوراء
+Un día después	يوم إلى الأمام
+No mostrarla	إخفاؤه
+Mostrarla	إظهاره
+Hoy es {}.	اليوم {}.
+Enlaces	الروابط
+Recordatorios	التذكيرات
+Se añaden desde el móvil: abre «Mando desde el móvil» y toca Enviar.	تُضاف من الهاتف: افتح «التحكم من الهاتف» والمس إرسال.
+Se añaden desde el móvil: abre «Mando desde el móvil» y toca Recordatorios.	تُضاف من الهاتف: افتح «التحكم من الهاتف» والمس تذكيرات.
+Pulsa uno para quitarlo	اضغط على واحد لإزالته
+Enlace quitado.	أُزيل الرابط.
+Recordatorio quitado.	أُزيل التذكير.
+cada día	كل يوم
+Modo niños	وضع الأطفال
+Elegir sus apps ({n})	اختيار تطبيقاتهم ({n})
+Desactivarlo	إيقافه
+Activarlo	تفعيله
+Primero elige sus apps.	اختر تطبيقاتهم أولًا.
+Modo niños desactivado.	أُوقف وضع الأطفال.
+Apps para los niños	تطبيقات الأطفال
+Guardado. Para empezar: Modo niños, Activarlo.	تم الحفظ. للبدء: وضع الأطفال ثم تفعيله.
+3. Abre apps y enlaces, envía mensajes y pon recordatorios.	3. افتح التطبيقات والروابط، وأرسل الرسائل، وأضف التذكيرات.
+Si pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Las fotos, los mensajes, los enlaces, los APK, la copia de seguridad y el mando van entre el móvil y la tele por tu wifi, sin salir a internet.	إذا فعّلت الطقس تتلقى Open-Meteo الإحداثيات التقريبية للمدينة التي تختارها، لا موقع التلفاز. الصور والرسائل والروابط وملفات APK والنسخة الاحتياطية والتحكم تنتقل بين الهاتف والتلفاز عبر الواي فاي دون الخروج إلى الإنترنت.

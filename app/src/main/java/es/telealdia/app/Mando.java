@@ -63,14 +63,62 @@ final class Mando {
                     AudioManager.FLAG_SHOW_UI);
             return Web.Respuesta.texto("bien");
         }
+        if (leer && p.ruta.equals("/datos")) return datos(c);
+        if (hacer && p.ruta.equals("/enlace")) {
+            String u = Enlaces.limpiar(p.datos.get("u"));
+            if (u == null) return Web.Respuesta.error("enlace");
+            if (p.datos.containsKey("g")) return Enlaces.anadir(c, p.datos.get("n"), u) ? Web.Respuesta.texto("bien") : Web.Respuesta.error("lleno");
+            Web.Respuesta no = Enlaces.protegido(c, u) ? pedirPin(c, p.datos.get("pin")) : null;
+            return no != null ? no : lanzar(c, Enlaces.abrir(c, u));
+        }
+        if (hacer && p.ruta.equals("/mensaje")) {
+            String t = p.datos.get("t");
+            if (t == null || t.trim().isEmpty()) return Web.Respuesta.error("no");
+            return Aviso.mostrar(c, "Mensaje", t.trim().substring(0, Math.min(200, t.trim().length()))) ? Web.Respuesta.texto("bien") : Web.Respuesta.error("permiso");
+        }
+        if (hacer && p.ruta.equals("/recordatorio"))
+            return Recordatorios.anadir(c, numero(p.datos.get("h")), numero(p.datos.get("m")), p.datos.get("t"), "1".equals(p.datos.get("d")))
+                    ? Web.Respuesta.texto("bien") : Web.Respuesta.error("no");
+        if (hacer && p.ruta.equals("/quitar")) {
+            if (p.datos.containsKey("u")) Enlaces.quitar(c, p.datos.get("u"));
+            else Recordatorios.quitar(c, numero(p.datos.get("id")));
+            return Web.Respuesta.texto("bien");
+        }
         return Web.Respuesta.error("no");
+    }
+
+    private static int numero(String s) {
+        try { return Integer.parseInt(s); } catch (NumberFormatException e) { return -1; }
+    }
+
+    private static Web.Respuesta datos(Context c) throws IOException {
+        JSONArray e = new JSONArray(), r = new JSONArray();
+        try {
+            for (Enlaces.Enlace x : Enlaces.lista(c)) e.put(new JSONObject().put("n", x.nombre).put("u", x.url));
+            for (Recordatorios.Nota x : Recordatorios.lista(c))
+                r.put(new JSONObject().put("id", x.id).put("h", x.hhmm()).put("t", x.texto).put("d", x.diario));
+            return Web.Respuesta.datos("application/json; charset=utf-8",
+                    new JSONObject().put("enlaces", e).put("recordatorios", r).toString().getBytes(StandardCharsets.UTF_8));
+        } catch (JSONException x) { throw new IOException(x); }
+    }
+
+    /** Null si el PIN es bueno; si no, lo que hay que decirle al móvil. */
+    private static Web.Respuesta pedirPin(Context c, String pin) {
+        if (pin == null || pin.isEmpty()) return Web.Respuesta.error("pin");
+        int r = Pin.probar(c, pin);
+        return r == Pin.BIEN ? null : Web.Respuesta.error(r == Pin.ESPERA ? "espera" : "mal");
+    }
+
+    /** En el modo niños, lo que no está en su lista también pide el PIN. */
+    private static boolean cerrada(Context c, Apps.Ficha f) {
+        return f.protegida || (Ninos.activo(c) && !Ninos.apps(c).contains(f.paquete));
     }
 
     private static Web.Respuesta apps(Context c) throws IOException {
         JSONArray a = new JSONArray();
         try {
             for (Apps.Ficha f : Apps.listar(c))
-                a.put(new JSONObject().put("p", f.paquete).put("n", f.nombre).put("pin", f.protegida).put("f", f.favorita));
+                a.put(new JSONObject().put("p", f.paquete).put("n", f.nombre).put("pin", cerrada(c, f)).put("f", f.favorita));
         } catch (JSONException e) { throw new IOException(e); }
         return Web.Respuesta.datos("application/json; charset=utf-8", a.toString().getBytes(StandardCharsets.UTF_8));
     }
@@ -97,17 +145,15 @@ final class Mando {
     private static Web.Respuesta abrir(Context c, String paquete, String pin) {
         Apps.Ficha f = buscar(c, paquete);
         if (f == null) return Web.Respuesta.error("no");
-        if (f.protegida) {
-            if (pin == null || pin.isEmpty()) return Web.Respuesta.error("pin");
-            int r = Pin.probar(c, pin);
-            if (r != Pin.BIEN) return Web.Respuesta.error(r == Pin.ESPERA ? "espera" : "mal");
-        }
-        return lanzar(c, f.abrir);
+        Web.Respuesta no = cerrada(c, f) ? pedirPin(c, pin) : null;
+        return no != null ? no : lanzar(c, f.abrir);
     }
 
+    /** Android 10 solo deja abrir algo si Mi pantalla está a la vista o con el permiso de «Salir siempre al encender». */
+    static boolean sePuede(Context c) { return Encendido.visible || MainActivity.visible || Encendido.permitido(c); }
+
     private static Web.Respuesta lanzar(Context c, Intent i) {
-        // Android 10 solo deja abrir algo si Mi pantalla está a la vista o con el permiso de «Salir siempre al encender».
-        if (!Encendido.visible && !MainActivity.visible && !Encendido.permitido(c)) return Web.Respuesta.error("permiso");
+        if (!sePuede(c)) return Web.Respuesta.error("permiso");
         try {
             Encendido.elegido = true;
             c.startActivity(i);

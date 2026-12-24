@@ -29,6 +29,7 @@ final class Fondos {
             case 2: montanas(c, p, t, w, h); break;
             case 3: estrellas(c, p, t, w, h); break;
             case 4: mosaico(c, p, t, w, h); break;
+            case FOTO + Hijri.RAMADAN: case FOTO + Hijri.FITR: case FOTO + Hijri.ADHA: fiesta(c, p, t, w, h, tipo - FOTO); break;
             default: break;
         }
         return b;
@@ -49,6 +50,24 @@ final class Fondos {
         p.setColor(t[2]);
         c.drawRoundRect(w * .38f, h * .69f, w * .90f, h * .81f, h * .04f, h * .04f, p);
         return b;
+    }
+
+    /** Para el álbum: la foto entera y, para los lados, la misma muy borrosa y oscura. Null si no se puede abrir. */
+    static Bitmap[] album(File f, int w, int h) {
+        Bitmap detras = foto(f, new int[] {0xFF000000}, 32, 18, 90);
+        if (detras == null) return null;
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getPath(), o);
+        o.inSampleSize = 1;
+        while (o.outWidth / (o.inSampleSize * 2) >= w || o.outHeight / (o.inSampleSize * 2) >= h) o.inSampleSize *= 2;
+        o.inJustDecodeBounds = false;
+        Bitmap entera = BitmapFactory.decodeFile(f.getPath(), o);
+        if (entera == null) return null;
+        // Agrandada en dos pasos queda suave, sin escalones.
+        Bitmap suave = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888);
+        new Canvas(suave).drawBitmap(detras, null, new RectF(0, 0, 320, 180), new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG));
+        return new Bitmap[] {suave, entera};
     }
 
     /** La foto, recortada para llenar w × h y oscurecida arriba para que se lea la hora. Null si no se puede abrir. */
@@ -125,6 +144,47 @@ final class Fondos {
             float brillo = r.nextFloat();
             p.setColor(alfa(i % 9 == 0 ? t[4] : 0xFFFFFFFF, 40 + (int) (brillo * 150)));
             c.drawCircle(r.nextFloat() * w, r.nextFloat() * h, h * (.0010f + brillo * brillo * .0026f), p);
+        }
+    }
+
+    /** Cielo con luna creciente y la silueta de una medina. En los Eid, con el mosaico detrás. */
+    private static void fiesta(Canvas c, Paint p, int[] t, int w, int h, int cual) {
+        cielo(c, p, t[0], t[3], w, h);
+        Random r = new Random(11);
+        for (int i = 0; i < 110; i++) {
+            float brillo = r.nextFloat();
+            p.setColor(alfa(i % 7 == 0 ? t[4] : 0xFFFFFFFF, 30 + (int) (brillo * 130)));
+            c.drawCircle(r.nextFloat() * w, r.nextFloat() * h * .7f, h * (.0010f + brillo * brillo * .0024f), p);
+        }
+        float x = w * (Idioma.derechaAIzquierda() ? .13f : .87f), y = h * .50f, l = h * .105f;
+        luz(c, p, x, y, l * 3.2f, alfa(t[4], 60), w, h);
+        Path luna = new Path(), hueco = new Path();
+        luna.addCircle(x, y, l, Path.Direction.CW);
+        hueco.addCircle(x + l * .42f, y - l * .18f, l * .84f, Path.Direction.CW);
+        luna.op(hueco, Path.Op.DIFFERENCE);
+        p.setColor(alfa(t[4], 235));
+        c.drawPath(luna, p);
+        for (int capa = 0; capa < 2; capa++) {
+            p.setColor(capa == 0 ? t[2] : t[0]);
+            Random m = new Random(cual * 10 + capa);
+            float base = h * (capa == 0 ? .80f : .88f), px = -w * .02f;
+            while (px < w) {
+                float ancho = w * (.045f + m.nextFloat() * .06f), alto = h * (.02f + m.nextFloat() * .06f), cx = px + ancho / 2;
+                int forma = m.nextInt(5);
+                c.drawRect(px, base - alto, px + ancho + 1, h, p);
+                if (forma == 0) {            // cúpula
+                    float rr = ancho * .42f;
+                    c.drawCircle(cx, base - alto, rr, p);
+                    c.drawRect(cx - ancho * .02f, base - alto - rr * 1.35f, cx + ancho * .02f, base - alto, p);
+                } else if (forma == 1) {     // alminar
+                    float a = h * .15f, g = w * .011f;
+                    c.drawRect(cx - g, base - alto - a, cx + g, base, p);
+                    c.drawRect(cx - g * 1.35f, base - alto - a * .80f, cx + g * 1.35f, base - alto - a * .75f, p);
+                    c.drawRect(cx - g * .55f, base - alto - a * 1.18f, cx + g * .55f, base - alto - a, p);
+                    c.drawCircle(cx, base - alto - a * 1.2f, g * .6f, p);
+                }
+                px += ancho;
+            }
         }
     }
 

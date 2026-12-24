@@ -29,6 +29,15 @@ final class Estilo {
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("diseno", Context.MODE_PRIVATE); }
 
+    /** Ramadán, Eid al-Fitr y Eid al-Adha. */
+    private static final int[][] FIESTAS = {
+            {0xFF120E2A, 0xFF1C1740, 0xFF292257, 0xFF463B8C, 0xFFF4C95D},
+            {0xFF08211F, 0xFF0F302D, 0xFF17423E, 0xFF276B64, 0xFFFFD98A},
+            {0xFF1F1410, 0xFF2F1F18, 0xFF412C21, 0xFF6B4833, 0xFFF3CF8E},
+    };
+
+    static boolean letraGrande(Context c) { return prefs(c).getInt("letra", 0) == 1; }
+
     static int tema(Context c) { return Math.min(prefs(c).getInt("tema", 0), TEMAS.length - 1); }
 
     /** De 21:00 a 7:00 todo se oscurece, si no se ha quitado en Diseño. */
@@ -39,9 +48,10 @@ final class Estilo {
 
     /** Los colores del tema elegido; de noche, más oscuros. */
     static int[] colores(Context c) {
-        int[] t = COLORES[tema(c)].clone();
+        int fiesta = Hijri.ocasion(c);
+        int[] t = (fiesta != Hijri.NADA ? FIESTAS[fiesta - 1] : COLORES[tema(c)]).clone();
         if (noche(c)) {
-            for (int i = 0; i < 4; i++) t[i] = atenuar(t[i], i == 3 ? .72f : .52f);
+            for (int i = 0; i < 4; i++) t[i] = atenuar(t[i], i == 3 ? .72f : i == 2 && fiesta != Hijri.NADA ? .8f : .52f);
             t[4] = atenuar(t[4], .82f);
         }
         return t;
@@ -51,7 +61,13 @@ final class Estilo {
         return Color.rgb(Math.round(Color.red(color) * k), Math.round(Color.green(color) * k), Math.round(Color.blue(color) * k));
     }
 
+    /** Lo que se ve: en las fiestas, su dibujo, salvo que tengas puestas tus fotos. */
     static int fondoElegido(Context c) {
+        int n = fondoGuardado(c), fiesta = Hijri.ocasion(c);
+        return fiesta != Hijri.NADA && n != Fondos.FOTO ? Fondos.FOTO + fiesta : n;
+    }
+
+    static int fondoGuardado(Context c) {
         int n = Math.min(prefs(c).getInt("fondo", 1), Fondos.NOMBRES.length - 1);
         return n == Fondos.FOTO && !Fotos.hay(c) ? 1 : n;
     }
@@ -68,7 +84,10 @@ final class Estilo {
     }
 
     /** Resume el diseño elegido, para saber si cambió mientras una pantalla estaba detrás. */
-    static int marca(Context c) { return Objects.hash(tema(c), fondoElegido(c), noche(c), Idioma.elegido(c)); }
+    static int marca(Context c) {
+        return Objects.hash(tema(c), fondoElegido(c), noche(c), Idioma.elegido(c),
+            letraGrande(c), Hijri.ocasion(c), Hijri.visible(c), Hijri.ajuste(c), Ninos.activo(c));
+    }
 
     static void cargar(Context c) {
         int[] t = colores(c);

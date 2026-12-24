@@ -33,5 +33,9 @@ public class TraductorTest {
         assertEquals("الرمز السري لفتح الإعدادات", t.traducir("PIN para abrir Ajustes"));
         assertEquals("توقف البحث. تعذّر فحص 2.", t.traducir("Búsqueda parada. No se pudieron comprobar 2."));
         assertEquals("Netflix", t.traducir("Netflix"));
+        // Los nombres que escribe el usuario no se tocan, ni solos ni dentro de una frase.
+        assertEquals("Canal de prueba", t.traducir("\u0001Canal de prueba\u0002"));
+        assertEquals("A. B de C، برمز سري", t.traducir("\u0001A. B de C\u0002, con PIN"));
+        assertEquals("الرمز السري لفتح Canal de prueba", t.traducir("PIN para abrir \u0001Canal de prueba\u0002"));
     }
 }

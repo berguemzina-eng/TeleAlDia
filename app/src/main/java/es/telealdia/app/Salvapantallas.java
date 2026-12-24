@@ -26,7 +26,7 @@ public class Salvapantallas extends DreamService {
     private FrameLayout raiz;
     private ImageView fondo;
     private LinearLayout bloque;
-    private TextView tiempo;
+    private TextView tiempo, hijri;
     private int vuelta;
 
     @Override protected void attachBaseContext(Context c) { super.attachBaseContext(Idioma.envolver(c)); }
@@ -47,6 +47,11 @@ public class Salvapantallas extends DreamService {
         bloque.setOrientation(LinearLayout.VERTICAL);
         bloque.addView(texto("HH:mm", 92, Estilo.TEXTO, true));
         bloque.addView(texto(Escritorio.fecha(), 24, Estilo.TEXTO, false));
+        hijri = new TextView(this);
+        hijri.setTextSize(19);
+        hijri.setTextColor(Estilo.TEXTO);
+        hijri.setAlpha(.85f);
+        bloque.addView(hijri);
         tiempo = new TextView(this);
         tiempo.setTextSize(22);
         tiempo.setTextColor(Estilo.TEXTO);
@@ -72,7 +77,7 @@ public class Salvapantallas extends DreamService {
         final int elegido = Estilo.fondoElegido(this);
         final int cuantos = fotos.length > 0 ? Fondos.NOMBRES.length : Fondos.NOMBRES.length - 1;
         // Con «Tus fotos» se turnan solo las fotos.
-        final int tipo = n == 0 || elegido == Fondos.FOTO ? elegido : 1 + (elegido + n - 1) % (cuantos - 1);
+        final int tipo = n == 0 || elegido >= Fondos.FOTO ? elegido : 1 + (elegido + n - 1) % (cuantos - 1);
         final File foto = fotos.length == 0 ? null : fotos[(elegido == Fondos.FOTO ? n : n / cuantos) % fotos.length];
         new Thread(() -> {
             new Tiempo(this).actualizar();
@@ -90,6 +95,7 @@ public class Salvapantallas extends DreamService {
             FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, SITIOS[n % SITIOS.length]);
             p.leftMargin = p.rightMargin = p.topMargin = p.bottomMargin = m;
             bloque.setLayoutParams(p);
+            hijri.setText(Hijri.visible(this) ? Hijri.texto(this) : "");
             tiempo.setText(d == null ? "" : Tiempo.ahora(d));
             tiempo.setCompoundDrawablesRelativeWithIntrinsicBounds(d == null ? 0 : Tiempo.icono(d), 0, 0, 0);
             tiempo.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));

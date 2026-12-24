@@ -2,25 +2,66 @@
 <html lang="__IDIOMA__" dir="__DIR__"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d191e">
 <title>Tele al Día</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0d191e;color:#eff3f4;font:16px/1.4 system-ui,sans-serif;padding:0 14px 40px;max-width:760px;margin:auto}
-header{position:sticky;top:0;background:#0d191e;padding:14px 0 10px;display:flex;gap:8px}
-button{font:600 16px system-ui,sans-serif;color:#eff3f4;background:#1b313a;border:0;border-radius:10px;min-height:48px;padding:0 14px;cursor:pointer}
-button:active{background:#2b4d5a}button:focus-visible{outline:3px solid #f2b544;outline-offset:2px}header .i{flex:1;background:#f2b544;color:#0d191e}
-#e{min-height:23px;margin:2px 0 10px;color:#f2b544}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#0d191e;color:#eff3f4;font:16px/1.4 system-ui,sans-serif;padding:0 14px 40px;max-width:760px;margin:auto}
+header{position:sticky;top:0;background:#0d191e;padding:14px 0 10px;z-index:1}header div{display:flex;gap:8px}
+button,input,textarea{font:600 16px system-ui,sans-serif;color:#eff3f4;background:#1b313a;border:0;border-radius:10px;min-height:48px;padding:0 14px}
+button{cursor:pointer}button:active{background:#2b4d5a}:focus-visible{outline:3px solid #f2b544;outline-offset:2px}
+.f{background:#f2b544;color:#0d191e}.f:active{background:#d99d30}#i{flex:1}
+nav{display:flex;gap:4px;margin-top:10px;border-bottom:1px solid #2b4d5a}nav button{flex:1;background:none;border-radius:8px 8px 0 0;color:#a6b5bb;padding:0 4px}nav [aria-selected=true]{color:#f2b544;box-shadow:inset 0 -3px #f2b544}
+#e{min-height:23px;margin:8px 0 10px;color:#f2b544}
 #l{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 #l button{padding:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;font-weight:500;font-size:14px}
 #l img{width:100%;aspect-ratio:16/9;background:#15262d;display:block}#l span{padding:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+section form{display:grid;gap:10px;margin:0 0 28px}h2{font-size:19px;margin:0 0 2px}p{margin:0;color:#a6b5bb}
+input,textarea{width:100%;font-weight:400}textarea{padding:12px 14px;min-height:84px;resize:vertical}.d{display:flex;gap:10px}.d>*{flex:1}
+label.c{display:flex;align-items:center;gap:10px;min-height:44px}label.c input{width:22px;height:22px;min-height:0;accent-color:#f2b544}
+ul{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:8px}li{display:flex;align-items:center;gap:8px;background:#15262d;border-radius:10px;padding:4px 6px 4px 14px}[dir=rtl] li{padding:4px 14px 4px 6px}
+li>span{flex:1;min-width:0;overflow-wrap:anywhere}li b{color:#f2b544;margin-inline-end:8px}
 </style></head><body>
-<header><button class="i" id="i"></button><button id="m" data-d="-1">−</button><button id="s" data-d="0">🔇</button><button id="p" data-d="1">+</button></header>
-<p id="e" role="status"></p><div id="l"></div>
+<header><div><button class="f" id="i"></button><button id="m" data-d="-1">−</button><button id="s" data-d="0">🔇</button><button id="p" data-d="1">+</button></div>
+<nav role="tablist"><button role="tab" data-v="apps" data-t="apps"></button><button role="tab" data-v="enviar" data-t="enviar"></button><button role="tab" data-v="notas" data-t="notas"></button></nav></header>
+<p id="e" role="status"></p>
+<section id="apps"><div id="l"></div></section>
+<section id="enviar" hidden>
+<form id="fm"><h2 data-t="mensaje"></h2><p data-t="mensajes"></p><textarea id="mt" maxlength="200" dir="auto"></textarea><button class="f" data-t="mostrar"></button></form>
+<form id="fe"><h2 data-t="enlace"></h2><p data-t="enlaces"></p><input id="eu" inputmode="url" autocapitalize="off" autocomplete="off" dir="ltr" placeholder="https://"><button class="f" data-t="abrir"></button><input id="en" maxlength="40" dir="auto"><button type="button" id="eg" data-t="guardar"></button></form>
+<ul id="le"></ul></section>
+<section id="notas" hidden>
+<form id="fr"><h2 data-t="nuevo"></h2><p data-t="nuevos"></p><input id="rt" maxlength="200" dir="auto"><div class="d"><input type="time" id="rh"><label class="c"><input type="checkbox" id="rd"><span data-t="diario"></span></label></div><button class="f" data-t="poner"></button></form>
+<ul id="lr"></ul></section>
 <script>
-const T={es:{inicio:'Inicio',menos:'Bajar el volumen',mas:'Subir el volumen',mudo:'Silenciar',pin:'PIN de ',mal:'PIN incorrecto.',espera:'Demasiados intentos. Espera 30 segundos.',permiso:'Hay otra app abierta. Pulsa Inicio en el mando, o activa en la tele «Salir siempre al encender la tele».',no:'No se pudo abrir.',red:'La tele no responde. Mira que esté encendida y en el mismo wifi.',abre:n=>'Abriendo '+n+' en la tele'},
-ar:{inicio:'الرئيسية',menos:'خفض الصوت',mas:'رفع الصوت',mudo:'كتم الصوت',pin:'الرمز السري لـ ',mal:'الرمز السري خاطئ.',espera:'محاولات كثيرة. انتظر 30 ثانية.',permiso:'هناك تطبيق آخر مفتوح. اضغط زر الرئيسية في جهاز التحكم، أو فعّل في التلفاز «الظهور دائمًا عند تشغيل التلفاز».',no:'تعذّر الفتح.',red:'التلفاز لا يستجيب. تأكد من أنه يعمل وعلى الواي فاي نفسه.',abre:n=>'يُفتح '+n+' على التلفاز'}}[document.documentElement.lang];
-const ruta=location.pathname.replace(/\/$/,''),$=i=>document.getElementById(i),e=$('e');let borrar;
-const di=t=>{e.textContent=t;clearTimeout(borrar);borrar=setTimeout(()=>e.textContent='',5000)};
-const pide=async(c,ok)=>{try{const r=await fetch(ruta+c,{method:'POST'}),t=await r.text();if(r.ok){if(ok)di(ok);return}di(T[t]||T.no)}catch(z){di(T.red)}};
+const T={es:{inicio:'Inicio',menos:'Bajar el volumen',mas:'Subir el volumen',mudo:'Silenciar',apps:'Apps',enviar:'Enviar',notas:'Recordatorios',
+pinde:'PIN de ',mal:'PIN incorrecto.',espera:'Demasiados intentos. Espera 30 segundos.',permiso:'Hay otra app abierta. Pulsa Inicio en el mando, o activa en la tele «Salir siempre al encender la tele».',no:'No se pudo.',red:'La tele no responde. Mira que esté encendida y en el mismo wifi.',abre:n=>'Abriendo '+n+' en la tele',
+mensaje:'Mensaje en la tele',mensajes:'Sale en grande y con un pitido.',ej:'La cena está lista',mostrar:'Mostrar en la tele',visto:'Ya está en la tele.',
+enlace:'Enlace',enlaces:'Un vídeo, un canal de YouTube o una página web.',abrir:'Abrir en la tele',nombre:'Nombre del botón',guardar:'Guardar en Mi pantalla',guardado:'Guardado. Sale en Accesos.',lleno:'Caben 12 enlaces. Quita alguno.',malo:'Ese enlace no es válido.',elenlace:'el enlace',
+nuevo:'Nuevo recordatorio',nuevos:'La tele tiene que estar encendida. Si está apagada, sale al encenderla. No lo uses para algo que no pueda fallar.',que:'Qué hay que recordar',diario:'Cada día',poner:'Poner recordatorio',puesto:'Puesto.',falta:'Escribe el texto y la hora.',quitar:'Quitar',cada:'cada día'},
+ar:{inicio:'الرئيسية',menos:'خفض الصوت',mas:'رفع الصوت',mudo:'كتم الصوت',apps:'التطبيقات',enviar:'إرسال',notas:'تذكيرات',
+pinde:'الرمز السري لـ ',mal:'الرمز السري خاطئ.',espera:'محاولات كثيرة. انتظر 30 ثانية.',permiso:'هناك تطبيق آخر مفتوح. اضغط زر الرئيسية في جهاز التحكم، أو فعّل في التلفاز «الظهور دائمًا عند تشغيل التلفاز».',no:'تعذّر ذلك.',red:'التلفاز لا يستجيب. تأكد من أنه يعمل وعلى الواي فاي نفسه.',abre:n=>'يُفتح '+n+' على التلفاز',
+mensaje:'رسالة على التلفاز',mensajes:'تظهر كبيرة ومع صوت تنبيه.',ej:'العشاء جاهز',mostrar:'اعرضها على التلفاز',visto:'ظهرت على التلفاز.',
+enlace:'رابط',enlaces:'فيديو أو قناة YouTube أو موقع.',abrir:'افتح على التلفاز',nombre:'اسم الزر',guardar:'احفظ في شاشتي',guardado:'حُفظ. تجده في الاختصارات.',lleno:'يتسع لـ 12 رابطًا. أزل واحدًا.',malo:'هذا الرابط غير صالح.',elenlace:'الرابط',
+nuevo:'تذكير جديد',nuevos:'يجب أن يكون التلفاز مشغّلًا. إن كان مطفأً فسيظهر التذكير عند تشغيله. لا تعتمد عليه في أمر لا يحتمل الخطأ.',que:'بماذا نذكّرك؟',diario:'كل يوم',poner:'أضف التذكير',puesto:'أُضيف.',falta:'اكتب النص والساعة.',quitar:'إزالة',cada:'كل يوم'}}[document.documentElement.lang];
+document.querySelectorAll('[data-t]').forEach(x=>x.textContent=T[x.dataset.t]);
+const ruta=location.pathname.replace(/\/$/,''),$=i=>document.getElementById(i),q=encodeURIComponent,e=$('e');let borrar;
+$('mt').placeholder=$('mt').ariaLabel=T.ej;$('eu').ariaLabel=T.enlace;$('en').placeholder=$('en').ariaLabel=T.nombre;$('rt').placeholder=$('rt').ariaLabel=T.que;
+const di=t=>{e.textContent=t;clearTimeout(borrar);borrar=setTimeout(()=>e.textContent='',6000);scrollTo({top:0,behavior:'smooth'})};
+const errores={enlace:T.malo,lleno:T.lleno,mal:T.mal,espera:T.espera,permiso:T.permiso};
+const manda=async c=>{try{const r=await fetch(ruta+c,{method:'POST'});return r.ok?'':await r.text()||'no'}catch(z){return 'red'}};
+const pide=async(c,ok,de)=>{let r=await manda(c);if(r==='pin'){const x=prompt(T.pinde+de);if(!x)return false;r=await manda(c+(c.includes('?')?'&':'?')+'pin='+q(x))}
+ if(r){di(r==='red'?T.red:errores[r]||T.no);return false}if(ok)di(ok);return true};
+const ver=v=>{for(const b of document.querySelectorAll('nav button')){const si=b.dataset.v===v;b.setAttribute('aria-selected',si);$(b.dataset.v).hidden=!si}e.textContent=''};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>ver(b.dataset.v));ver('apps');
 $('i').textContent=T.inicio;$('i').onclick=()=>pide('/inicio');
 [['m','menos'],['s','mudo'],['p','mas']].forEach(([i,t])=>{$(i).setAttribute('aria-label',T[t]);$(i).onclick=()=>pide('/volumen?d='+$(i).dataset.d)});
-(async()=>{try{for(const a of await (await fetch(ruta+'/apps')).json()){const b=document.createElement('button'),i=new Image(),s=document.createElement('span');i.loading='lazy';i.alt='';i.src=ruta+'/cartel?p='+encodeURIComponent(a.p);s.dir='auto';s.textContent=(a.pin?'🔒 ':'')+a.n;b.append(i,s);
- b.onclick=()=>{let q='';if(a.pin){const x=prompt(T.pin+a.n);if(!x)return;q='&pin='+encodeURIComponent(x)}pide('/abrir?p='+encodeURIComponent(a.p)+q,T.abre(a.n))};$('l').append(b)}}catch(z){di(T.red)}})();
+const fila=(antes,texto,despues,abre,quita)=>{const l=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');if(antes){const n=document.createElement('b');n.textContent=antes;s.append(n)}const t=document.createElement('bdi');t.textContent=texto;s.append(t,despues);
+ if(abre){const a=document.createElement('button');a.textContent=T.abrir;a.onclick=abre;l.append(s,a)}else l.append(s);b.textContent='✕';b.setAttribute('aria-label',T.quitar+' '+texto);b.onclick=async()=>{if(await pide(quita))datos()};l.append(b);return l};
+const datos=async()=>{try{const d=await(await fetch(ruta+'/datos')).json();
+ $('le').replaceChildren(...d.enlaces.map(x=>fila('',x.n,'',()=>pide('/enlace?u='+q(x.u),T.abre(x.n),x.n),'/quitar?u='+q(x.u))));
+ $('lr').replaceChildren(...d.recordatorios.map(x=>fila(x.h,x.t,x.d?' · '+T.cada:'',null,'/quitar?id='+x.id)))}catch(z){di(T.red)}};
+$('fm').onsubmit=async v=>{v.preventDefault();const t=$('mt').value.trim();if(t&&await pide('/mensaje?t='+q(t),T.visto))$('mt').value=''};
+$('fe').onsubmit=v=>{v.preventDefault();const u=$('eu').value.trim();if(u)pide('/enlace?u='+q(u),T.abre(T.elenlace),T.elenlace)};
+$('eg').onclick=async()=>{const u=$('eu').value.trim();if(u&&await pide('/enlace?g=1&u='+q(u)+'&n='+q($('en').value),T.guardado)){$('eu').value=$('en').value='';datos()}};
+$('fr').onsubmit=async v=>{v.preventDefault();const t=$('rt').value.trim(),h=$('rh').value;if(!t||!h){di(T.falta);return}const [a,b]=h.split(':').map(Number);
+ if(await pide('/recordatorio?h='+a+'&m='+b+'&d='+($('rd').checked?1:0)+'&t='+q(t),T.puesto)){$('rt').value='';datos()}};
+(async()=>{try{for(const a of await (await fetch(ruta+'/apps')).json()){const b=document.createElement('button'),i=new Image(),s=document.createElement('span');i.loading='lazy';i.alt='';i.src=ruta+'/cartel?p='+q(a.p);s.dir='auto';s.textContent=(a.pin?'🔒 ':'')+a.n;b.append(i,s);
+ b.onclick=()=>pide('/abrir?p='+q(a.p),T.abre(a.n),a.n);$('l').append(b)}}catch(z){di(T.red)}})();datos();
 </script></body></html>

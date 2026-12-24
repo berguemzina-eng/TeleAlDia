@@ -1,0 +1,89 @@
+package es.telealdia.app;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** Mensaje del móvil o recordatorio, en grande y encima de lo que haya. */
+public class Aviso extends Activity {
+    private static final int MENSAJE_DURA = 3 * 60000;
+    private final Handler reloj = new Handler(Looper.getMainLooper());
+    private ToneGenerator tono;
+
+    /** Falso si Android no deja mostrarlo: hay otra app abierta y falta el permiso. */
+    static boolean mostrar(Context c, String titulo, String texto) {
+        if (!Mando.sePuede(c)) return false;
+        try {
+            c.startActivity(new Intent(c, Aviso.class).putExtra("titulo", titulo).putExtra("texto", texto)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            return true;
+        } catch (RuntimeException e) { return false; }
+    }
+
+    @Override protected void attachBaseContext(Context c) { super.attachBaseContext(Idioma.envolver(c)); }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Estilo.cargar(this);
+        FrameLayout raiz = new FrameLayout(this);
+        raiz.setBackgroundColor(0xB0000000);
+        Idioma.orientar(raiz);
+        LinearLayout caja = new LinearLayout(this);
+        caja.setOrientation(LinearLayout.VERTICAL);
+        caja.setPadding(dp(36), dp(28), dp(36), dp(26));
+        caja.setBackground(Estilo.caja(this, Estilo.PANEL));
+        TextView t = new TextView(this);
+        t.setText(Idioma.t(getIntent().getStringExtra("titulo")));
+        t.setTextSize(17);
+        t.setTextColor(Estilo.ACENTO);
+        t.setTypeface(null, Typeface.BOLD);
+        caja.addView(t);
+        TextView m = new TextView(this);
+        m.setText(getIntent().getStringExtra("texto"));
+        m.setTextSize(30);
+        m.setTextColor(Estilo.TEXTO);
+        m.setMaxLines(7);
+        m.setPadding(0, dp(10), 0, dp(24));
+        caja.addView(m);
+        Button v = new Button(this);
+        v.setText(Idioma.t("Vale"));
+        v.setAllCaps(false);
+        v.setTextSize(18);
+        v.setTextColor(Estilo.TEXTO);
+        v.setStateListAnimator(null);
+        v.setPadding(dp(30), dp(10), dp(30), dp(10));
+        v.setBackground(Estilo.fondo(this, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
+        v.setOnClickListener(x -> finish());
+        caja.addView(v, new LinearLayout.LayoutParams(-2, -2));
+        raiz.addView(caja, new FrameLayout.LayoutParams(dp(620), -2, Gravity.CENTER));
+        setContentView(raiz);
+        v.requestFocus();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        try {
+            tono = new ToneGenerator(AudioManager.STREAM_MUSIC, 80);
+            for (int i = 0; i < 3; i++) reloj.postDelayed(() -> { if (tono != null) tono.startTone(ToneGenerator.TONE_PROP_BEEP2, 300); }, 200 + i * 900);
+        } catch (RuntimeException e) { /* la tele no da sonido: queda el mensaje */ }
+        reloj.postDelayed(this::finish, MENSAJE_DURA);
+    }
+
+    @Override protected void onDestroy() {
+        reloj.removeCallbacksAndMessages(null);
+        if (tono != null) tono.release();
+        tono = null;
+        super.onDestroy();
+    }
+
+    private int dp(int n) { return Estilo.dp(this, n); }
+}

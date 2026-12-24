@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -32,7 +34,9 @@ final class Copia {
     private static final String[][] CLAVES = {
             {"escritorio", "orden", "t"}, {"escritorio", "favoritas", "t"}, {"escritorio", "ocultas", "l"},
             {"escritorio", "alEncender", "b"}, {"escritorio", "fabrica", "t"},
-            {"diseno", "tema", "n"}, {"diseno", "fondo", "n"}, {"diseno", "noche", "b"}, {"diseno", "idioma", "t"},
+            {"diseno", "tema", "n"}, {"diseno", "fondo", "n"}, {"diseno", "noche", "b"}, {"diseno", "idioma", "t"}, {"diseno", "letra", "n"},
+            {"diseno", "hijri", "b"}, {"diseno", "hijriDias", "n"}, {"diseno", "fiestas", "b"},
+            {"enlaces", "lista", "t"}, {"recordatorios", "lista", "t"}, {"ninos", "apps", "l"},
             {"tiempo", "ciudad", "t"}, {"tiempo", "lat", "t"}, {"tiempo", "lon", "t"}, {"fuentes", "repos", "l"}};
 
     static void guardar(Context c, File destino) throws IOException {
@@ -48,6 +52,9 @@ final class Copia {
                 }
                 todo.put(k[0] + "." + k[1], v);
             }
+            JSONArray nombres = new JSONArray();
+            for (File f : Fotos.lista(c)) nombres.put(Fotos.nombreDe(c, f));
+            todo.put("fotos.nombres", nombres);
         } catch (JSONException e) { throw new IOException(e); }
         try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(destino))) {
             z.putNextEntry(new ZipEntry("ajustes.json"));
@@ -66,7 +73,8 @@ final class Copia {
         sala.mkdirs();
         try {
             JSONObject todo = null;
-            int fotos = 0;
+            int fotos = 0, leidas = 0;
+            List<Integer> cuales = new ArrayList<>();
             try (ZipInputStream z = new ZipInputStream(new FileInputStream(origen))) {
                 for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
                     if (e.getName().equals("ajustes.json")) {
@@ -77,7 +85,8 @@ final class Copia {
                         // El nombre lo pone la app, no el archivo.
                         File f = new File(sala, Fotos.nombre(fotos));
                         try (OutputStream o = new FileOutputStream(f)) { pasar(z, o, MAX_FOTO); }
-                        if (Fotos.esImagen(f)) fotos++; else f.delete();
+                        if (Fotos.esImagen(f)) { fotos++; cuales.add(leidas); } else f.delete();
+                        leidas++;
                     }
                 }
             }
@@ -110,9 +119,13 @@ final class Copia {
             }
             cambios.get("tiempo").remove("fecha").remove("dias");
             for (SharedPreferences.Editor ed : cambios.values()) ed.commit();
-            for (File f : Fotos.lista(c)) f.delete();
+            for (File f : Fotos.lista(c)) Fotos.quitar(c, f);
             File[] nuevas = sala.listFiles();
             if (nuevas != null) for (File f : nuevas) f.renameTo(new File(Fotos.carpeta(c), f.getName()));
+            JSONArray nombres = todo.optJSONArray("fotos.nombres");
+            for (int i = 0; nombres != null && i < fotos; i++)
+                if (cuales.get(i) < nombres.length()) Fotos.nombrar(c, new File(Fotos.carpeta(c), Fotos.nombre(i)), nombres.getString(cuales.get(i)));
+            Recordatorios.programar(c);
             return true;
         } catch (IOException | JSONException | RuntimeException e) {
             return false;

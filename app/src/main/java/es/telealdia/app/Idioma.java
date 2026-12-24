@@ -33,13 +33,15 @@ final class Idioma {
         Locale l = activo ? ARABE : ESPANOL;
         usado = l;
         asegurar();
-        if (!activo) return c;
-        if (arabe == null) {
+        float letra = Estilo.letraGrande(c) ? 1.18f : 1f;
+        if (!activo && letra == 1f) return c;
+        if (activo && arabe == null) {
             try (InputStreamReader r = new InputStreamReader(c.getAssets().open("ar.tsv"), StandardCharsets.UTF_8)) {
                 arabe = new Traductor(r);
             } catch (IOException e) { activo = false; return c; }
         }
         Configuration k = new Configuration(c.getResources().getConfiguration());
+        k.fontScale *= letra;
         k.setLocale(l);
         k.setLayoutDirection(l);
         return c.createConfigurationContext(k);
@@ -63,8 +65,12 @@ final class Idioma {
 
     static int direccion() { return activo ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR; }
 
+    /** Un nombre que no hay que traducir, aunque vaya dentro de una frase. */
+    static String literal(String s) { return Traductor.ABRE + String.valueOf(s) + Traductor.CIERRA; }
+
     static String t(String s) {
-        if (!activo || arabe == null || s == null) return s;
+        if (s == null) return null;
+        if (!activo || arabe == null) return s.replaceAll("[\u0001\u0002]", "");
         String r = arabe.traducir(s);
         if (BuildConfig.DEMO && r.equals(s) && s.matches("(?s).*[a-záéíóúñ]{3}.*")) Log.i("SinTraducir", s);
         return r;

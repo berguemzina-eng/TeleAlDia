@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
@@ -49,6 +50,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -304,6 +306,7 @@ public class MainActivity extends Activity {
     private void actualizar() {
         titulo("Actualizar apps", "Solo se ofrece lo que sirve para el procesador y el Android de esta tele.");
         principal = boton(textoPrincipal(), true, v -> buscarOParar());
+        boton("Instalar un APK desde el móvil", false, v -> recibirApk());
         if (hallazgos == null) return;
         int listas = 0, play = 0;
         for (Hallazgo h : hallazgos) {
@@ -321,7 +324,7 @@ public class MainActivity extends Activity {
                         getPackageManager().getLaunchIntentForPackage("com.android.vending")));
         if (hallazgos.isEmpty()) parrafo("No hay apps instaladas que comprobar.");
         for (final Hallazgo h : hallazgos) {
-            TextView[] t = fila(h.nombre, "", h.versionActual == null ? null : h.paquete, v -> alPulsar(h));
+            TextView[] t = fila(Idioma.literal(h.nombre), "", h.versionActual == null ? null : h.paquete, v -> alPulsar(h));
             filas.put(h, t);
             pintar(h);
         }
@@ -344,7 +347,7 @@ public class MainActivity extends Activity {
             if ((a.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !a.packageName.equals(getPackageName())) apps.add(a);
         apps.sort((x, y) -> Long.compare(peso(y), peso(x)));
         for (final ApplicationInfo a : apps) {
-            fila(String.valueOf(pm.getApplicationLabel(a)), Logica.tamano(peso(a)), a.packageName, v ->
+            fila(Idioma.literal(String.valueOf(pm.getApplicationLabel(a))), Logica.tamano(peso(a)), a.packageName, v ->
                     abrir(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))));
         }
     }
@@ -380,7 +383,7 @@ public class MainActivity extends Activity {
         }
         subtitulo("Ajustes de Mi pantalla");
         final String ciudad = new Tiempo(this).ciudad();
-        fila("El tiempo", ciudad == null ? "Elegir ciudad" : ciudad, null, v -> elegirCiudad());
+        fila("El tiempo", ciudad == null ? "Elegir ciudad" : Idioma.literal(ciudad), null, v -> elegirCiudad());
         final boolean pedido = Encendido.pedido(this), permitido = Encendido.permitido(this);
         fila("Mando desde el móvil", Mando.activo(this) ? "Activado" : "Desactivado", null, v -> mando());
         TextView[] salir = fila("Salir siempre al encender la tele", !pedido ? "Desactivado" : permitido ? "Activado" : "Falta el permiso", null, v -> {
@@ -397,6 +400,10 @@ public class MainActivity extends Activity {
             parrafo("Falta permitir a Tele al Día «Mostrar sobre otras aplicaciones» en Ajustes. Si tu tele no lo enseña, usa este comando ADB desde el móvil:");
             comando("appops set " + getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         }
+        fila("Fecha hijri", Hijri.visible(this) ? Hijri.texto(this) : "Desactivado", null, v -> hijri());
+        fila("Enlaces", String.valueOf(Enlaces.lista(this).size()), null, v -> enlaces());
+        fila("Recordatorios", String.valueOf(Recordatorios.lista(this).size()), null, v -> recordatorios());
+        fila("Modo niños", Ninos.activo(this) ? "Activado" : "Desactivado", null, v -> ninos());
         fila("PIN para niños", Pin.activo(this) ? "Activado" : "Desactivado", null, v -> ajustarPin());
         fila("Salvapantallas con reloj", "Elegir en Ajustes", null, v -> {
             decir("En Ajustes: Preferencias del dispositivo > Salvapantallas > elige «Reloj de Tele al Día».", ACENTO);
@@ -411,6 +418,64 @@ public class MainActivity extends Activity {
             parrafo("Usa este comando ADB desde el móvil (IP de la tele: " + ip() + "). Hazlo antes de desinstalar esta app.");
             comando("pm enable " + deFabrica());
         }
+    }
+
+    private void hijri() {
+        final int a = Hijri.ajuste(this);
+        final boolean si = Hijri.visible(this);
+        new Dialogo(this).setTitle("Fecha hijri").setItems(new String[] {"Un día antes", "Un día después", si ? "No mostrarla" : "Mostrarla"}, (d, n) -> {
+            if (n == 2) Estilo.prefs(this).edit().putBoolean("hijri", !si).apply();
+            else Hijri.ajustar(this, a + (n == 0 ? -1 : 1));
+            volverAPantalla(Hijri.visible(this) ? "Hoy es " + Hijri.texto(this) + "." : "Hecho.");
+        }).show();
+    }
+
+    private void enlaces() {
+        final List<Enlaces.Enlace> l = Enlaces.lista(this);
+        if (l.isEmpty()) { decir("Se añaden desde el móvil: abre «Mando desde el móvil» y toca Enviar.", ACENTO); return; }
+        String[] t = new String[l.size()];
+        for (int i = 0; i < t.length; i++) t[i] = Idioma.literal(l.get(i).nombre);
+        new Dialogo(this).setTitle("Pulsa uno para quitarlo").setItems(t, (d, n) -> {
+            Enlaces.quitar(this, l.get(n).url);
+            volverAPantalla("Enlace quitado.");
+        }).setNegativeButton("Cerrar", null).show();
+    }
+
+    private void recordatorios() {
+        final List<Recordatorios.Nota> l = Recordatorios.lista(this);
+        if (l.isEmpty()) { decir("Se añaden desde el móvil: abre «Mando desde el móvil» y toca Recordatorios.", ACENTO); return; }
+        String[] t = new String[l.size()];
+        for (int i = 0; i < t.length; i++) t[i] = Idioma.cifras(l.get(i).hhmm()) + "  ·  " + Idioma.literal(l.get(i).texto) + (l.get(i).diario ? "  ·  cada día" : "");
+        new Dialogo(this).setTitle("Pulsa uno para quitarlo").setItems(t, (d, n) -> {
+            Recordatorios.quitar(this, l.get(n).id);
+            volverAPantalla("Recordatorio quitado.");
+        }).setNegativeButton("Cerrar", null).show();
+    }
+
+    private void ninos() {
+        if (!Pin.activo(this)) { Pin.crear(this, this::ninos); return; }
+        final Set<String> suyas = Ninos.apps(this);
+        final boolean si = Ninos.activo(this);
+        new Dialogo(this).setTitle("Modo niños").setItems(new String[] {"Elegir sus apps (" + suyas.size() + ")", si ? "Desactivarlo" : "Activarlo"}, (d, n) -> {
+            if (n == 0) { elegirNinos(suyas); return; }
+            if (!si && suyas.isEmpty()) { decir("Primero elige sus apps.", ACENTO); return; }
+            Ninos.poner(this, !si);
+            if (si) volverAPantalla("Modo niños desactivado.");
+            else startActivity(new Intent(this, Escritorio.class));
+        }).show();
+    }
+
+    private void elegirNinos(final Set<String> suyas) {
+        final List<Apps.Ficha> apps = Apps.listar(this);
+        String[] t = new String[apps.size()];
+        boolean[] si = new boolean[apps.size()];
+        for (int i = 0; i < t.length; i++) { t[i] = apps.get(i).nombre; si[i] = suyas.contains(apps.get(i).paquete); }
+        new Dialogo(this).setTitle("Apps para los niños").setMultiChoiceItems(t, si, (d, n, marcada) -> {
+            if (marcada) suyas.add(apps.get(n).paquete); else suyas.remove(apps.get(n).paquete);
+        }).setPositiveButton("Guardar", (d, n) -> {
+            Ninos.elegir(this, suyas);
+            volverAPantalla("Guardado. Para empezar: Modo niños, Activarlo.");
+        }).setNegativeButton("Cancelar", null).show();
     }
 
     private void verRegistro() {
@@ -459,11 +524,11 @@ public class MainActivity extends Activity {
                 enPantalla(() -> {
                     if (lista.isEmpty()) { decir("No encuentro esa ciudad. Prueba a escribirla de otra forma.", ROJO); return; }
                     String[] textos = new String[lista.size()];
-                    for (int i = 0; i < textos.length; i++) textos[i] = lista.get(i).nombre + "  ·  " + lista.get(i).detalle;
+                    for (int i = 0; i < textos.length; i++) textos[i] = Idioma.literal(lista.get(i).nombre) + "  ·  " + Idioma.literal(lista.get(i).detalle);
                     decir("", SUAVE);
                     new Dialogo(this).setTitle("¿Cuál es la tuya?").setItems(textos, (d, n) -> {
                         new Tiempo(this).elegir(lista.get(n));
-                        volverAPantalla("Listo. El tiempo de " + lista.get(n).nombre + " saldrá junto a la hora.");
+                        volverAPantalla("Listo. El tiempo de " + Idioma.literal(lista.get(n).nombre) + " saldrá junto a la hora.");
                     }).show();
                 });
             } catch (IOException | JSONException | RuntimeException e) { enPantalla(() -> decir(Red.motivo(e), ROJO)); }
@@ -598,27 +663,73 @@ public class MainActivity extends Activity {
         final boolean noche = Estilo.prefs(this).getBoolean("noche", true);
         View n = (View) fila("Colores más oscuros por la noche", noche ? "De 21:00 a 7:00" : "Desactivado", null,
                 v -> cambiarDiseno("noche", e -> e.putBoolean("noche", !noche)))[2].getParent();
-        if ("noche".equals(getIntent().getStringExtra(ENFOCAR))) principal = n;
+        View letra = (View) fila("Tamaño de la letra", Estilo.letraGrande(this) ? "Grande" : "Normal", null,
+                v -> cambiarDiseno("letra", e -> e.putInt("letra", Estilo.letraGrande(this) ? 0 : 1)))[2].getParent();
+        View fiestas = (View) fila("Colores de Ramadán y los Eid", Estilo.prefs(this).getBoolean("fiestas", true) ? "Automáticos" : "Desactivado", null,
+                v -> fiestas())[2].getParent();
+        String enfocar = String.valueOf(getIntent().getStringExtra(ENFOCAR));
+        if (enfocar.equals("noche")) principal = n;
+        if (enfocar.equals("letra")) principal = letra;
+        if (enfocar.equals("fiestas")) principal = fiestas;
         subtitulo("Fondo de Mi pantalla");
         f = hilera();
         final File[] fotos = Fotos.lista(this);
         int fondos = fotos.length > 0 ? Fondos.NOMBRES.length : Fondos.NOMBRES.length - 1;
         for (int i = 0; i < fondos; i++)
-            muestra(f, Fondos.NOMBRES[i], Estilo.imagen(this, i, dp(100), dp(56), 40), Estilo.fondoElegido(this) == i, "fondo", i);
+            muestra(f, Fondos.NOMBRES[i], Estilo.imagen(this, i, dp(100), dp(56), 40), Estilo.fondoGuardado(this) == i, "fondo", i);
         if (fotos.length > 0) {
             subtitulo("Tus fotos (" + fotos.length + " de " + Fotos.MAXIMO + ")");
-            parrafo(fotos.length == 1 ? "Envía más y se irán turnando." : "Cambian solas cada 10 minutos, y cada minuto en el salvapantallas. Pulsa una para quitarla.");
+            parrafo(fotos.length == 1 ? "Envía más y se irán turnando." : "Cambian solas cada 10 minutos, y cada minuto en el salvapantallas. Pulsa una para verla, ponerle nombre o quitarla.");
             for (int i = 0; i < fotos.length; i++) {
                 if (i % 6 == 0) f = hilera();
                 final File foto = fotos[i];
                 Bitmap mini = Fondos.foto(foto, Estilo.COLORES[0], dp(100), dp(56), -110);
-                if (mini != null) marco(f, "Foto " + (i + 1), mini, false, 100, 56, v -> new Dialogo(this).setTitle("¿Quitar esta foto?")
-                        .setPositiveButton("Quitar", (d, x) -> { foto.delete(); cambiarDiseno("fondo", e -> { }); })
-                        .setNegativeButton("Cancelar", null).show());
+                final int cual = i;
+                String nombre = Fotos.nombreDe(this, foto);
+                if (mini != null) marco(f, nombre.isEmpty() ? "Foto " + (i + 1) : Idioma.literal(nombre), mini, false, 100, 56, v -> foto(foto, cual));
             }
         }
+        if (fotos.length > 0) boton("Ver el álbum", false, v -> startActivity(new Intent(this, Album.class)));
         boton("Enviar fotos desde el móvil", false, v -> recibirFotos());
         getIntent().removeExtra(ENFOCAR);
+    }
+
+    private void foto(final File foto, final int cual) {
+        new Dialogo(this).setTitle(Idioma.literal(Fotos.nombreDe(this, foto))).setItems(new String[] {"Verla en grande", "Ponerle nombre", "Quitar"}, (d, n) -> {
+            if (n == 0) startActivity(new Intent(this, Album.class).putExtra(Album.DESDE, cual));
+            else if (n == 1) nombrar(foto);
+            else { Fotos.quitar(this, foto); cambiarDiseno("fondo", e -> { }); }
+        }).show();
+    }
+
+    private void nombrar(final File foto) {
+        final EditText campo = new EditText(this);
+        campo.setText(Fotos.nombreDe(this, foto));
+        campo.setSingleLine(true);
+        campo.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        LinearLayout caja = columna();
+        caja.setPadding(dp(24), dp(12), dp(24), 0);
+        caja.addView(campo);
+        final Runnable guardar = () -> { Fotos.nombrar(this, foto, campo.getText().toString()); cambiarDiseno("fondo", e -> { }); };
+        final AlertDialog d = new Dialogo(this).setTitle("Nombre de la foto").setView(caja)
+                .setPositiveButton("Guardar", (x, n) -> guardar.run()).setNegativeButton("Cancelar", null).show();
+        campo.setOnEditorActionListener((v, accion, tecla) -> {
+            if (accion != EditorInfo.IME_ACTION_DONE && tecla == null) return false;
+            d.dismiss();
+            guardar.run();
+            return true;
+        });
+    }
+
+    private void fiestas() {
+        final boolean si = Estilo.prefs(this).getBoolean("fiestas", true);
+        final long hasta = System.currentTimeMillis() + 10L * 60000;
+        new Dialogo(this).setTitle("Colores de Ramadán y los Eid").setItems(new String[] {si ? "Desactivarlos" : "Activarlos",
+                "Ver 10 minutos los de Ramadán", "Ver 10 minutos los de Eid al-Fitr", "Ver 10 minutos los de Eid al-Adha"}, (d, n) ->
+                cambiarDiseno("fiestas", e -> {
+                    if (n == 0) e.putBoolean("fiestas", !si).remove("muestraHasta");
+                    else e.putInt("muestra", n).putLong("muestraHasta", hasta);
+                })).show();
     }
 
     private void idioma(LinearLayout fila, final int n) {
@@ -701,7 +812,7 @@ public class MainActivity extends Activity {
                 if (Fotos.lista(this).length >= Fotos.MAXIMO) return Web.Respuesta.error("lleno");
                 File temporal = File.createTempFile("foto", ".tmp", getCacheDir());
                 try {
-                    if (!p.guardar(temporal, 15 << 20) || !Fotos.anadir(this, temporal)) return Web.Respuesta.error("mal");
+                    if (!p.guardar(temporal, 15 << 20) || !Fotos.anadir(this, temporal, p.datos.get("n"))) return Web.Respuesta.error("mal");
                 } finally { temporal.delete(); }
                 final int n = recibidas.incrementAndGet();
                 enPantalla(() -> texto[0].setText(Idioma.t(pasos) + "\n\n" + Idioma.t("Fotos recibidas: " + n)));
@@ -760,7 +871,7 @@ public class MainActivity extends Activity {
     private void verMando() {
         String direccion = Mando.direccion(this);
         if (direccion == null) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
-        ventanaQr("Mando desde el móvil", "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Toca una app y se abre en la tele.\n\nGuarda la página en la pantalla de inicio del móvil. Si un día no abre, vuelve a leer el código.",
+        ventanaQr("Mando desde el móvil", "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Abre apps y enlaces, envía mensajes y pon recordatorios.\n\nGuarda la página en la pantalla de inicio del móvil. Si un día no abre, vuelve a leer el código.",
                 direccion, "Cerrar", null, () -> { if (!isDestroyed()) volverAPantalla(Encendido.permitido(this) ? "Listo. El móvil ya puede abrir tus apps."
                         : "Listo. Para que funcione también con otra app abierta, activa «Salir siempre al encender la tele»."); });
     }
@@ -840,7 +951,7 @@ public class MainActivity extends Activity {
         subtitulo("Qué permisos usa");
         parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.");
         subtitulo("Privacidad");
-        parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Las fotos, la copia de seguridad y el mando van entre el móvil y la tele por tu wifi, sin salir a internet.");
+        parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Las fotos, los mensajes, los enlaces, los APK, la copia de seguridad y el mando van entre el móvil y la tele por tu wifi, sin salir a internet.");
         subtitulo("Datos del tiempo");
         parrafo("Open-Meteo.com, con licencia CC BY 4.0.");
         subtitulo("Fuentes de las actualizaciones");
@@ -903,13 +1014,7 @@ public class MainActivity extends Activity {
 
     private void procesar(List<Hallazgo> cola) {
         if (ocupado) { decir("Espera a que termine, o pulsa Parar.", SUAVE); return; }
-        if (!getPackageManager().canRequestPackageInstalls()) {
-            abrir(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())),
-                    new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
-                    new Intent(Settings.ACTION_SECURITY_SETTINGS));
-            decir("Permite a «Tele al Día» instalar apps, vuelve aquí y repite.", ACENTO);
-            return;
-        }
+        if (sinPermisoDeInstalar()) return;
         // Ella misma va la última: al actualizarse, Android la cierra.
         cola.sort((a, b) -> Boolean.compare(getPackageName().equals(a.paquete), getPackageName().equals(b.paquete)));
         empezar();
@@ -940,6 +1045,85 @@ public class MainActivity extends Activity {
         });
     }
 
+    // ---------- APK desde el móvil ----------
+
+    private boolean sinPermisoDeInstalar() {
+        if (getPackageManager().canRequestPackageInstalls()) return false;
+        abrir(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())),
+                new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES),
+                new Intent(Settings.ACTION_SECURITY_SETTINGS));
+        decir("Permite a «Tele al Día» instalar apps, vuelve aquí y repite.", ACENTO);
+        return true;
+    }
+
+    private void recibirApk() {
+        if (ocupado) { decir("Espera a que termine, o pulsa Parar.", SUAVE); return; }
+        if (sinWifi() || sinPermisoDeInstalar()) return;
+        final File apk = new File(getCacheDir(), "recibida.apk");
+        final AlertDialog[] ventana = new AlertDialog[1];
+        final AtomicBoolean llega = new AtomicBoolean();
+        final Web web;
+        try {
+            web = new Web(8099, Web.clave(6), false, p -> {
+                if (p.metodo.equals("GET")) return Web.pagina(this, "apk.html");
+                if (p.largo * 2L + (100L << 20) > getCacheDir().getUsableSpace()) return Web.Respuesta.error("espacio");
+                if (!llega.compareAndSet(false, true)) return Web.Respuesta.error("no");
+                if (!p.guardar(apk, 1 << 30)) { apk.delete(); llega.set(false); return Web.Respuesta.error("no"); }
+                enPantalla(() -> { if (ventana[0] != null) ventana[0].dismiss(); revisarRecibida(apk); });
+                return Web.Respuesta.texto("bien");
+            });
+        } catch (IOException e) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
+        ventana[0] = ventanaQr("Instalar un APK desde el móvil", "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Elige el archivo APK y envíalo.\n\nInstala solo apps de quien te fíes.",
+                web.direccion(), "Cerrar", null, web::cerrar);
+    }
+
+    /** Dice qué app es y si sirve; no se instala nada sin confirmarlo aquí y en la ventana de Android. */
+    private void revisarRecibida(final File apk) {
+        decir("Comprobando el archivo…", SUAVE);
+        empezar();
+        hilo.execute(() -> {
+            final Hallazgo h = new Hallazgo();
+            h.porFecha = true;   // se puede volver a instalar la misma versión
+            final Verificador v = Verificador.revisar(this, apk, h);
+            PackageInfo i = getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+            if (i != null && i.applicationInfo != null) {
+                i.applicationInfo.sourceDir = i.applicationInfo.publicSourceDir = apk.getPath();
+                h.nombre = String.valueOf(i.applicationInfo.loadLabel(getPackageManager()));
+                h.versionNueva = i.versionName == null ? "?" : i.versionName;
+            }
+            enPantalla(() -> {
+                terminar();
+                decir("", SUAVE);
+                if (v.resultado != Verificador.Resultado.VALE) {
+                    apk.delete();
+                    decir(v.resultado == Verificador.Resultado.YA_AL_DIA ? "Ya tienes una versión más nueva de esa app."
+                            : v.motivo, v.resultado == Verificador.Resultado.YA_AL_DIA ? SUAVE : ROJO);
+                    return;
+                }
+                TextView t = texto("Versión " + h.versionNueva + "\n" + v.paquete + "\n" + "Sirve para esta tele.", 16, TEXTO, false);
+                t.setLineSpacing(0, 1.3f);
+                t.setPadding(dp(24), dp(12), dp(24), 0);
+                AlertDialog d = new Dialogo(this).setTitle("¿Instalar " + Idioma.literal(h.nombre) + "?").setView(t)
+                        .setPositiveButton("Instalar", (x, n) -> instalarRecibida(h, apk, v)).setNegativeButton("Cancelar", null).create();
+                d.show();
+            });
+        });
+    }
+
+    private void instalarRecibida(final Hallazgo h, final File apk, final Verificador v) {
+        empezar();
+        hilo.execute(() -> {
+            final boolean bien = instalar(h, apk, v);
+            apk.delete();
+            enPantalla(() -> {
+                terminar();
+                if (bien) decir(Idioma.literal(h.nombre) + " instalada.", VERDE);
+                else if (h.enSistema) decir("En la ventana de Android: pulsa Instalar y, al terminar, Abrir.", ACENTO);
+                else decir(h.nota, ROJO);
+            });
+        });
+    }
+
     /** Descarga, comprueba e instala una app. Va en el hilo de trabajo. */
     private boolean una(Hallazgo h) {
         File apk = new File(getCacheDir(), "descarga.apk");
@@ -947,15 +1131,27 @@ public class MainActivity extends Activity {
             Verificador v = null;
             for (String enlace : h.enlaces) {
                 Red.descargar(enlace, apk, cancelar, (hechos, total) -> enPantalla(() -> {
-                    decir("Descargando " + h.nombre + ": " + Logica.tamano(hechos)
+                    decir("Descargando " + Idioma.literal(h.nombre) + ": " + Logica.tamano(hechos)
                             + (total > 0 ? " de " + Logica.tamano(total) : ""), SUAVE);
                     barra.setProgress(total > 0 ? (int) (hechos * 1000 / total) : 0);
                 }));
-                enPantalla(() -> decir("Comprobando que " + h.nombre + " sirve para esta tele…", SUAVE));
+                enPantalla(() -> decir("Comprobando que " + Idioma.literal(h.nombre) + " sirve para esta tele…", SUAVE));
                 v = Verificador.revisar(this, apk, h);
                 if (v.resultado != Verificador.Resultado.OTRO_PROCESADOR) break;
             }
-            if (v == null) return false;
+            return v != null && instalar(h, apk, v);
+        } catch (IOException | RuntimeException e) {
+            h.nota = e instanceof Red.ErrorHttp ? "No se pudo descargar (" + e.getMessage() + ")"
+                    : e.getMessage() == null ? "Algo falló al instalar" : e.getMessage();
+            return false;
+        } finally {
+            apk.delete();
+        }
+    }
+
+    /** Instala un archivo ya revisado. Va en el hilo de trabajo. */
+    private boolean instalar(Hallazgo h, File apk, Verificador v) {
+        try {
             if (h.repo != null && v.paquete != null) fuentes.recordarPaquete(h.repo, v.paquete);
             if (v.resultado == Verificador.Resultado.YA_AL_DIA) {
                 h.estado = Hallazgo.Estado.AL_DIA;
@@ -968,7 +1164,7 @@ public class MainActivity extends Activity {
                 h.estado = firma ? Hallazgo.Estado.OTRA_FIRMA : Hallazgo.Estado.NO_COMPATIBLE;
                 h.nota = v.motivo;
                 // No se vuelve a bajar lo que no sirve. La firma sí puede cambiar si se reinstala la app.
-                if (!firma && !Verificador.MSG_DANADO.equals(v.motivo)) fuentes.descartar(h.marca, v.motivo);
+                if (h.marca != null && !firma && !Verificador.MSG_DANADO.equals(v.motivo)) fuentes.descartar(h.marca, v.motivo);
                 return false;
             }
             if (getPackageName().equals(v.paquete)) {
@@ -981,7 +1177,7 @@ public class MainActivity extends Activity {
                 enPantalla(() -> abrirYa(ArchivoPropio.instalar()));
                 return false;
             }
-            enPantalla(() -> decir("Confirma la instalación de " + h.nombre + " en la ventana de Android.", ACENTO));
+            enPantalla(() -> decir("Confirma la instalación de " + Idioma.literal(h.nombre) + " en la ventana de Android.", ACENTO));
             String error = Instalador.instalar(getApplicationContext(), apk, cancelar);
             if (error != null) { h.nota = error; return false; }
             h.paquete = v.paquete;
@@ -990,8 +1186,7 @@ public class MainActivity extends Activity {
             h.nota = "Recién instalada";
             return true;
         } catch (IOException | RuntimeException e) {
-            h.nota = e instanceof Red.ErrorHttp ? "No se pudo descargar (" + e.getMessage() + ")"
-                    : e.getMessage() == null ? "Algo falló al instalar" : e.getMessage();
+            h.nota = e.getMessage() == null ? "Algo falló al instalar" : e.getMessage();
             return false;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -1062,7 +1257,7 @@ public class MainActivity extends Activity {
         } catch (RuntimeException e) { return TextUtils.isEmpty(p) ? "desconocido" : p; }
     }
 
-    private void borrarDescargas() { new File(getCacheDir(), "descarga.apk").delete(); }
+    private void borrarDescargas() { new File(getCacheDir(), "descarga.apk").delete(); new File(getCacheDir(), "recibida.apk").delete(); }
 
     private void enPantalla(Runnable r) {
         runOnUiThread(() -> { if (!isDestroyed()) r.run(); });
