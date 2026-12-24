@@ -404,13 +404,18 @@ public class MainActivity extends Activity {
 
     private void ajustarPin() {
         if (!Pin.activo(this)) {
-            Pin.crear(this, () -> volverAPantalla("PIN guardado. En Mi pantalla, deja pulsado OK sobre una app y elige «Pedir PIN para abrirla»."));
+            Pin.crear(this, () -> volverAPantalla("PIN guardado. Ajustes y Play Store ya lo piden. Para otra app: deja pulsado OK sobre ella en Mi pantalla."));
             return;
         }
         Pin.verificar(this, "Escribe tu PIN", () -> new AlertDialog.Builder(this).setTitle("PIN para niños")
-                .setItems(new String[] {"Cambiar el PIN", "Quitar el PIN de todas las apps"}, (d, n) -> {
+                .setItems(new String[] {"Cambiar el PIN",
+                        Pin.ajustesCerrados(this) ? "No pedir PIN en Ajustes" : "Pedir PIN en Ajustes", "Quitar el PIN de todo"}, (d, n) -> {
                     if (n == 0) Pin.crear(this, () -> volverAPantalla("PIN cambiado."));
-                    else { Pin.quitar(this); volverAPantalla("PIN quitado."); }
+                    else if (n == 1) {
+                        boolean cerrar = !Pin.ajustesCerrados(this);
+                        Pin.proteger(this, Pin.AJUSTES, cerrar);
+                        volverAPantalla(cerrar ? "Ajustes pedirá el PIN." : "Ajustes ya no pide el PIN.");
+                    } else { Pin.quitar(this); volverAPantalla("PIN quitado."); }
                 }).show());
     }
 
@@ -784,7 +789,10 @@ public class MainActivity extends Activity {
         if (seccion <= ACTUALIZAR) ((Button) principal).setText(textoPrincipal());
     }
 
-    private void abrir(Intent... opciones) {
+    /** Todo lo que sale de la app hacia Ajustes o Play Store pasa por aquí, y pide el PIN si está puesto. */
+    private void abrir(Intent... opciones) { Pin.verificarAjustes(this, () -> abrirYa(opciones)); }
+
+    private void abrirYa(Intent... opciones) {
         for (Intent i : opciones) {
             if (i == null) continue;
             try { startActivity(i); return; }

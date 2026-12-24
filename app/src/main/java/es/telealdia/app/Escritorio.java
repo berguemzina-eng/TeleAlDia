@@ -63,7 +63,7 @@ public class Escritorio extends Activity {
     private SharedPreferences prefs;
     private LinearLayout rejilla;
     private ScrollView desplaza;
-    private TextView avisos, tiempo;
+    private TextView avisos, tiempo, ajustes;
     private String pintado = "", ultima = "";
     private View primera;
     private int diseno;
@@ -106,7 +106,13 @@ public class Escritorio extends Activity {
         avisos = ficha("Tele al Día", v -> startActivity(new Intent(this, MainActivity.class)
                 .putExtra(MainActivity.SECCION, MainActivity.ACTUALIZAR)));
         cabecera.addView(avisos);
-        TextView ajustes = ficha("Ajustes", v -> abrir(new Intent(Settings.ACTION_SETTINGS)));
+        ajustes = ficha("Ajustes", v -> {
+            if (Pin.ajustesCerrados(this)) Pin.verificar(this, "PIN para abrir Ajustes", () -> abrir(new Intent(Settings.ACTION_SETTINGS)));
+            else abrir(new Intent(Settings.ACTION_SETTINGS));
+        });
+        ajustes.setGravity(Gravity.CENTER_VERTICAL);
+        ajustes.setCompoundDrawablePadding(dp(8));
+        ajustes.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.leftMargin = dp(12);
         cabecera.addView(ajustes, p);
@@ -129,6 +135,7 @@ public class Escritorio extends Activity {
         // Como pantalla de inicio se abre al encender la tele: así la búsqueda diaria nunca se pierde.
         TrabajoDiario.programar(this);
         if (diseno != Estilo.marca(this)) { recreate(); return; }
+        Pin.cerrar();
         cargar();
         ponerTiempo();
         hiloTiempo.execute(() -> { if (new Tiempo(this).actualizar()) runOnUiThread(this::ponerTiempo); });
@@ -172,12 +179,14 @@ public class Escritorio extends Activity {
             for (Ficha f : apps) s.append(f.paquete).append('/').append(f.clase).append(f.favorita).append(f.protegida).append('|');
             final List<Entrada> entradas = entradas();
             for (Entrada e : entradas) s.append(e.nombre).append('|');
+            final boolean cerrados = Pin.ajustesCerrados(this);
             final String clave = s.toString();
             final boolean cambia = !clave.equals(pintado);
             if (cambia) for (Ficha f : apps) ponerImagen(f);
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 avisos.setText(nuevas == 0 ? "Tele al Día" : nuevas == 1 ? "1 actualización" : nuevas + " actualizaciones");
+                ajustes.setCompoundDrawablesRelativeWithIntrinsicBounds(cerrados ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setTextColor(nuevas == 0 ? Estilo.TEXTO : Estilo.ACENTO);
                 if (cambia) { pintado = clave; pintar(apps, entradas); }
             });
@@ -271,7 +280,7 @@ public class Escritorio extends Activity {
                     if (!f.protegida && !Pin.activo(this)) {
                         Pin.crear(this, () -> {
                             Pin.proteger(this, f.paquete, true);
-                            Toast.makeText(this, "PIN guardado. " + f.nombre + " lo pedirá al abrirse.", Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, "PIN guardado. " + f.nombre + " lo pedirá al abrirse, igual que Ajustes y Play Store.", Toast.LENGTH_LONG).show();
                             cargar();
                         });
                         return;
@@ -285,9 +294,12 @@ public class Escritorio extends Activity {
                     Toast.makeText(this, "Para recuperarla: Tele al Día, Mi pantalla", Toast.LENGTH_LONG).show();
                     break;
                 }
-                default:
-                    abrir(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + f.paquete)));
+                default: {
+                    Runnable info = () -> abrir(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + f.paquete)));
+                    // Si la app ya pidió el PIN para llegar aquí, no se pide dos veces.
+                    if (Pin.ajustesCerrados(this) && !f.protegida) Pin.verificar(this, "PIN para abrir Ajustes", info); else info.run();
                     return;
+                }
             }
             cargar();
         }).show();

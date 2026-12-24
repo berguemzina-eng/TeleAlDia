@@ -26,15 +26,37 @@ final class Pin {
     private Pin() {}
 
     private static int fallos;
-    private static long bloqueadoHasta;
+    private static long bloqueadoHasta, abiertoHasta;
+    static final String AJUSTES = "#ajustes";
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("pin", Context.MODE_PRIVATE); }
 
     static boolean activo(Context c) { return prefs(c).contains("huella"); }
 
     static Set<String> protegidas(Context c) {
-        return activo(c) ? new TreeSet<>(prefs(c).getStringSet("apps", new TreeSet<>())) : new TreeSet<>();
+        if (!activo(c)) return new TreeSet<>();
+        Set<String> s = new TreeSet<>(prefs(c).getStringSet("apps", new TreeSet<>()));
+        if (!prefs(c).getBoolean("deSerie", false)) {
+            // Al poner el PIN, Ajustes y Play Store quedan cerrados. Después se puede cambiar.
+            s.add(AJUSTES);
+            s.add("com.android.vending");
+            prefs(c).edit().putStringSet("apps", s).putBoolean("deSerie", true).apply();
+        }
+        return s;
     }
+
+    static boolean ajustesCerrados(Context c) { return protegidas(c).contains(AJUSTES); }
+
+    /** Dentro de Tele al Día basta con escribirlo una vez, hasta volver a Mi pantalla o pasados 5 minutos. */
+    static void verificarAjustes(Activity a, Runnable listo) {
+        if (!ajustesCerrados(a) || SystemClock.elapsedRealtime() < abiertoHasta) { listo.run(); return; }
+        verificar(a, "PIN para abrir Ajustes", () -> {
+            abiertoHasta = SystemClock.elapsedRealtime() + 5 * 60000;
+            listo.run();
+        });
+    }
+
+    static void cerrar() { abiertoHasta = 0; }
 
     static void proteger(Context c, String paquete, boolean si) {
         Set<String> s = protegidas(c);
