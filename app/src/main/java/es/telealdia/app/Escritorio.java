@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
@@ -37,7 +38,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
@@ -80,6 +80,8 @@ public class Escritorio extends Activity {
     private final ExecutorService hilo = Executors.newSingleThreadExecutor();
     // Aparte: si no hay internet, esperar al tiempo no debe retrasar las apps.
     private final ExecutorService hiloTiempo = Executors.newSingleThreadExecutor();
+    private final ExecutorService hiloPared = Executors.newSingleThreadExecutor();
+    private boolean sinPared;
     private SharedPreferences prefs;
     private LinearLayout rejilla;
     private ScrollView desplaza;
@@ -113,7 +115,10 @@ public class Escritorio extends Activity {
         raiz.setOrientation(LinearLayout.VERTICAL);
         Idioma.orientar(raiz);
         fotoPuesta = fotoQueToca();
-        raiz.setBackground(pared(fotoPuesta));
+        clavePared = diseno + "/" + fotoPuesta;
+        // Si el fondo ya está hecho se pone al momento; si no, se prepara aparte y la pantalla no espera.
+        if (clavePared.equals(claveGuardada) && paredGuardada != null) raiz.setBackground(new BitmapDrawable(getResources(), paredGuardada));
+        else { raiz.setBackgroundColor(Estilo.FONDO); prepararPared(fotoPuesta, false); }
         raiz.setClipChildren(false);
 
         LinearLayout cabecera = new LinearLayout(this);
@@ -271,7 +276,6 @@ public class Escritorio extends Activity {
         if (diseno != Estilo.marca(this)) { if (hasWindowFocus()) recreate(); return; }
         cambiarFoto();
         ponerDia();
-        cargar();
         ponerTiempo();
         pedirTiempo();
     }
@@ -280,22 +284,22 @@ public class Escritorio extends Activity {
 
     private File fotoQueToca() { return Estilo.fondoElegido(this) == Fondos.FOTO ? Fotos.actual(this) : null; }
 
-    private BitmapDrawable pared(File foto) {
-        int tipo = Estilo.fondoElegido(this);
-        return new BitmapDrawable(getResources(),
-                Estilo.imagen(this, tipo, foto, foto != null ? 1920 : 960, foto != null ? 1080 : 540, 95));
-    }
+    /** El último fondo hecho. Se suelta si a la tele le falta memoria. */
+    private static Bitmap paredGuardada;
+    private static String claveGuardada = "";
+    private String clavePared = "";
 
-    private void cambiarFoto() {
-        final File toca = fotoQueToca();
-        if (Objects.equals(toca, fotoPuesta)) return;
-        final File antes = fotoPuesta;
-        fotoPuesta = toca;
-        hiloTiempo.execute(() -> {
-            final BitmapDrawable nueva = pared(toca);
+    private void prepararPared(final File foto, final boolean suave) {
+        final String clave = clavePared;
+        hiloPared.execute(() -> {
+            int tipo = Estilo.fondoElegido(this);
+            final Bitmap b = Estilo.imagen(this, tipo, foto, foto != null ? 1920 : 960, foto != null ? 1080 : 540, 95);
             runOnUiThread(() -> {
-                if (isDestroyed()) return;
-                if (antes == null) { raiz.setBackground(nueva); return; }
+                if (isDestroyed() || !clave.equals(clavePared)) return;
+                paredGuardada = b;
+                claveGuardada = clave;
+                final BitmapDrawable nueva = new BitmapDrawable(getResources(), b);
+                if (!suave) { raiz.setBackground(nueva); return; }
                 TransitionDrawable t = new TransitionDrawable(new Drawable[] {raiz.getBackground(), nueva});
                 raiz.setBackground(t);
                 t.startTransition(1200);
@@ -303,6 +307,27 @@ public class Escritorio extends Activity {
                 reloj.postDelayed(() -> { if (raiz.getBackground() == t) raiz.setBackground(nueva); }, 1500);
             });
         });
+    }
+
+    private void cambiarFoto() {
+        File toca = fotoQueToca();
+        String clave = diseno + "/" + toca;
+        if (clave.equals(clavePared) && !sinPared) return;
+        boolean suave = !sinPared && fotoPuesta != null;
+        sinPared = false;
+        fotoPuesta = toca;
+        clavePared = clave;
+        prepararPared(toca, suave);
+    }
+
+    /** Con otra app delante y poca memoria, el fondo es lo que más ocupa: se suelta y se rehace al volver. */
+    @Override public void onTrimMemory(int nivel) {
+        super.onTrimMemory(nivel);
+        if (nivel < TRIM_MEMORY_BACKGROUND || aLaVista == this) return;
+        raiz.setBackgroundColor(Estilo.FONDO);
+        paredGuardada = null;
+        claveGuardada = "";
+        sinPared = true;
     }
 
     private void ponerRed(int estado) {
@@ -360,6 +385,7 @@ public class Escritorio extends Activity {
         reloj.removeCallbacksAndMessages(null);
         hilo.shutdown();
         hiloTiempo.shutdown();
+        hiloPared.shutdown();
         super.onDestroy();
     }
 

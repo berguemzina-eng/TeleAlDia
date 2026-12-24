@@ -52,14 +52,12 @@ Abrir mi pantalla	افتح شاشتي
 Volver a la de Xiaomi	العودة إلى شاشة Xiaomi
 Cancelar	إلغاء
 Usarla como pantalla de inicio	اجعلها الشاشة الرئيسية
-Volver a mostrar lo oculto ({n})	إظهار المخفي ({n})
 Es la pantalla de inicio de tu tele: sale al encenderla y con el botón Inicio.	هي الشاشة الرئيسية لتلفازك: تظهر عند التشغيل وبزر الرئيسية.
 Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».	اضغط زر الرئيسية في جهاز التحكم، ثم اختر «Mi pantalla» وبعدها «Siempre».
 Falta un paso, desde el móvil	بقيت خطوة واحدة من الهاتف
 Esta tele reserva el botón Inicio para «{}». Desactívala con este comando ADB (IP de la tele: {}):	هذا التلفاز يخصص زر الرئيسية لـ «{}». عطّلها بأمر ADB هذا (عنوان IP للتلفاز: {}):
 Después espera medio minuto antes de apagar la tele.	ثم انتظر نصف دقيقة قبل إطفاء التلفاز.
 No la borra. Para recuperarla:	هذا لا يحذفها. لاستعادتها:
-Ajustes de Mi pantalla	إعدادات شاشتي
 El tiempo	الطقس
 Elegir ciudad	اختر المدينة
 Mando desde el móvil	التحكم من الهاتف
@@ -118,7 +116,6 @@ Pulsa para quitar	اضغط للإزالة
 {} quitado.	أُزيل {}.
 Ya incluidas	مضافة مسبقًا
 F-Droid, para cualquier app instalada fuera de Google Play.	F-Droid، لأي تطبيق مثبت من خارج Google Play.
-Elige el idioma, el color de la app y el fondo de Mi pantalla.	اختر اللغة ولون التطبيق وخلفية شاشتي.
 Color	اللون
 Noche	ليلي
 Océano	محيط
@@ -134,14 +131,9 @@ Montañas	جبال
 Estrellas	نجوم
 Mosaico	زخرفة
 Tus fotos	صورك
-Tus fotos ({n} de {n})	صورك ({n} من {n})
-Envía más y se irán turnando.	أرسل صورًا أخرى لتتناوب على الشاشة.
-Cambian solas cada 10 minutos, y cada minuto en el salvapantallas. Pulsa una para quitarla.	تتغير وحدها كل 10 دقائق، وكل دقيقة في شاشة التوقف. اضغط على صورة لإزالتها.
 Foto {n}	صورة {n}
-¿Quitar esta foto?	هل تزيل هذه الصورة؟
 Quitar	إزالة
 , elegido	، محدد
-Enviar fotos desde el móvil	إرسال صور من الهاتف
 Espera a que termine, o pulsa Parar.	انتظر حتى ينتهي، أو اضغط إيقاف.
 Código QR	رمز QR
 Sin cámara, escribe en el navegador:	بدون كاميرا، اكتب في المتصفح:
@@ -149,17 +141,12 @@ La tele no está conectada a tu wifi.	التلفاز غير متصل بالوا�
 El álbum está lleno. Quita alguna foto para añadir otra.	الألبوم ممتلئ. أزل صورة لتضيف غيرها.
 1. Conecta el móvil al mismo wifi.	1. صِل الهاتف بالواي فاي نفسه.
 2. Lee el código con la cámara.	2. وجّه الكاميرا إلى الرمز.
-3. Elige las fotos y envíalas.	3. اختر الصور وأرسلها.
-Fotos recibidas: {n}	الصور المستلمة: {n}
 No se pudo preparar el envío. Prueba otra vez.	تعذّر التجهيز. حاول مرة أخرى.
-Tus fotos de fondo	صور الخلفية
 Copia recuperada. El PIN no va en la copia: sigue como estaba.	استُعيدت النسخة. الرمز السري ليس فيها، وبقي كما كان.
 3. Guarda una copia en el móvil o recupera la que tengas.	3. احفظ نسخة في الهاتف أو استعد نسخة لديك.
-Lleva favoritas, orden, diseño, ciudad y fotos. El PIN no.	تشمل المفضلة والترتيب والتصميم والمدينة والصور، ولا تشمل الرمز السري.
 Ver el código QR	عرض رمز QR
 Apagarlo	إيقافه
 Apagado. Los enlaces guardados en los móviles ya no sirven.	تم الإيقاف. الروابط المحفوظة في الهواتف لم تعد تعمل.
-3. Toca una app y se abre en la tele.	3. المس تطبيقًا فيُفتح على التلفاز.
 Guarda la página en la pantalla de inicio del móvil. Si un día no abre, vuelve a leer el código.	احفظ الصفحة على شاشة هاتفك. إن لم تفتح يومًا فامسح الرمز من جديد.
 Listo. El móvil ya puede abrir tus apps.	تم. يستطيع الهاتف الآن فتح تطبيقاتك.
 Listo. Para que funcione también con otra app abierta, activa «Salir siempre al encender la tele».	تم. ليعمل أيضًا وتطبيق آخر مفتوح، فعّل «الظهور دائمًا عند تشغيل التلفاز».
@@ -176,7 +163,6 @@ Instalar apps: para actualizar. Android te pide confirmar cada una.	تثبيت �
 Mostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.	الظهور فوق التطبيقات الأخرى: اختياري، فقط لتظهر شاشتي عند التشغيل وليفتح الهاتف التطبيقات. لا يرسم شيئًا فوق التطبيقات الأخرى.
 Privacidad	الخصوصية
 Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.	بلا حسابات ولا إعلانات ولا إحصاءات. لمعرفة النسخ الجديدة يسأل GitHub وF-Droid عن التطبيقات التي ليست من Google Play، ويصل اسم كل تطبيق منها إلى F-Droid.
-Si pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Las fotos, la copia de seguridad y el mando van entre el móvil y la tele por tu wifi, sin salir a internet.	إذا فعّلت الطقس تتلقى Open-Meteo الإحداثيات التقريبية للمدينة التي تختارها، لا موقع التلفاز. الصور والنسخة الاحتياطية والتحكم تنتقل بين الهاتف والتلفاز عبر الواي فاي دون الخروج إلى الإنترنت.
 Datos del tiempo	بيانات الطقس
 Open-Meteo.com, con licencia CC BY 4.0.	Open-Meteo.com، برخصة CC BY 4.0.
 Añadir o quitar fuentes	إضافة مصادر أو إزالتها
@@ -332,7 +318,6 @@ Activarlos	تفعيلها
 Ver 10 minutos los de Ramadán	معاينة رمضان 10 دقائق
 Ver 10 minutos los de Eid al-Fitr	معاينة عيد الفطر 10 دقائق
 Ver 10 minutos los de Eid al-Adha	معاينة عيد الأضحى 10 دقائق
-Cambian solas cada 10 minutos, y cada minuto en el salvapantallas. Pulsa una para verla, ponerle nombre o quitarla.	تتغير وحدها كل 10 دقائق، وكل دقيقة في شاشة التوقف. اضغط على صورة لعرضها أو تسميتها أو إزالتها.
 Ver el álbum	عرض الألبوم
 Verla en grande	عرضها كبيرة
 Ponerle nombre	تسميتها
@@ -361,7 +346,6 @@ Modo niños desactivado.	أُوقف وضع الأطفال.
 Apps para los niños	تطبيقات الأطفال
 Guardado. Para empezar: Modo niños, Activarlo.	تم الحفظ. للبدء: وضع الأطفال ثم تفعيله.
 3. Abre apps y enlaces, envía mensajes y pon recordatorios.	3. افتح التطبيقات والروابط، وأرسل الرسائل، وأضف التذكيرات.
-Si pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Las fotos, los mensajes, los enlaces, los APK, la copia de seguridad y el mando van entre el móvil y la tele por tu wifi, sin salir a internet.	إذا فعّلت الطقس تتلقى Open-Meteo الإحداثيات التقريبية للمدينة التي تختارها، لا موقع التلفاز. الصور والرسائل والروابط وملفات APK والنسخة الاحتياطية والتحكم تنتقل بين الهاتف والتلفاز عبر الواي فاي دون الخروج إلى الإنترنت.
 ▲▼ Tamaño  ·  OK Pausa	▲▼ الحجم  ·  OK إيقاف مؤقت
 Tamaño {n} de {n}	الحجم {n} من {n}
 Feliz cumpleaños, {}	عيد ميلاد سعيد يا {}
@@ -398,8 +382,6 @@ Tamaño de los iconos	حجم الأيقونات
 Pequeños	صغيرة
 Normales	عادية
 Grandes	كبيرة
-Tu álbum ({n} de {n})	ألبومك ({n} من {n})
-De fondo cambian solas cada 10 minutos. Pulsa una para verla, ponerle nombre o quitarla.	في الخلفية تتغير وحدها كل 10 دقائق. اضغط على واحدة لعرضها أو تسميتها أو إزالتها.
 ▶ {}	▶ {}
 Enviar fotos y vídeos desde el móvil	إرسال صور وفيديوهات من الهاتف
 Música del álbum	موسيقى الألبوم
@@ -411,3 +393,17 @@ Recibidas: {n}	المستلم: {n}
 Fotos y vídeos	صور وفيديوهات
 Lleva favoritas, orden, diseño, ciudad, cumpleaños y fotos. No lleva vídeos, música, la clave del wifi ni el PIN.	تشمل المفضلة والترتيب والتصميم والمدينة وأعياد الميلاد والصور. لا تشمل الفيديوهات ولا الموسيقى ولا كلمة سر الواي فاي ولا الرمز السري.
 Si pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Lo que envías desde el móvil llega a la tele por tu wifi, sin salir a internet. El teclado no guarda lo que escribes.	إذا فعّلت الطقس تتلقى Open-Meteo الإحداثيات التقريبية للمدينة التي تختارها، لا موقع التلفاز. ما ترسله من الهاتف يصل إلى التلفاز عبر الواي فاي دون الخروج إلى الإنترنت. لوحة المفاتيح لا تحفظ ما تكتبه.
+Álbum	الألبوم
+Lo que se ve	ما يظهر على الشاشة
+Tiempo, fecha hijri, orden y salvapantallas	الطقس والتاريخ الهجري والترتيب وشاشة التوقف
+Desde el móvil	من الهاتف
+Mando, enlaces, wifi, escribir y copia	التحكم والروابط والواي فاي والكتابة والنسخة الاحتياطية
+La familia	العائلة
+Recordatorios, cumpleaños, modo niños y PIN	التذكيرات وأعياد الميلاد ووضع الأطفال والرمز السري
+Al encender la tele	عند تشغيل التلفاز
+Salir siempre y pantalla de Xiaomi	الظهور دائمًا وشاشة Xiaomi
+Pulsa Atrás para volver a Mi pantalla.	اضغط زر الرجوع للعودة إلى شاشتي.
+Volver a mostrar lo oculto	إظهار المخفي
+Elige el idioma, el color y el fondo.	اختر اللغة واللون والخلفية.
+Envía fotos y vídeos cortos desde el móvil y míralos en grande.	أرسل صورًا وفيديوهات قصيرة من هاتفك وشاهدها على التلفاز.
+Tienes {n} de {n}. Pulsa una para verla, ponerle nombre o quitarla.	لديك {n} من {n}. اضغط على واحدة لعرضها أو تسميتها أو إزالتها.
