@@ -24,7 +24,7 @@ public class Album extends Activity {
     static final String DESDE = "desde";
     private static final int PASO = 8000;
     /** Parte de la pantalla que ocupa la foto. */
-    private static final float[] TAMANOS = {.45f, .62f, .80f, 1f};
+    private static final float[] TAMANOS = {.45f, .60f, .73f, 1f};
     private final ExecutorService hilo = Executors.newSingleThreadExecutor();
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private final Runnable siguiente = () -> ir(1);
