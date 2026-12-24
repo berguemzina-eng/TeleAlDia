@@ -14,6 +14,9 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.media.tv.TvContract;
+import android.media.tv.TvInputInfo;
+import android.media.tv.TvInputManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -80,6 +83,12 @@ public class Escritorio extends Activity {
         avisos = ficha("Tele al Día", v -> startActivity(new Intent(this, MainActivity.class)
                 .putExtra(MainActivity.SECCION, MainActivity.ACTUALIZAR)));
         cabecera.addView(avisos);
+        final List<TvInputInfo> entradas = entradas();
+        if (!entradas.isEmpty()) {
+            LinearLayout.LayoutParams e = new LinearLayout.LayoutParams(-2, -2);
+            e.leftMargin = dp(12);
+            cabecera.addView(ficha("Entradas", v -> elegirEntrada(entradas)), e);
+        }
         TextView ajustes = ficha("Ajustes", v -> abrir(new Intent(Settings.ACTION_SETTINGS)));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.leftMargin = dp(12);
@@ -215,6 +224,28 @@ public class Escritorio extends Activity {
         catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(this, "No se puede abrir", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    // ---------- HDMI y antena ----------
+
+    private List<TvInputInfo> entradas() {
+        List<TvInputInfo> lista = new ArrayList<>();
+        try {
+            TvInputManager m = (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+            if (m != null) for (TvInputInfo i : m.getTvInputList())
+                if (i.getParentId() == null && !i.isHidden(this)) lista.add(i);
+        } catch (RuntimeException e) { /* esta tele no deja consultarlas */ }
+        return lista;
+    }
+
+    private void elegirEntrada(final List<TvInputInfo> entradas) {
+        String[] nombres = new String[entradas.size()];
+        for (int k = 0; k < nombres.length; k++) nombres[k] = String.valueOf(entradas.get(k).loadLabel(this));
+        new AlertDialog.Builder(this).setTitle("Entradas").setItems(nombres, (d, n) -> {
+            TvInputInfo i = entradas.get(n);
+            abrir(new Intent(Intent.ACTION_VIEW, i.isPassthroughInput()
+                    ? TvContract.buildChannelUriForPassthroughInput(i.getId()) : TvContract.Channels.CONTENT_URI));
+        }).show();
     }
 
     // ---------- Dibujo ----------

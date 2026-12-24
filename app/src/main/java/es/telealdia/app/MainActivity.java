@@ -39,9 +39,13 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.File;
 import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -141,6 +145,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (seccion == PANTALLA && !ocupado) { mostrar(PANTALLA); principal.requestFocus(); }
         // La búsqueda semanal pudo terminar mientras la app estaba en segundo plano.
         if (!ocupado && historial.fecha() > fechaCargada) {
             recargar();
@@ -308,16 +313,57 @@ public class MainActivity extends Activity {
     private void miPantalla() {
         titulo("Mi pantalla", "Una pantalla de inicio ligera: tus apps y la hora, sin anuncios ni recomendaciones.");
         principal = boton("Abrir mi pantalla", true, v -> startActivity(new Intent(this, Escritorio.class)));
+        final ResolveInfo inicio = inicioActual();
+        String quien = inicio == null ? "" : inicio.activityInfo.packageName;
+        boolean mia = getPackageName().equals(quien);
         final boolean activa = botonInicioActivo();
-        boton(activa ? "Dejar de usarla como inicio" : "Usarla como pantalla de inicio", false, v -> usarComoInicio(!activa));
+        boolean sola = mia && !hayOtroInicio();
+        if (!sola) boton(mia ? "Volver a la de Xiaomi" : activa ? "Cancelar" : "Usarla como pantalla de inicio", false, v -> usarComoInicio(!activa));
         final int ocultas = Escritorio.ocultas(Escritorio.prefs(this)).size();
         if (ocultas > 0) boton(ocultas == 1 ? "Volver a mostrar 1 app oculta" : "Volver a mostrar " + ocultas + " apps ocultas", false, v -> {
             Escritorio.prefs(this).edit().remove("ocultas").apply();
             mostrar(PANTALLA);
             principal.requestFocus();
         });
+        if (mia) {
+            parrafo("Es la pantalla de inicio de tu tele: sale al encenderla y con el botón Inicio.");
+            if (sola) {
+                parrafo("Para recuperar la de Xiaomi, usa este comando ADB desde el móvil (IP de la tele: " + ip() + "). Hazlo antes de desinstalar esta app.");
+                comando("pm enable " + deFabrica());
+            }
+        } else if (activa && "android".equals(quien)) {
+            parrafo("Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».");
+        } else if (activa && inicio != null) {
+            subtitulo("Falta un paso, desde el móvil");
+            parrafo("Esta tele reserva el botón Inicio para «" + inicio.loadLabel(getPackageManager())
+                    + "». Desactívala con este comando ADB (IP de la tele: " + ip() + "):");
+            comando("pm disable-user --user 0 " + quien);
+            parrafo("Después espera medio minuto antes de apagar la tele.");
+            Escritorio.prefs(this).edit().putString("fabrica", quien).apply();
+            parrafo("No la borra. Para recuperarla:");
+            comando("pm enable " + quien);
+        }
         parrafo("Deja pulsado OK sobre una app para moverla al principio, ocultarla o desinstalarla.");
-        parrafo("La pantalla de Xiaomi no se borra. Puedes volver a ella cuando quieras desde aquí.");
+    }
+
+    /** La pantalla de inicio que traía la tele, recordada antes de desactivarla. */
+    private String deFabrica() { return Escritorio.prefs(this).getString("fabrica", "com.google.android.tvlauncher"); }
+
+    private void comando(String t) {
+        TextView v = texto(t, 16, ACENTO, false);
+        v.setTypeface(Typeface.MONOSPACE);
+        v.setPadding(dp(14), dp(9), dp(14), dp(9));
+        v.setBackground(Estilo.caja(this, PANEL));
+        contenido.addView(v, margen(-1, -2, 4));
+    }
+
+    private static String ip() {
+        try {
+            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces()))
+                for (InetAddress a : Collections.list(n.getInetAddresses()))
+                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+        } catch (IOException | RuntimeException e) { /* se indica abajo */ }
+        return "mírala en Información > Estado";
     }
 
     private ComponentName aliasInicio() { return new ComponentName(getPackageName(), "es.telealdia.app.BotonInicio"); }
@@ -326,23 +372,32 @@ public class MainActivity extends Activity {
         return getPackageManager().getComponentEnabledSetting(aliasInicio()) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
     }
 
+    private static Intent intentInicio() { return new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME); }
+
+    private ResolveInfo inicioActual() {
+        return getPackageManager().resolveActivity(intentInicio(), PackageManager.MATCH_DEFAULT_ONLY);
+    }
+
+    /** ¿Hay otra pantalla de inicio de verdad? La de emergencia de Ajustes (prioridad negativa) no cuenta. */
+    private boolean hayOtroInicio() {
+        for (ResolveInfo r : getPackageManager().queryIntentActivities(intentInicio(), PackageManager.MATCH_DEFAULT_ONLY))
+            if (r.priority >= 0 && !getPackageName().equals(r.activityInfo.packageName)) return true;
+        return false;
+    }
+
     private void usarComoInicio(boolean si) {
+        if (!si && !hayOtroInicio()) {
+            decir("Antes recupera la de Xiaomi desde el móvil: pm enable " + deFabrica() + ". Si no, la tele se quedaría sin inicio.", ROJO);
+            return;
+        }
         getPackageManager().setComponentEnabledSetting(aliasInicio(), si
                 ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP);
-        ResolveInfo r = getPackageManager().resolveActivity(
-                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY);
-        String quien = r == null ? "" : r.activityInfo.packageName;
-        // Si la de Xiaomi tiene prioridad, dejarla activada no serviría de nada.
-        boolean reservado = si && !getPackageName().equals(quien) && !"android".equals(quien);
-        if (reservado) getPackageManager().setComponentEnabledSetting(aliasInicio(),
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
         mostrar(PANTALLA);
         principal.requestFocus();
-        if (!si) decir("Hecho. El botón Inicio vuelve a la pantalla de Xiaomi.", VERDE);
-        else if (reservado) decir("Esta tele reserva el botón Inicio para la de Xiaomi. Abre la tuya con «Abrir mi pantalla».", ACENTO);
-        else if (getPackageName().equals(quien)) decir("Listo. Pulsa Inicio en el mando para verla.", VERDE);
-        else decir("Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».", ACENTO);
+        if (!si) decir("Hecho. El botón Inicio abre la pantalla de Xiaomi.", VERDE);
+        else if (inicioActual() != null && getPackageName().equals(inicioActual().activityInfo.packageName))
+            decir("Listo. Pulsa Inicio en el mando para verla.", VERDE);
     }
 
     private void pantallaFuentes() {
