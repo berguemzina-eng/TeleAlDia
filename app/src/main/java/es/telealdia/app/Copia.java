@@ -34,7 +34,7 @@ final class Copia {
     private static final String[][] CLAVES = {
             {"escritorio", "orden", "t"}, {"escritorio", "favoritas", "t"}, {"escritorio", "ocultas", "l"},
             {"escritorio", "alEncender", "b"}, {"escritorio", "fabrica", "t"},
-            {"diseno", "tema", "n"}, {"diseno", "fondo", "n"}, {"diseno", "noche", "b"}, {"diseno", "idioma", "t"}, {"diseno", "letra", "n"},
+            {"diseno", "tema", "n"}, {"diseno", "fondo", "n"}, {"diseno", "noche", "b"}, {"diseno", "idioma", "t"}, {"diseno", "letra", "n"}, {"diseno", "album", "n"},
             {"diseno", "hijri", "b"}, {"diseno", "hijriDias", "n"}, {"diseno", "fiestas", "b"},
             {"enlaces", "lista", "t"}, {"recordatorios", "lista", "t"}, {"ninos", "apps", "l"},
             {"tiempo", "ciudad", "t"}, {"tiempo", "lat", "t"}, {"tiempo", "lon", "t"}, {"fuentes", "repos", "l"}};
