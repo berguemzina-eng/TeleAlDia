@@ -105,6 +105,9 @@ final class Buscador {
                 h.enlaces.add(archivos.getJSONObject(orden.get(i)).getString("browser_download_url"));
             h.marca = "gh:" + mejor.getLong("id");
             String etiqueta = r.getString("tag_name");
+            // Esta app publica siempre en la misma etiqueta: su número va en el título.
+            if (BuildConfig.REPO.equals(repo) && Logica.numero(r.optString("name")) != null)
+                etiqueta = Logica.numero(r.optString("name"));
             h.versionNueva = Logica.numero(etiqueta) != null ? etiqueta : "última publicada";
             if (h.versionActual == null) {
                 h.estado = Hallazgo.Estado.NUEVA;

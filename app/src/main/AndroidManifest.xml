@@ -74,7 +74,7 @@
         </activity-alias>
 
         <service
-            android:name=".TrabajoSemanal"
+            android:name=".TrabajoDiario"
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 

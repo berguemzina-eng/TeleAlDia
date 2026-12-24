@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
         fuentes = new Fuentes(this);
         historial = new Historial(this);
         borrarDescargas();
-        TrabajoSemanal.programar(this);
+        TrabajoDiario.programar(this);
         LinearLayout raiz = new LinearLayout(this);
         raiz.setBackgroundColor(FONDO);
 
@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (seccion == PANTALLA && !ocupado) { mostrar(PANTALLA); principal.requestFocus(); }
-        // La búsqueda semanal pudo terminar mientras la app estaba en segundo plano.
+        // La búsqueda diaria pudo terminar mientras la app estaba en segundo plano.
         if (!ocupado && historial.fecha() > fechaCargada) {
             recargar();
             if (seccion <= ACTUALIZAR) { mostrar(seccion); principal.requestFocus(); }
