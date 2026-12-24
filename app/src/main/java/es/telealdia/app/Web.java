@@ -37,6 +37,21 @@ final class Web {
         InputStream cuerpo;
         int largo;
 
+        /** Lee un formulario enviado en el cuerpo: lo delicado no va en la dirección. */
+        void formulario() throws IOException {
+            if (largo <= 0 || largo > 65536) return;
+            byte[] b = new byte[largo];
+            for (int n, hecho = 0; hecho < largo; hecho += n) if ((n = cuerpo.read(b, hecho, largo - hecho)) < 0) return;
+            leer(new String(b, StandardCharsets.UTF_8));
+        }
+
+        void leer(String pares) throws IOException {
+            for (String par : pares.split("&")) {
+                int i = par.indexOf('=');
+                if (i > 0) datos.put(par.substring(0, i), URLDecoder.decode(par.substring(i + 1), "UTF-8"));
+            }
+        }
+
         /** Guarda en un archivo lo que envía el móvil. */
         boolean guardar(File f, int maximo) throws IOException {
             if (largo <= 0 || largo > maximo) return false;
@@ -166,10 +181,7 @@ final class Web {
         p.cuerpo = in;
         for (String l : lineas) if (l.toLowerCase(Locale.ROOT).startsWith("content-length:"))
             try { p.largo = Integer.parseInt(l.substring(15).trim()); } catch (NumberFormatException e) { p.largo = 0; }
-        for (String par : consulta.split("&")) {
-            int i = par.indexOf('=');
-            if (i > 0) p.datos.put(par.substring(0, i), URLDecoder.decode(par.substring(i + 1), "UTF-8"));
-        }
+        p.leer(consulta);
         enviar(out, manejador.atender(p));
     }
 

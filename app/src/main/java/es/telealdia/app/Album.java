@@ -15,6 +15,7 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.VideoView;
 import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -32,8 +33,10 @@ public class Album extends Activity {
     private int n;
     private boolean parado;
     private int tamano;
-    private Bitmap actual;
-    private ImageView marco;
+    private int ancho, alto;
+    private FrameLayout marco;
+    private VideoView video;
+    private Musica musica;
     private final Runnable callar = () -> chivato("");
     private FrameLayout raiz;
     private View hoja;
@@ -44,7 +47,8 @@ public class Album extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Estilo.cargar(this);
-        fotos = Fotos.lista(this);
+        fotos = Fotos.todo(this);
+        musica = new Musica(this);
         if (fotos.length == 0) { finish(); return; }
         n = Math.max(0, Math.min(fotos.length - 1, getIntent().getIntExtra(DESDE, 0)));
         tamano = Math.max(0, Math.min(TAMANOS.length - 1, Estilo.prefs(this).getInt("album", 1)));
@@ -99,12 +103,12 @@ public class Album extends Activity {
     /** Da a la foto el tamaño elegido sin deformarla, con un borde blanco si no llena la pantalla. */
     private void enmarcar() {
         int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels;
-        float k = Math.min(w * TAMANOS[tamano] / actual.getWidth(), h * TAMANOS[tamano] / actual.getHeight());
+        float k = Math.min(w * TAMANOS[tamano] / ancho, h * TAMANOS[tamano] / alto);
         int borde = tamano == TAMANOS.length - 1 ? 0 : dp(5);
         marco.setPadding(borde, borde, borde, borde);
         marco.setBackgroundColor(borde == 0 ? Color.TRANSPARENT : 0xFFF5F2EC);
-        marco.setLayoutParams(new FrameLayout.LayoutParams(Math.round(actual.getWidth() * k) + 2 * borde,
-                Math.round(actual.getHeight() * k) + 2 * borde, Gravity.CENTER));
+        marco.setLayoutParams(new FrameLayout.LayoutParams(Math.round(ancho * k) + 2 * borde,
+                Math.round(alto * k) + 2 * borde, Gravity.CENTER));
     }
 
     private void ir(int paso) {
@@ -113,16 +117,19 @@ public class Album extends Activity {
         final File f = fotos[n];
         final int esta = n;
         hilo.execute(() -> {
-            final Bitmap[] b = Fondos.album(f, 1920, 1080);
+            final Bitmap[] b = Fondos.album(Fotos.esVideo(f) ? Fotos.mini(f) : f, 1920, 1080);
             runOnUiThread(() -> {
                 if (isDestroyed() || esta != n) return;
-                if (b != null) poner(b, Fotos.nombreDe(this, f));
-                if (!parado) reloj.postDelayed(siguiente, PASO);
+                if (b != null) poner(b, Fotos.nombreDe(this, f), Fotos.esVideo(f) ? f : null);
+                // El vídeo pasa al siguiente cuando termina.
+                if (!parado && video == null) reloj.postDelayed(siguiente, PASO);
             });
         });
     }
 
-    private void poner(Bitmap[] b, String texto) {
+    private void poner(Bitmap[] b, String texto, File pelicula) {
+        if (video != null) video.stopPlayback();
+        video = null;
         FrameLayout h = new FrameLayout(this);
         ImageView detras = new ImageView(this), foto = new ImageView(this);
         detras.setImageBitmap(b[0]);
@@ -130,10 +137,13 @@ public class Album extends Activity {
         foto.setImageBitmap(b[1]);
         foto.setScaleType(ImageView.ScaleType.FIT_CENTER);
         h.addView(detras, new FrameLayout.LayoutParams(-1, -1));
-        h.addView(foto, new FrameLayout.LayoutParams(-1, -1));
-        actual = b[1];
-        marco = foto;
+        marco = new FrameLayout(this);
+        marco.addView(foto, new FrameLayout.LayoutParams(-1, -1));
+        h.addView(marco, new FrameLayout.LayoutParams(-1, -1));
+        ancho = b[1].getWidth();
+        alto = b[1].getHeight();
         enmarcar();
+        if (pelicula != null) proyectar(pelicula, foto); else if (!parado) musica.empezar();
         final View antes = hoja;
         hoja = h;
         h.setAlpha(0f);
@@ -141,6 +151,30 @@ public class Album extends Activity {
         h.animate().alpha(1f).setDuration(600).withEndAction(() -> { if (antes != null) raiz.removeView(antes); }).start();
         nombre.setText(texto);
         nombre.setVisibility(texto.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void proyectar(File f, ImageView quieta) {
+        musica.callar();
+        final VideoView v = video = new VideoView(this);
+        v.setFocusable(false);
+        v.setOnPreparedListener(m -> {
+            if (v != video) return;
+            if (!parado) v.start();
+            // La imagen fija se quita cuando ya hay vídeo debajo.
+            reloj.postDelayed(() -> quieta.setVisibility(View.GONE), 350);
+        });
+        v.setOnCompletionListener(m -> { if (v == video) ir(1); });
+        v.setOnErrorListener((m, a, b) -> {
+            if (v != video) return true;
+            video = null;
+            chivato("La tele no puede con este vídeo");
+            reloj.removeCallbacks(callar);
+            reloj.postDelayed(callar, 4000);
+            if (!parado) reloj.postDelayed(siguiente, 4000);
+            return true;
+        });
+        marco.addView(v, 0, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        v.setVideoPath(f.getPath());
     }
 
     @Override public boolean onKeyDown(int tecla, KeyEvent e) {
@@ -155,7 +189,9 @@ public class Album extends Activity {
                 reloj.removeCallbacks(callar);
                 chivato("");
                 reloj.removeCallbacks(siguiente);
-                if (!parado) reloj.postDelayed(siguiente, 1000);
+                if (video != null) { if (parado) video.pause(); else video.start(); }
+                else if (parado) musica.callar();
+                else { musica.empezar(); reloj.postDelayed(siguiente, 1000); }
                 return true;
             default: return super.onKeyDown(tecla, e);
         }
@@ -163,17 +199,21 @@ public class Album extends Activity {
 
     @Override protected void onStop() {
         reloj.removeCallbacks(siguiente);
+        if (musica != null) musica.callar();
+        if (video != null) video.stopPlayback();
+        video = null;
         super.onStop();
     }
 
     @Override protected void onRestart() {
         super.onRestart();
-        if (!parado) reloj.postDelayed(siguiente, 2000);
+        if (!parado) ir(0);
     }
 
     @Override protected void onDestroy() {
         reloj.removeCallbacksAndMessages(null);
         hilo.shutdown();
+        if (musica != null) musica.soltar();
         super.onDestroy();
     }
 

@@ -8,7 +8,9 @@ App para Android TV que busca actualizaciones de las apps instaladas, comprueba 
 - **Mi pantalla**: pantalla de inicio ligera, opcional: hora, tiempo de tres días (Open-Meteo), estado de internet, favoritas, HDMI y antena, y PIN para las apps que elijas.
 - **Español y árabe**: se elige en Diseño. Los textos del código están en español y su traducción en `app/src/main/assets/ar.tsv`.
 - **Diseño**: colores, fondos, tamaño de letra, fecha hijri, colores de Ramadán y los Eid, y colores más oscuros de 21:00 a 7:00.
-- **Álbum**: hasta 30 fotos enviadas desde el móvil, con su nombre, a pantalla completa.
+- **Álbum**: hasta 30 fotos y vídeos enviados desde el móvil, con su nombre y con música.
+- **Para la casa**: cumpleaños, wifi para invitados con código QR, temporizador de cocina y de dormir.
+- **Teclado**: opcional; escribe con el mando o con lo que llega del móvil. No guarda nada.
 - **Modo niños**: solo las apps elegidas; para salir hace falta el PIN.
 - **Desde el móvil**: abrir apps y enlaces, enviar mensajes y APK, poner recordatorios y guardar o recuperar una copia de los ajustes, con un código QR y por la red de casa.
 - **Salvapantallas**: reloj con tus fondos o tus fotos.

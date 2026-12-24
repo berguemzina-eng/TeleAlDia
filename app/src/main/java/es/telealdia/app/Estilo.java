@@ -36,6 +36,9 @@ final class Estilo {
             {0xFF1F1410, 0xFF2F1F18, 0xFF412C21, 0xFF6B4833, 0xFFF3CF8E},
     };
 
+    /** Tamaño de los iconos de Mi pantalla: 0 pequeño, 1 normal, 2 grande. */
+    static int iconos(Context c) { return Math.max(0, Math.min(2, prefs(c).getInt("iconos", 1))); }
+
     static boolean letraGrande(Context c) { return prefs(c).getInt("letra", 0) == 1; }
 
     static int tema(Context c) { return Math.min(prefs(c).getInt("tema", 0), TEMAS.length - 1); }

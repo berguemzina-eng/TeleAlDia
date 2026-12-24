@@ -105,6 +105,34 @@
             android:taskAffinity="es.telealdia.app.aviso"
             android:theme="@style/Aviso" />
 
+        <!-- Translúcida: Mi pantalla sigue viva debajo. -->
+        <activity
+            android:name=".Felicidades"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:theme="@style/Aviso" />
+
+        <activity
+            android:name=".Reposo"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity="es.telealdia.app.reposo" />
+
+        <!-- Apagado hasta que el usuario lo active en Ajustes. -->
+        <service
+            android:name=".Teclado"
+            android:exported="true"
+            android:label="@string/teclado"
+            android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter>
+                <action android:name="android.view.InputMethod" />
+            </intent-filter>
+            <meta-data
+                android:name="android.view.im"
+                android:resource="@xml/teclado" />
+        </service>
+
         <receiver android:name=".Timbre" android:exported="false" />
 
         <service

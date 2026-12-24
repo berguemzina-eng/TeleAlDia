@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -64,10 +65,38 @@ final class Mando {
             return Web.Respuesta.texto("bien");
         }
         if (leer && p.ruta.equals("/datos")) return datos(c);
+        if (hacer && p.ruta.equals("/escribir")) {
+            p.formulario();
+            return Teclado.escribir(p.datos.get("t"), p.datos.get("a")) ? Web.Respuesta.texto("bien") : Web.Respuesta.error("campo");
+        }
+        if (hacer && p.ruta.equals("/invitados")) {
+            p.formulario();
+            if (!Invitados.guardar(c, p.datos.get("r"), p.datos.get("p"))) return Web.Respuesta.error("wifi");
+            Escritorio.refrescar();
+            return Web.Respuesta.texto("bien");
+        }
+        if (hacer && p.ruta.equals("/cumple")) {
+            File f = p.largo > 0 ? File.createTempFile("cumple", ".tmp", c.getCacheDir()) : null;
+            try {
+                if (f != null && !p.guardar(f, 10 << 20)) return Web.Respuesta.error("no");
+                if (!Cumples.anadir(c, p.datos.get("n"), numero(p.datos.get("d")), numero(p.datos.get("m")), f)) return Web.Respuesta.error("no");
+            } finally { if (f != null) f.delete(); }
+            Escritorio.refrescar();
+            return Web.Respuesta.texto("bien");
+        }
+        if (hacer && p.ruta.equals("/cuenta")) {
+            Cuenta.poner(c, Cuenta.DORMIR.equals(p.datos.get("q")) ? Cuenta.DORMIR : Cuenta.COCINA, numero(p.datos.get("m")));
+            Escritorio.refrescar();
+            return Web.Respuesta.texto("bien");
+        }
         if (hacer && p.ruta.equals("/enlace")) {
             String u = Enlaces.limpiar(p.datos.get("u"));
             if (u == null) return Web.Respuesta.error("enlace");
-            if (p.datos.containsKey("g")) return Enlaces.anadir(c, p.datos.get("n"), u) ? Web.Respuesta.texto("bien") : Web.Respuesta.error("lleno");
+            if (p.datos.containsKey("g")) {
+                if (!Enlaces.anadir(c, p.datos.get("n"), u)) return Web.Respuesta.error("lleno");
+                Escritorio.refrescar();
+                return Web.Respuesta.texto("bien");
+            }
             Web.Respuesta no = Enlaces.protegido(c, u) ? pedirPin(c, p.datos.get("pin")) : null;
             return no != null ? no : lanzar(c, Enlaces.abrir(c, u));
         }
@@ -81,7 +110,10 @@ final class Mando {
                     ? Web.Respuesta.texto("bien") : Web.Respuesta.error("no");
         if (hacer && p.ruta.equals("/quitar")) {
             if (p.datos.containsKey("u")) Enlaces.quitar(c, p.datos.get("u"));
+            else if (p.datos.containsKey("cumple")) Cumples.quitar(c, numero(p.datos.get("cumple")));
+            else if (p.datos.containsKey("invitados")) Invitados.quitar(c);
             else Recordatorios.quitar(c, numero(p.datos.get("id")));
+            Escritorio.refrescar();
             return Web.Respuesta.texto("bien");
         }
         return Web.Respuesta.error("no");
@@ -92,13 +124,16 @@ final class Mando {
     }
 
     private static Web.Respuesta datos(Context c) throws IOException {
-        JSONArray e = new JSONArray(), r = new JSONArray();
+        JSONArray e = new JSONArray(), r = new JSONArray(), k = new JSONArray();
         try {
             for (Enlaces.Enlace x : Enlaces.lista(c)) e.put(new JSONObject().put("n", x.nombre).put("u", x.url));
             for (Recordatorios.Nota x : Recordatorios.lista(c))
                 r.put(new JSONObject().put("id", x.id).put("h", x.hhmm()).put("t", x.texto).put("d", x.diario));
+            for (Cumples.Cumple x : Cumples.lista(c))
+                k.put(new JSONObject().put("id", x.id).put("d", x.dia).put("m", x.mes).put("n", x.nombre));
             return Web.Respuesta.datos("application/json; charset=utf-8",
-                    new JSONObject().put("enlaces", e).put("recordatorios", r).toString().getBytes(StandardCharsets.UTF_8));
+                    new JSONObject().put("enlaces", e).put("recordatorios", r).put("cumples", k).put("invitados", Invitados.red(c))
+                            .put("cocina", Cuenta.queda(c, Cuenta.COCINA)).put("dormir", Cuenta.queda(c, Cuenta.DORMIR)).toString().getBytes(StandardCharsets.UTF_8));
         } catch (JSONException x) { throw new IOException(x); }
     }
 

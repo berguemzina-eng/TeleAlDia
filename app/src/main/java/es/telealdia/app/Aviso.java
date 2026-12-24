@@ -23,10 +23,13 @@ public class Aviso extends Activity {
     private ToneGenerator tono;
 
     /** Falso si Android no deja mostrarlo: hay otra app abierta y falta el permiso. */
-    static boolean mostrar(Context c, String titulo, String texto) {
+    static boolean mostrar(Context c, String titulo, String texto) { return mostrar(c, titulo, texto, false); }
+
+    /** insiste: pita unos segundos más, como un temporizador de cocina. */
+    static boolean mostrar(Context c, String titulo, String texto, boolean insiste) {
         if (!Mando.sePuede(c)) return false;
         try {
-            c.startActivity(new Intent(c, Aviso.class).putExtra("titulo", titulo).putExtra("texto", texto)
+            c.startActivity(new Intent(c, Aviso.class).putExtra("titulo", titulo).putExtra("texto", texto).putExtra("insiste", insiste)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION));
             return true;
         } catch (RuntimeException e) { return false; }
@@ -73,7 +76,7 @@ public class Aviso extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         try {
             tono = new ToneGenerator(AudioManager.STREAM_MUSIC, 80);
-            for (int i = 0; i < 3; i++) reloj.postDelayed(() -> { if (tono != null) tono.startTone(ToneGenerator.TONE_PROP_BEEP2, 300); }, 200 + i * 900);
+            for (int i = 0; i < (getIntent().getBooleanExtra("insiste", false) ? 14 : 3); i++) reloj.postDelayed(() -> { if (tono != null) tono.startTone(ToneGenerator.TONE_PROP_BEEP2, 300); }, 200 + i * 900);
         } catch (RuntimeException e) { /* la tele no da sonido: queda el mensaje */ }
         reloj.postDelayed(this::finish, MENSAJE_DURA);
     }

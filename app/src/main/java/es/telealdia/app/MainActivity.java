@@ -34,6 +34,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -47,6 +48,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -400,9 +402,13 @@ public class MainActivity extends Activity {
             parrafo("Falta permitir a Tele al Día «Mostrar sobre otras aplicaciones» en Ajustes. Si tu tele no lo enseña, usa este comando ADB desde el móvil:");
             comando("appops set " + getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         }
+        fila("Orden de las secciones", "Cambiar", null, v -> ordenar());
         fila("Fecha hijri", Hijri.visible(this) ? Hijri.texto(this) : "Desactivado", null, v -> hijri());
         fila("Enlaces", String.valueOf(Enlaces.lista(this).size()), null, v -> enlaces());
         fila("Recordatorios", String.valueOf(Recordatorios.lista(this).size()), null, v -> recordatorios());
+        fila("Cumpleaños", String.valueOf(Cumples.lista(this).size()), null, v -> cumples());
+        fila("Wifi para invitados", Invitados.hay(this) ? Idioma.literal(Invitados.red(this)) : "Desactivado", null, v -> invitados());
+        fila("Escribir desde el móvil", Teclado.elegido(this) ? "Activado" : "Desactivado", null, v -> teclado());
         fila("Modo niños", Ninos.activo(this) ? "Activado" : "Desactivado", null, v -> ninos());
         fila("PIN para niños", Pin.activo(this) ? "Activado" : "Desactivado", null, v -> ajustarPin());
         fila("Salvapantallas con reloj", "Elegir en Ajustes", null, v -> {
@@ -450,6 +456,57 @@ public class MainActivity extends Activity {
             Recordatorios.quitar(this, l.get(n).id);
             volverAPantalla("Recordatorio quitado.");
         }).setNegativeButton("Cerrar", null).show();
+    }
+
+    /** Cada pulsación sube una sección un puesto, y la lista sigue abierta para poder repetir. */
+    private void ordenar() {
+        final List<String> l = Escritorio.orden(this);
+        String[] t = new String[l.size()];
+        for (int i = 0; i < t.length; i++) t[i] = Idioma.cifras(String.valueOf(i + 1)) + "  ·  " + l.get(i);
+        new Dialogo(this).setTitle("Pulsa una para subirla").setItems(t, (d, n) -> {
+            if (n > 0) Collections.swap(l, n, n - 1);
+            Apps.guardar(Escritorio.prefs(this), "secciones", l);
+            ordenar();
+        }).setNegativeButton("Listo", null).show();
+    }
+
+    private void cumples() {
+        final List<Cumples.Cumple> l = Cumples.lista(this);
+        if (l.isEmpty()) { decir("Se añaden desde el móvil: abre «Mando desde el móvil» y toca Recordatorios.", ACENTO); return; }
+        String[] t = new String[l.size()];
+        for (int i = 0; i < t.length; i++) t[i] = Idioma.cifras(l.get(i).dia + "/" + l.get(i).mes) + "  ·  " + Idioma.literal(l.get(i).nombre);
+        new Dialogo(this).setTitle("Pulsa uno para quitarlo").setItems(t, (d, n) -> {
+            Cumples.quitar(this, l.get(n).id);
+            volverAPantalla("Cumpleaños quitado.");
+        }).setNegativeButton("Cerrar", null).show();
+    }
+
+    private void invitados() {
+        if (!Invitados.hay(this)) { decir("Se pone desde el móvil: abre «Mando desde el móvil» y toca Enviar.", ACENTO); return; }
+        new Dialogo(this).setTitle(Idioma.literal(Invitados.red(this))).setItems(new String[] {"Quitar"}, (d, n) -> {
+            Invitados.quitar(this);
+            volverAPantalla("Hecho.");
+        }).show();
+    }
+
+    private void teclado() {
+        if (Teclado.permitido(this)) { getSystemService(InputMethodManager.class).showInputMethodPicker(); return; }
+        LinearLayout caja = columna();
+        caja.setPadding(dp(24), dp(10), dp(24), 0);
+        TextView t = texto("Tele al Día pasa a ser el teclado de la tele: escribes con el mando, como siempre, o desde el móvil. No guarda lo que escribes. Algunas apps, como YouTube, usan su propio teclado y ahí no sirve.\n\nEn la pantalla que se abre, activa «Teclado de Tele al Día». Después vuelve aquí y elígelo.\n\nSi tu tele no lo enseña, usa estos comandos ADB desde el móvil:", 15, TEXTO, false);
+        t.setLineSpacing(0, 1.2f);
+        caja.addView(t);
+        TextView k = textoTal("ime enable " + Teclado.id(this) + "\nime set " + Teclado.id(this), 15, ACENTO, false);
+        k.setTypeface(Typeface.MONOSPACE);
+        k.setTextDirection(View.TEXT_DIRECTION_LTR);
+        k.setPadding(0, dp(8), 0, 0);
+        caja.addView(k);
+        AlertDialog d = new Dialogo(this).setTitle("Escribir desde el móvil").setView(caja)
+                .setPositiveButton("Abrir Ajustes", (x, n) -> abrir(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS),
+                        new Intent(Intent.ACTION_MAIN).setClassName("com.android.tv.settings", "com.android.tv.settings.inputmethod.KeyboardActivity"),
+                        new Intent(Settings.ACTION_SETTINGS))).setNegativeButton("Cerrar", null).create();
+        d.show();
+        d.getWindow().setLayout(dp(640), -2);
     }
 
     private void ninos() {
@@ -665,32 +722,37 @@ public class MainActivity extends Activity {
                 v -> cambiarDiseno("noche", e -> e.putBoolean("noche", !noche)))[2].getParent();
         View letra = (View) fila("Tamaño de la letra", Estilo.letraGrande(this) ? "Grande" : "Normal", null,
                 v -> cambiarDiseno("letra", e -> e.putInt("letra", Estilo.letraGrande(this) ? 0 : 1)))[2].getParent();
+        final int iconos = Estilo.iconos(this);
+        View tamano = (View) fila("Tamaño de los iconos", iconos == 0 ? "Pequeños" : iconos == 1 ? "Normales" : "Grandes", null,
+                v -> cambiarDiseno("iconos", e -> e.putInt("iconos", (iconos + 1) % 3)))[2].getParent();
         View fiestas = (View) fila("Colores de Ramadán y los Eid", Estilo.prefs(this).getBoolean("fiestas", true) ? "Automáticos" : "Desactivado", null,
                 v -> fiestas())[2].getParent();
         String enfocar = String.valueOf(getIntent().getStringExtra(ENFOCAR));
         if (enfocar.equals("noche")) principal = n;
         if (enfocar.equals("letra")) principal = letra;
+        if (enfocar.equals("iconos")) principal = tamano;
         if (enfocar.equals("fiestas")) principal = fiestas;
         subtitulo("Fondo de Mi pantalla");
         f = hilera();
-        final File[] fotos = Fotos.lista(this);
-        int fondos = fotos.length > 0 ? Fondos.NOMBRES.length : Fondos.NOMBRES.length - 1;
+        final File[] fotos = Fotos.todo(this);
+        int fondos = Fotos.hay(this) ? Fondos.NOMBRES.length : Fondos.NOMBRES.length - 1;
         for (int i = 0; i < fondos; i++)
             muestra(f, Fondos.NOMBRES[i], Estilo.imagen(this, i, dp(100), dp(56), 40), Estilo.fondoGuardado(this) == i, "fondo", i);
         if (fotos.length > 0) {
-            subtitulo("Tus fotos (" + fotos.length + " de " + Fotos.MAXIMO + ")");
-            parrafo(fotos.length == 1 ? "Envía más y se irán turnando." : "Cambian solas cada 10 minutos, y cada minuto en el salvapantallas. Pulsa una para verla, ponerle nombre o quitarla.");
+            subtitulo("Tu álbum (" + fotos.length + " de " + Fotos.MAXIMO + ")");
+            parrafo(fotos.length == 1 ? "Envía más y se irán turnando." : "De fondo cambian solas cada 10 minutos. Pulsa una para verla, ponerle nombre o quitarla.");
             for (int i = 0; i < fotos.length; i++) {
                 if (i % 6 == 0) f = hilera();
                 final File foto = fotos[i];
-                Bitmap mini = Fondos.foto(foto, Estilo.COLORES[0], dp(100), dp(56), -110);
+                Bitmap mini = Fondos.foto(Fotos.esVideo(foto) ? Fotos.mini(foto) : foto, Estilo.COLORES[0], dp(100), dp(56), -110);
                 final int cual = i;
                 String nombre = Fotos.nombreDe(this, foto);
-                if (mini != null) marco(f, nombre.isEmpty() ? "Foto " + (i + 1) : Idioma.literal(nombre), mini, false, 100, 56, v -> foto(foto, cual));
+                if (mini != null) marco(f, (Fotos.esVideo(foto) ? "▶ " : "") + (nombre.isEmpty() ? Idioma.literal(String.valueOf(i + 1)) : Idioma.literal(nombre)), mini, false, 100, 56, v -> foto(foto, cual));
             }
         }
         if (fotos.length > 0) boton("Ver el álbum", false, v -> startActivity(new Intent(this, Album.class)));
-        boton("Enviar fotos desde el móvil", false, v -> recibirFotos());
+        boton("Enviar fotos y vídeos desde el móvil", false, v -> recibirFotos());
+        fila("Música del álbum", String.valueOf(Musica.lista(this).length), null, v -> musica());
         getIntent().removeExtra(ENFOCAR);
     }
 
@@ -796,8 +858,8 @@ public class MainActivity extends Activity {
 
     private void recibirFotos() {
         if (sinWifi()) return;
-        if (Fotos.lista(this).length >= Fotos.MAXIMO) { decir("El álbum está lleno. Quita alguna foto para añadir otra.", ROJO); return; }
-        final String pasos = "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Elige las fotos y envíalas.";
+        if (Fotos.todo(this).length >= Fotos.MAXIMO) { decir("El álbum está lleno. Quita alguna foto para añadir otra.", ROJO); return; }
+        final String pasos = "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Elige fotos o vídeos cortos y envíalos.";
         final AlertDialog[] ventana = new AlertDialog[1];
         final TextView[] texto = new TextView[1];
         final AtomicInteger recibidas = new AtomicInteger();
@@ -809,19 +871,64 @@ public class MainActivity extends Activity {
                     enPantalla(() -> { if (ventana[0] != null) ventana[0].dismiss(); });
                     return Web.Respuesta.texto("bien");
                 }
-                if (Fotos.lista(this).length >= Fotos.MAXIMO) return Web.Respuesta.error("lleno");
+                boolean video = p.datos.containsKey("v");
+                if (Fotos.todo(this).length >= Fotos.MAXIMO || (video && Fotos.videos(this) >= Fotos.MAX_VIDEOS)) return Web.Respuesta.error("lleno");
+                if (video && p.largo + (500L << 20) > getCacheDir().getUsableSpace()) return Web.Respuesta.error("espacio");
                 File temporal = File.createTempFile("foto", ".tmp", getCacheDir());
                 try {
-                    if (!p.guardar(temporal, 15 << 20) || !Fotos.anadir(this, temporal, p.datos.get("n"))) return Web.Respuesta.error("mal");
+                    if (!p.guardar(temporal, video ? 200 << 20 : 15 << 20)) return Web.Respuesta.error("grande");
+                    if (!(video ? Fotos.anadirVideo(this, temporal, p.datos.get("n")) : Fotos.anadir(this, temporal, p.datos.get("n")))) return Web.Respuesta.error("mal");
                 } finally { temporal.delete(); }
                 final int n = recibidas.incrementAndGet();
-                enPantalla(() -> texto[0].setText(Idioma.t(pasos) + "\n\n" + Idioma.t("Fotos recibidas: " + n)));
+                enPantalla(() -> texto[0].setText(Idioma.t(pasos) + "\n\n" + Idioma.t("Recibidas: " + n)));
                 return Web.Respuesta.texto("bien");
             });
         } catch (IOException e) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
-        ventana[0] = ventanaQr("Tus fotos de fondo", pasos, web.direccion(), "Cerrar", texto, () -> {
+        ventana[0] = ventanaQr("Fotos y vídeos", pasos, web.direccion(), "Cerrar", texto, () -> {
             web.cerrar();
-            if (recibidas.get() > 0 && !isDestroyed()) cambiarDiseno("fondo", e -> e.putInt("fondo", Fondos.FOTO));
+            if (recibidas.get() > 0 && !isDestroyed()) cambiarDiseno("fondo", e -> { if (Fotos.hay(this)) e.putInt("fondo", Fondos.FOTO); });
+        });
+    }
+
+    private void musica() {
+        final File[] l = Musica.lista(this);
+        final boolean cabe = l.length < Musica.MAXIMO;
+        String[] t = new String[l.length + (cabe ? 1 : 0)];
+        for (int i = 0; i < l.length; i++) t[i] = "Quitar «" + Idioma.literal(Musica.nombreDe(this, l[i])) + "»";
+        if (cabe) t[l.length] = "Enviar canciones desde el móvil";
+        new Dialogo(this).setTitle("Música del álbum").setItems(t, (d, n) -> {
+            if (n == l.length) { recibirMusica(); return; }
+            Musica.quitar(this, l[n]);
+            cambiarDiseno("fondo", e -> { });
+        }).setNegativeButton("Cerrar", null).show();
+    }
+
+    private void recibirMusica() {
+        if (sinWifi()) return;
+        final AlertDialog[] ventana = new AlertDialog[1];
+        final AtomicInteger recibidas = new AtomicInteger();
+        final Web web;
+        try {
+            web = new Web(8099, Web.clave(6), false, p -> {
+                if (p.metodo.equals("GET")) return Web.pagina(this, "musica.html");
+                if (p.ruta.equals("/fin")) {
+                    enPantalla(() -> { if (ventana[0] != null) ventana[0].dismiss(); });
+                    return Web.Respuesta.texto("bien");
+                }
+                if (Musica.lista(this).length >= Musica.MAXIMO) return Web.Respuesta.error("lleno");
+                if (p.largo + (500L << 20) > getCacheDir().getUsableSpace()) return Web.Respuesta.error("espacio");
+                File temporal = File.createTempFile("cancion", ".tmp", getCacheDir());
+                try {
+                    if (!p.guardar(temporal, 40 << 20)) return Web.Respuesta.error("grande");
+                    if (!Musica.anadir(this, temporal, p.datos.get("n"))) return Web.Respuesta.error("mal");
+                } finally { temporal.delete(); }
+                recibidas.incrementAndGet();
+                return Web.Respuesta.texto("bien");
+            });
+        } catch (IOException e) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
+        ventana[0] = ventanaQr("Música del álbum", "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Elige las canciones y envíalas.", web.direccion(), "Cerrar", null, () -> {
+            web.cerrar();
+            if (recibidas.get() > 0 && !isDestroyed()) cambiarDiseno("fondo", e -> { });
         });
     }
 
@@ -852,7 +959,7 @@ public class MainActivity extends Activity {
                 return Web.Respuesta.texto("bien");
             });
         } catch (IOException e) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
-        ventana[0] = ventanaQr("Copia de seguridad", "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Guarda una copia en el móvil o recupera la que tengas.\n\nLleva favoritas, orden, diseño, ciudad y fotos. El PIN no.",
+        ventana[0] = ventanaQr("Copia de seguridad", "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Guarda una copia en el móvil o recupera la que tengas.\n\nLleva favoritas, orden, diseño, ciudad, cumpleaños y fotos. No lleva vídeos, música, la clave del wifi ni el PIN.",
                 web.direccion(), "Cerrar", null, () -> {
                     web.cerrar();
                     new File(getCacheDir(), "copia.zip").delete();
@@ -876,7 +983,7 @@ public class MainActivity extends Activity {
                         : "Listo. Para que funcione también con otra app abierta, activa «Salir siempre al encender la tele»."); });
     }
 
-    private static Bitmap dibujarQr(String texto) {
+    static Bitmap dibujarQr(String texto) {
         boolean[][] q = Qr.crear(texto);
         int lado = q.length + 8, k = Math.max(1, 400 / lado);
         Bitmap b = Bitmap.createBitmap(lado * k, lado * k, Bitmap.Config.ARGB_8888);
@@ -951,7 +1058,7 @@ public class MainActivity extends Activity {
         subtitulo("Qué permisos usa");
         parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.");
         subtitulo("Privacidad");
-        parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Las fotos, los mensajes, los enlaces, los APK, la copia de seguridad y el mando van entre el móvil y la tele por tu wifi, sin salir a internet.");
+        parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Lo que envías desde el móvil llega a la tele por tu wifi, sin salir a internet. El teclado no guarda lo que escribes.");
         subtitulo("Datos del tiempo");
         parrafo("Open-Meteo.com, con licencia CC BY 4.0.");
         subtitulo("Fuentes de las actualizaciones");

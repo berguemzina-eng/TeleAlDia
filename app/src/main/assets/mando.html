@@ -14,7 +14,7 @@ nav{display:flex;gap:4px;margin-top:10px;border-bottom:1px solid #2b4d5a}nav but
 #l img{width:100%;aspect-ratio:16/9;background:#15262d;display:block}#l span{padding:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 section form{display:grid;gap:10px;margin:0 0 28px}h2{font-size:19px;margin:0 0 2px}p{margin:0;color:#a6b5bb}
 input,textarea{width:100%;font-weight:400}textarea{padding:12px 14px;min-height:84px;resize:vertical}.d{display:flex;gap:10px}.d>*{flex:1}
-label.c{display:flex;align-items:center;gap:10px;min-height:44px}label.c input{width:22px;height:22px;min-height:0;accent-color:#f2b544}
+label.b{display:flex;align-items:center;justify-content:center;min-height:48px;background:#1b313a;border-radius:10px;font-weight:600;cursor:pointer;overflow:hidden}label.b input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}label.b:focus-within{outline:3px solid #f2b544}.d>*{min-width:0}label.c{display:flex;align-items:center;gap:10px;min-height:44px}label.c input{width:22px;height:22px;min-height:0;accent-color:#f2b544}
 ul{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:8px}li{display:flex;align-items:center;gap:8px;background:#15262d;border-radius:10px;padding:4px 6px 4px 14px}[dir=rtl] li{padding:4px 14px 4px 6px}
 li>span{flex:1;min-width:0;overflow-wrap:anywhere}li b{color:#f2b544;margin-inline-end:8px}
 </style></head><body>
@@ -23,30 +23,41 @@ li>span{flex:1;min-width:0;overflow-wrap:anywhere}li b{color:#f2b544;margin-inli
 <p id="e" role="status"></p>
 <section id="apps"><div id="l"></div></section>
 <section id="enviar" hidden>
+<form id="fw"><h2 data-t="teclear"></h2><p data-t="teclears"></p><textarea id="wt" dir="auto"></textarea><div class="d"><button class="f" data-t="escribe"></button><button type="button" id="wb" data-t="borra"></button><button type="button" id="wo">OK</button></div></form>
 <form id="fm"><h2 data-t="mensaje"></h2><p data-t="mensajes"></p><textarea id="mt" maxlength="200" dir="auto"></textarea><button class="f" data-t="mostrar"></button></form>
 <form id="fe"><h2 data-t="enlace"></h2><p data-t="enlaces"></p><input id="eu" inputmode="url" autocapitalize="off" autocomplete="off" dir="ltr" placeholder="https://"><button class="f" data-t="abrir"></button><input id="en" maxlength="40" dir="auto"><button type="button" id="eg" data-t="guardar"></button></form>
-<ul id="le"></ul></section>
+<ul id="le"></ul>
+<form id="fi"><h2 data-t="wifi"></h2><p data-t="wifis"></p><input id="ir" maxlength="32" autocapitalize="off" autocomplete="off" dir="auto"><input id="ip" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false" dir="ltr"><button class="f" data-t="ponwifi"></button></form><ul id="li"></ul></section>
 <section id="notas" hidden>
 <form id="fr"><h2 data-t="nuevo"></h2><p data-t="nuevos"></p><input id="rt" maxlength="200" dir="auto"><div class="d"><input type="time" id="rh"><label class="c"><input type="checkbox" id="rd"><span data-t="diario"></span></label></div><button class="f" data-t="poner"></button></form>
-<ul id="lr"></ul></section>
+<ul id="lr"></ul>
+<form id="fc"><h2 data-t="cuenta"></h2><div class="d"><input id="cm" type="number" min="1" max="720" inputmode="numeric" value="12"><button class="f" data-t="avisa"></button><button type="button" id="cd" data-t="duerme"></button></div></form><ul id="lc"></ul>
+<form id="fk"><h2 data-t="cumple"></h2><p data-t="cumples"></p><input id="kn" maxlength="40" dir="auto"><div class="d"><input type="date" id="kd"><label class="b"><input type="file" id="kf" accept="image/*"><span id="kl"></span></label></div><button class="f" data-t="ponc"></button></form><ul id="lk"></ul></section>
 <script>
 const T={es:{inicio:'Inicio',menos:'Bajar el volumen',mas:'Subir el volumen',mudo:'Silenciar',apps:'Apps',enviar:'Enviar',notas:'Recordatorios',
 pinde:'PIN de ',mal:'PIN incorrecto.',espera:'Demasiados intentos. Espera 30 segundos.',permiso:'Hay otra app abierta. Pulsa Inicio en el mando, o activa en la tele «Salir siempre al encender la tele».',no:'No se pudo.',red:'La tele no responde. Mira que esté encendida y en el mismo wifi.',abre:n=>'Abriendo '+n+' en la tele',
 mensaje:'Mensaje en la tele',mensajes:'Sale en grande y con un pitido.',ej:'La cena está lista',mostrar:'Mostrar en la tele',visto:'Ya está en la tele.',
 enlace:'Enlace',enlaces:'Un vídeo, un canal de YouTube o una página web.',abrir:'Abrir en la tele',nombre:'Nombre del botón',guardar:'Guardar en Mi pantalla',guardado:'Guardado. Sale en Accesos.',lleno:'Caben 12 enlaces. Quita alguno.',malo:'Ese enlace no es válido.',elenlace:'el enlace',
+teclear:'Escribir en la tele',teclears:'Abre en la tele un cuadro de búsqueda o de texto y escribe aquí.',escribe:'Escribir',borra:'Borrar',campo:'No hay ningún cuadro de texto abierto en la tele, o falta activar «Escribir desde el móvil» en Mi pantalla.',
+wifi:'Wifi para invitados',wifis:'La tele enseña un código QR para que se conecten sin teclear la clave. Mejor con la red de invitados del router.',red_:'Nombre del wifi',clave:'Clave',ponwifi:'Guardar el wifi',malwifi:'Revisa el nombre y la clave: la clave tiene al menos 8 letras.',hecho:'Hecho.',min:'min',
+cuenta:'Temporizador, en minutos',avisa:'Avisar',duerme:'Parar la tele',cocina:'Temporizador',dormir:'Dormir',cumple:'Cumpleaños',cumples:'Ese día la tele felicita con su foto.',quien:'Nombre',foto:'Foto',ponc:'Guardar cumpleaños',faltac:'Escribe el nombre y la fecha.',
 nuevo:'Nuevo recordatorio',nuevos:'La tele tiene que estar encendida. Si está apagada, sale al encenderla. No lo uses para algo que no pueda fallar.',que:'Qué hay que recordar',diario:'Cada día',poner:'Poner recordatorio',puesto:'Puesto.',falta:'Escribe el texto y la hora.',quitar:'Quitar',cada:'cada día'},
 ar:{inicio:'الرئيسية',menos:'خفض الصوت',mas:'رفع الصوت',mudo:'كتم الصوت',apps:'التطبيقات',enviar:'إرسال',notas:'تذكيرات',
 pinde:'الرمز السري لـ ',mal:'الرمز السري خاطئ.',espera:'محاولات كثيرة. انتظر 30 ثانية.',permiso:'هناك تطبيق آخر مفتوح. اضغط زر الرئيسية في جهاز التحكم، أو فعّل في التلفاز «الظهور دائمًا عند تشغيل التلفاز».',no:'تعذّر ذلك.',red:'التلفاز لا يستجيب. تأكد من أنه يعمل وعلى الواي فاي نفسه.',abre:n=>'يُفتح '+n+' على التلفاز',
 mensaje:'رسالة على التلفاز',mensajes:'تظهر كبيرة ومع صوت تنبيه.',ej:'العشاء جاهز',mostrar:'اعرضها على التلفاز',visto:'ظهرت على التلفاز.',
 enlace:'رابط',enlaces:'فيديو أو قناة YouTube أو موقع.',abrir:'افتح على التلفاز',nombre:'اسم الزر',guardar:'احفظ في شاشتي',guardado:'حُفظ. تجده في الاختصارات.',lleno:'يتسع لـ 12 رابطًا. أزل واحدًا.',malo:'هذا الرابط غير صالح.',elenlace:'الرابط',
+teclear:'الكتابة على التلفاز',teclears:'افتح على التلفاز خانة بحث أو كتابة، ثم اكتب هنا.',escribe:'اكتب',borra:'مسح',campo:'لا توجد خانة كتابة مفتوحة على التلفاز، أو لم تفعّل «الكتابة من الهاتف» في شاشتي.',
+wifi:'واي فاي للضيوف',wifis:'يعرض التلفاز رمز QR ليتصلوا دون كتابة كلمة السر. الأفضل استعمال شبكة الضيوف في جهاز الراوتر.',red_:'اسم الشبكة',clave:'كلمة السر',ponwifi:'حفظ الشبكة',malwifi:'راجع الاسم وكلمة السر: كلمة السر 8 أحرف على الأقل.',hecho:'تم.',min:'د',
+cuenta:'مؤقت بالدقائق',avisa:'نبّهني',duerme:'أوقف التلفاز',cocina:'المؤقت',dormir:'النوم',cumple:'أعياد الميلاد',cumples:'في ذلك اليوم يهنئه التلفاز مع صورته.',quien:'الاسم',foto:'صورة',ponc:'حفظ عيد الميلاد',faltac:'اكتب الاسم والتاريخ.',
 nuevo:'تذكير جديد',nuevos:'يجب أن يكون التلفاز مشغّلًا. إن كان مطفأً فسيظهر التذكير عند تشغيله. لا تعتمد عليه في أمر لا يحتمل الخطأ.',que:'بماذا نذكّرك؟',diario:'كل يوم',poner:'أضف التذكير',puesto:'أُضيف.',falta:'اكتب النص والساعة.',quitar:'إزالة',cada:'كل يوم'}}[document.documentElement.lang];
 document.querySelectorAll('[data-t]').forEach(x=>x.textContent=T[x.dataset.t]);
 const ruta=location.pathname.replace(/\/$/,''),$=i=>document.getElementById(i),q=encodeURIComponent,e=$('e');let borrar;
 $('mt').placeholder=$('mt').ariaLabel=T.ej;$('eu').ariaLabel=T.enlace;$('en').placeholder=$('en').ariaLabel=T.nombre;$('rt').placeholder=$('rt').ariaLabel=T.que;
 const di=t=>{e.textContent=t;clearTimeout(borrar);borrar=setTimeout(()=>e.textContent='',6000);scrollTo({top:0,behavior:'smooth'})};
-const errores={enlace:T.malo,lleno:T.lleno,mal:T.mal,espera:T.espera,permiso:T.permiso};
-const manda=async c=>{try{const r=await fetch(ruta+c,{method:'POST'});return r.ok?'':await r.text()||'no'}catch(z){return 'red'}};
-const pide=async(c,ok,de)=>{let r=await manda(c);if(r==='pin'){const x=prompt(T.pinde+de);if(!x)return false;r=await manda(c+(c.includes('?')?'&':'?')+'pin='+q(x))}
+$('wt').ariaLabel=T.teclear;$('ir').placeholder=$('ir').ariaLabel=T.red_;$('ip').placeholder=$('ip').ariaLabel=T.clave;$('cm').ariaLabel=T.cuenta;$('kn').placeholder=$('kn').ariaLabel=T.quien;$('kd').ariaLabel=T.cumple;$('kl').textContent=T.foto;
+const errores={campo:T.campo,wifi:T.malwifi,enlace:T.malo,lleno:T.lleno,mal:T.mal,espera:T.espera,permiso:T.permiso};
+const manda=async(c,x)=>{try{const r=await fetch(ruta+c,{method:'POST',body:x});return r.ok?'':await r.text()||'no'}catch(z){return 'red'}};
+const pide=async(c,ok,de,x)=>{let r=await manda(c,x);if(r==='pin'){const x=prompt(T.pinde+de);if(!x)return false;r=await manda(c+(c.includes('?')?'&':'?')+'pin='+q(x))}
  if(r){di(r==='red'?T.red:errores[r]||T.no);return false}if(ok)di(ok);return true};
 const ver=v=>{for(const b of document.querySelectorAll('nav button')){const si=b.dataset.v===v;b.setAttribute('aria-selected',si);$(b.dataset.v).hidden=!si}e.textContent=''};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>ver(b.dataset.v));ver('apps');
@@ -56,7 +67,20 @@ const fila=(antes,texto,despues,abre,quita)=>{const l=document.createElement('li
  if(abre){const a=document.createElement('button');a.textContent=T.abrir;a.onclick=abre;l.append(s,a)}else l.append(s);b.textContent='✕';b.setAttribute('aria-label',T.quitar+' '+texto);b.onclick=async()=>{if(await pide(quita))datos()};l.append(b);return l};
 const datos=async()=>{try{const d=await(await fetch(ruta+'/datos')).json();
  $('le').replaceChildren(...d.enlaces.map(x=>fila('',x.n,'',()=>pide('/enlace?u='+q(x.u),T.abre(x.n),x.n),'/quitar?u='+q(x.u))));
+ $('li').replaceChildren(...(d.invitados?[fila('',d.invitados,'',null,'/quitar?invitados=1')]:[]));
+ $('lk').replaceChildren(...d.cumples.map(x=>fila(x.d+'/'+x.m,x.n,'',null,'/quitar?cumple='+x.id)));
+ $('lc').replaceChildren(...['cocina','dormir'].filter(k=>d[k]>0).map(k=>fila(Math.ceil(d[k]/60000)+' '+T.min,T[k],'',null,'/cuenta?m=0&q='+k)));
  $('lr').replaceChildren(...d.recordatorios.map(x=>fila(x.h,x.t,x.d?' · '+T.cada:'',null,'/quitar?id='+x.id)))}catch(z){di(T.red)}};
+const forma=o=>new URLSearchParams(o);
+$('fw').onsubmit=async v=>{v.preventDefault();const t=$('wt').value;if(t&&await pide('/escribir','',"",forma({t})))$('wt').value=''};
+$('wb').onclick=()=>pide('/escribir','','',forma({a:'borrar'}));$('wo').onclick=()=>pide('/escribir','','',forma({a:'ok'}));
+$('fi').onsubmit=async v=>{v.preventDefault();if(await pide('/invitados',T.hecho,'',forma({r:$('ir').value.trim(),p:$('ip').value}))){$('ir').value=$('ip').value='';datos()}};
+const cuenta=async k=>{const m=parseInt($('cm').value);if(m>0&&await pide('/cuenta?q='+k+'&m='+Math.min(720,m),T.hecho))datos()};
+$('fc').onsubmit=v=>{v.preventDefault();cuenta('cocina')};$('cd').onclick=()=>cuenta('dormir');
+$('kf').onchange=()=>{$('kl').textContent=$('kf').files[0]?'✓ '+T.foto:T.foto};
+const chica=a=>new Promise((si,no)=>{const i=new Image(),u=URL.createObjectURL(a);i.onload=()=>{const k=Math.min(1,1280/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=i.naturalWidth*k;c.height=i.naturalHeight*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(si,'image/jpeg',.88)};i.onerror=no;i.src=u});
+$('fk').onsubmit=async v=>{v.preventDefault();const n=$('kn').value.trim(),f=$('kd').value;if(!n||!f){di(T.faltac);return}const [,m,d]=f.split('-').map(Number);let x=null;try{if($('kf').files[0])x=await chica($('kf').files[0])}catch(z){}
+ if(await pide('/cumple?n='+q(n)+'&d='+d+'&m='+m,T.hecho,'',x)){$('kn').value=$('kd').value=$('kf').value='';$('kl').textContent=T.foto;datos()}};
 $('fm').onsubmit=async v=>{v.preventDefault();const t=$('mt').value.trim();if(t&&await pide('/mensaje?t='+q(t),T.visto))$('mt').value=''};
 $('fe').onsubmit=v=>{v.preventDefault();const u=$('eu').value.trim();if(u)pide('/enlace?u='+q(u),T.abre(T.elenlace),T.elenlace)};
 $('eg').onclick=async()=>{const u=$('eu').value.trim();if(u&&await pide('/enlace?g=1&u='+q(u)+'&n='+q($('en').value),T.guardado)){$('eu').value=$('en').value='';datos()}};
