@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="__IDIOMA__" dir="__DIR__"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tele al Día</title>
+<style>
+*{box-sizing:border-box}body{min-height:100vh;background:#0d191e;color:#eff3f4;font:18px/1.5 system-ui,sans-serif;padding:32px 20px;display:flex;flex-direction:column;gap:20px;max-width:560px;margin:auto}
+h1{font-size:26px;line-height:1.2;margin:0}p{margin:0;color:#a6b5bb}
+label,button{display:block;width:100%;padding:16px;border-radius:10px;border:0;font:600 18px system-ui,sans-serif;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+label{background:#1b313a;color:#eff3f4}button{background:#f2b544;color:#0d191e}button:disabled{opacity:.45}
+input{position:absolute;opacity:0;width:1px;height:1px}input:focus-visible+label,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+progress{width:100%;height:10px;accent-color:#f2b544}progress[hidden]{display:none}#e{min-height:27px}
+</style></head><body>
+<h1 data-t="titulo"></h1><p data-t="sub"></p>
+<div><input type="file" id="f"><label for="f" id="l" data-t="elegir"></label></div>
+<button id="b" disabled data-t="enviar"></button><progress id="g" max="1" value="0" hidden></progress><p id="e" role="status"></p>
+<script>
+const T={es:{titulo:'Instalar un APK en tu tele',sub:'Va directo por tu wifi. La tele comprueba si le sirve y te pregunta antes de instalarlo. Instala solo apps de quien te fíes.',elegir:'Elegir el archivo APK',enviar:'Enviar a la tele',noes:'Ese archivo no termina en .apk. Si es .xapk o .apks, la tele no puede instalarlo.',va:'Enviando…',listo:'Listo. Sigue en la tele.',espacio:'La tele no tiene espacio para esa app.',no:'No llegó. Comprueba que la ventana sigue abierta en la tele.'},
+ar:{titulo:'تثبيت APK على تلفازك',sub:'ينتقل مباشرة عبر الواي فاي. يتأكد التلفاز من أنه يناسبه ويسألك قبل التثبيت. ثبّت فقط تطبيقات ممن تثق به.',elegir:'اختر ملف APK',enviar:'أرسل إلى التلفاز',noes:'هذا الملف لا ينتهي بـ ‎.apk. إن كان ‎.xapk أو ‎.apks فلا يستطيع التلفاز تثبيته.',va:'جارٍ الإرسال…',listo:'تم. تابع على التلفاز.',espacio:'لا مساحة في التلفاز لهذا التطبيق.',no:'لم يصل. تأكد من أن النافذة ما زالت مفتوحة على التلفاز.'}}[document.documentElement.lang];
+document.querySelectorAll('[data-t]').forEach(x=>x.textContent=T[x.dataset.t]);
+const $=i=>document.getElementById(i),f=$('f'),b=$('b'),e=$('e'),g=$('g');
+f.onchange=()=>{const a=f.files[0];if(!a)return;$('l').textContent=a.name;const si=/\.apk$/i.test(a.name);b.disabled=!si;e.textContent=si?'':T.noes};
+b.onclick=()=>{b.disabled=true;g.hidden=false;e.textContent=T.va;const x=new XMLHttpRequest();x.upload.onprogress=p=>{if(p.lengthComputable)g.value=p.loaded/p.total};
+ const mal=t=>{e.textContent=t;b.disabled=false;g.hidden=true};x.onload=()=>x.status===200?(e.textContent=T.listo):mal(x.responseText==='espacio'?T.espacio:T.no);x.onerror=()=>mal(T.no);
+ x.open('POST',location.pathname);x.send(f.files[0])};
+</script></body></html>

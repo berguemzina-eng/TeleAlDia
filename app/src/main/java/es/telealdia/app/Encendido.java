@@ -47,7 +47,7 @@ final class Encendido {
         f.addAction(Intent.ACTION_SCREEN_ON);
         c.registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context x, Intent i) {
-                if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { apuntar("Pantalla encendida"); empezar(); return; }
+                if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { apuntar("Pantalla encendida"); empezar(); recordar(); return; }
                 apuntar("Pantalla apagada");
                 parar();
                 ir("al apagar");
@@ -55,6 +55,8 @@ final class Encendido {
         }, f);
         if (arrancada < 300) empezar();
         Mando.arrancar(c);
+        Recordatorios.programar(c);
+        recordar();
     }
 
     /** Aviso de arranque de Android. */
@@ -62,6 +64,11 @@ final class Encendido {
         vigilar(c);
         apuntar("Android avisa: arranque completo");
         if (SystemClock.elapsedRealtime() > ventanaHasta) empezar();
+    }
+
+    /** Lo que tocaba con la tele apagada sale al encenderla, cuando ya se ve la pantalla. */
+    private static void recordar() {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> Recordatorios.revisar(app), 12000);
     }
 
     private static void parar() {

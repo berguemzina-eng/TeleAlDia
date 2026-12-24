@@ -1,15 +1,16 @@
 package es.telealdia.app;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.BitmapFactory;
 import java.io.File;
 import java.util.Arrays;
 
-/** El álbum del fondo: hasta 12 fotos que se van turnando. */
+/** El álbum del fondo: hasta 30 fotos que se van turnando. */
 final class Fotos {
     private Fotos() {}
 
-    static final int MAXIMO = 12;
+    static final int MAXIMO = 30;
     static final long TURNO = 10L * 60 * 1000;
 
     static File carpeta(Context c) {
@@ -37,12 +38,27 @@ final class Fotos {
         return f.length == 0 ? null : f[(int) (System.currentTimeMillis() / TURNO % f.length)];
     }
 
-    static synchronized boolean anadir(Context c, File temporal) {
+    static synchronized boolean anadir(Context c, File temporal, String nombre) {
         File[] f = lista(c);
         if (f.length >= MAXIMO || !esImagen(temporal)) { temporal.delete(); return false; }
         int n = f.length == 0 ? 0 : Integer.parseInt(f[f.length - 1].getName().replaceAll("\\D", "")) + 1;
-        return temporal.renameTo(new File(carpeta(c), nombre(n)));
+        File nueva = new File(carpeta(c), nombre(n));
+        if (!temporal.renameTo(nueva)) return false;
+        nombrar(c, nueva, nombre);
+        return true;
     }
+
+    private static SharedPreferences nombres(Context c) { return c.getSharedPreferences("nombres", Context.MODE_PRIVATE); }
+
+    static String nombreDe(Context c, File f) { return nombres(c).getString(f.getName(), ""); }
+
+    static void nombrar(Context c, File f, String nombre) {
+        nombre = nombre == null ? "" : nombre.trim();
+        if (nombre.isEmpty()) nombres(c).edit().remove(f.getName()).apply();
+        else nombres(c).edit().putString(f.getName(), nombre.substring(0, Math.min(60, nombre.length()))).apply();
+    }
+
+    static void quitar(Context c, File f) { f.delete(); nombrar(c, f, null); }
 
     static String nombre(int n) { return String.format(java.util.Locale.ROOT, "%08d.jpg", n); }
 

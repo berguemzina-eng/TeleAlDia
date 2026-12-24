@@ -33,13 +33,15 @@ final class Idioma {
         Locale l = activo ? ARABE : ESPANOL;
         usado = l;
         asegurar();
-        if (!activo) return c;
-        if (arabe == null) {
+        float letra = Estilo.letraGrande(c) ? 1.18f : 1f;
+        if (!activo && letra == 1f) return c;
+        if (activo && arabe == null) {
             try (InputStreamReader r = new InputStreamReader(c.getAssets().open("ar.tsv"), StandardCharsets.UTF_8)) {
                 arabe = new Traductor(r);
             } catch (IOException e) { activo = false; return c; }
         }
         Configuration k = new Configuration(c.getResources().getConfiguration());
+        k.fontScale *= letra;
         k.setLocale(l);
         k.setLayoutDirection(l);
         return c.createConfigurationContext(k);

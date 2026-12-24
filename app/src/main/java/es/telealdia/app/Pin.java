@@ -49,7 +49,7 @@ final class Pin {
 
     static boolean ajustesCerrados(Context c) { return protegidas(c).contains(AJUSTES); }
 
-    static boolean teleCerrada(Context c) { return protegidas(c).contains(TELE); }
+    static boolean teleCerrada(Context c) { return protegidas(c).contains(TELE) || Ninos.activo(c); }
 
     /** Con escribirlo una vez basta para Tele al Día y sus atajos, hasta volver a Mi pantalla o pasados 5 minutos fuera. */
     static boolean abierto() { return SystemClock.elapsedRealtime() < abiertoHasta; }

@@ -22,6 +22,11 @@ final class Dialogo {
         return this;
     }
 
+    Dialogo setMultiChoiceItems(String[] textos, boolean[] marcadas, DialogInterface.OnMultiChoiceClickListener l) {
+        b.setMultiChoiceItems(textos, marcadas, l);
+        return this;
+    }
+
     Dialogo setPositiveButton(String t, DialogInterface.OnClickListener l) { b.setPositiveButton(Idioma.t(t), l); return this; }
 
     Dialogo setNegativeButton(String t, DialogInterface.OnClickListener l) { b.setNegativeButton(Idioma.t(t), l); return this; }
