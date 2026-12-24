@@ -59,7 +59,7 @@ public class Felicidades extends Activity {
         nombre = texto(46, Estilo.ACENTO);
         nombre.setTypeface(null, Typeface.BOLD);
         caja.addView(nombre);
-        raiz.addView(caja, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        raiz.addView(caja, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
         setContentView(raiz);
         raiz.requestFocus();
         poner();
