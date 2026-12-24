@@ -1,0 +1,99 @@
+package es.telealdia.app;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Traduce los textos ya formados. Cada línea del diccionario es «español TAB traducción».
+ * {n} vale por un número y {} por cualquier texto, que a su vez se traduce si se puede.
+ * Lo que no está en el diccionario se queda como estaba. Sin Android, para poder probarlo solo.
+ */
+final class Traductor {
+    private static final Pattern HUECO = Pattern.compile("\\{n?\\}");
+
+    private static final class Molde {
+        Pattern patron;
+        String destino;
+        int fijo;
+    }
+
+    private final Map<String, String> exactas = new HashMap<>();
+    private final List<Molde> moldes = new ArrayList<>();
+    private final Map<String, String> hechas = new LinkedHashMap<String, String>(64, .75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, String> e) { return size() > 400; }
+    };
+
+    Traductor(Reader r) throws IOException {
+        BufferedReader b = new BufferedReader(r);
+        for (String l; (l = b.readLine()) != null; ) {
+            int tab = l.indexOf('\t');
+            if (tab <= 0 || l.startsWith("#")) continue;
+            String de = l.substring(0, tab).replace("\\n", "\n"), a = l.substring(tab + 1).replace("\\n", "\n");
+            if (!HUECO.matcher(de).find()) { exactas.put(de, a); continue; }
+            Molde m = new Molde();
+            StringBuilder s = new StringBuilder();
+            Matcher h = HUECO.matcher(de);
+            int fin = 0;
+            while (h.find()) {
+                s.append(Pattern.quote(de.substring(fin, h.start()))).append(h.group().equals("{n}") ? "(\\d+)" : "(.+?)");
+                m.fijo += h.start() - fin;
+                fin = h.end();
+            }
+            m.fijo += de.length() - fin;
+            m.patron = Pattern.compile(s.append(Pattern.quote(de.substring(fin))).toString());
+            m.destino = a;
+            moldes.add(m);
+        }
+        // El molde con más texto propio manda sobre los más generales.
+        moldes.sort((x, y) -> y.fijo - x.fijo);
+    }
+
+    synchronized String traducir(String t) {
+        if (t == null || t.isEmpty()) return t;
+        String ya = hechas.get(t);
+        if (ya == null) hechas.put(t, ya = calcular(t));
+        return ya;
+    }
+
+    boolean conoce(String t) { return exactas.containsKey(t) || !traducir(t).equals(t); }
+
+    private String calcular(String t) {
+        String e = exactas.get(t);
+        if (e != null) return e;
+        for (String corte : new String[] {"\n", "  ·  "}) if (t.contains(corte)) return porPartes(t, corte);
+        for (Molde m : moldes) {
+            Matcher x = m.patron.matcher(t);
+            if (!x.matches()) continue;
+            StringBuilder s = new StringBuilder();
+            Matcher h = HUECO.matcher(m.destino);
+            int fin = 0, g = 1;
+            while (h.find()) {
+                s.append(m.destino, fin, h.start()).append(traducir(x.group(g++)));
+                fin = h.end();
+            }
+            return s.append(m.destino.substring(fin)).toString();
+        }
+        int punto = t.indexOf(". ");
+        if (punto > 0 && punto < t.length() - 2)
+            return traducir(t.substring(0, punto + 1)) + " " + traducir(t.substring(punto + 2));
+        return t;
+    }
+
+    private String porPartes(String t, String corte) {
+        StringBuilder s = new StringBuilder();
+        for (int i = 0, j; ; i = j + corte.length()) {
+            j = t.indexOf(corte, i);
+            s.append(traducir(j < 0 ? t.substring(i) : t.substring(i, j)));
+            if (j < 0) return s.toString();
+            s.append(corte);
+        }
+    }
+}

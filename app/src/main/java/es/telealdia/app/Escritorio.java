@@ -1,13 +1,10 @@
 package es.telealdia.app;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ActivityInfo;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
@@ -15,11 +12,14 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.TransitionDrawable;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -31,10 +31,10 @@ import android.widget.ScrollView;
 import android.widget.TextClock;
 import android.widget.TextView;
 import android.widget.Toast;
+import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ExecutorService;
@@ -44,13 +44,6 @@ import java.util.concurrent.Executors;
 public class Escritorio extends Activity {
 
     private static final String ENTRADA = "#entrada:";
-
-    private static final class Ficha {
-        String paquete, clase, nombre;
-        Drawable imagen;
-        boolean cartel, favorita, protegida;
-        Intent abrir;
-    }
 
     /** HDMI o antena. */
     private static final class Entrada {
@@ -65,7 +58,14 @@ public class Escritorio extends Activity {
     private SharedPreferences prefs;
     private LinearLayout rejilla;
     private ScrollView desplaza;
-    private TextView avisos, tiempo, ajustes;
+    private TextView avisos, tiempo, ajustes, red;
+    private LinearLayout raiz, proximos;
+    private File fotoPuesta;
+    private Conexion conexion;
+    private int enlace = -1;
+    private boolean cortada;
+    private final Handler reloj = new Handler(Looper.getMainLooper());
+    private final Runnable minuto = this::cadaMinuto;
     private String pintado = "", ultima = "";
     private View primera;
     private int diseno;
@@ -79,12 +79,12 @@ public class Escritorio extends Activity {
         Estilo.cargar(this);
         diseno = Estilo.marca(this);
         prefs = prefs(this);
-        LinearLayout raiz = new LinearLayout(this);
+        if (b != null) ultima = b.getString("ultima", "");
+        raiz = new LinearLayout(this);
         raiz.setOrientation(LinearLayout.VERTICAL);
-        int tipo = Estilo.fondoElegido(this);
-        boolean foto = tipo == Fondos.FOTO;
-        raiz.setBackground(new BitmapDrawable(getResources(),
-                Estilo.imagen(this, tipo, foto ? 1920 : 960, foto ? 1080 : 540, 95)));
+        Idioma.orientar(raiz);
+        fotoPuesta = fotoQueToca();
+        raiz.setBackground(pared(fotoPuesta));
         raiz.setClipChildren(false);
 
         LinearLayout cabecera = new LinearLayout(this);
@@ -93,8 +93,19 @@ public class Escritorio extends Activity {
         cabecera.addView(reloj("HH:mm", 34, Estilo.TEXTO));
         LinearLayout lado = new LinearLayout(this);
         lado.setOrientation(LinearLayout.VERTICAL);
-        lado.setPadding(dp(18), 0, dp(16), 0);
-        lado.addView(reloj("EEEE, d 'de' MMMM", 16, Estilo.TEXTO));
+        lado.setPaddingRelative(dp(18), 0, dp(12), 0);
+        LinearLayout linea = new LinearLayout(this);
+        linea.setGravity(Gravity.CENTER_VERTICAL);
+        linea.addView(reloj(fecha(), 16, Estilo.TEXTO));
+        red = new TextView(this);
+        red.setTextSize(14);
+        red.setTextColor(Estilo.ROJO);
+        red.setSingleLine(true);
+        red.setGravity(Gravity.CENTER_VERTICAL);
+        red.setPaddingRelative(dp(10), 0, 0, 0);
+        red.setCompoundDrawablePadding(dp(6));
+        linea.addView(red);
+        lado.addView(linea);
         tiempo = new TextView(this);
         tiempo.setTextSize(15);
         tiempo.setTextColor(Estilo.TEXTO);
@@ -105,6 +116,9 @@ public class Escritorio extends Activity {
         tiempo.setVisibility(View.GONE);
         lado.addView(tiempo);
         cabecera.addView(lado, new LinearLayout.LayoutParams(0, -2, 1));
+        proximos = new LinearLayout(this);
+        proximos.setPaddingRelative(0, 0, dp(16), 0);
+        cabecera.addView(proximos);
         avisos = ficha("Tele al Día", v -> {
             Runnable entrar = () -> abrir(new Intent(this, MainActivity.class)
                     .putExtra(MainActivity.SECCION, MainActivity.ACTUALIZAR));
@@ -123,7 +137,7 @@ public class Escritorio extends Activity {
         ajustes.setCompoundDrawablePadding(dp(8));
         ajustes.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-        p.leftMargin = dp(12);
+        p.setMarginStart(dp(12));
         cabecera.addView(ajustes, p);
         raiz.addView(cabecera);
 
@@ -137,35 +151,130 @@ public class Escritorio extends Activity {
         desplaza.addView(rejilla);
         raiz.addView(desplaza, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(raiz);
+        conexion = new Conexion(this, this::ponerRed);
+    }
+
+    @Override protected void attachBaseContext(Context c) { super.attachBaseContext(Idioma.envolver(c)); }
+
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        b.putString("ultima", ultima);
     }
 
     @Override protected void onStart() {
         super.onStart();
         Encendido.seVe();
+        conexion.escuchar();
+        reloj.postDelayed(minuto, 60000);
     }
 
     @Override protected void onStop() {
+        reloj.removeCallbacks(minuto);
+        conexion.callar();
         Encendido.seTapa();
         super.onStop();
     }
 
     @Override protected void onResume() {
         super.onResume();
+        Idioma.asegurar();
         // Como pantalla de inicio se abre al encender la tele: así la búsqueda diaria nunca se pierde.
         TrabajoDiario.programar(this);
         if (diseno != Estilo.marca(this)) { recreate(); return; }
         Pin.cerrar();
         cargar();
         ponerTiempo();
+        pedirTiempo();
+        cambiarFoto();
+    }
+
+    private void pedirTiempo() {
         hiloTiempo.execute(() -> { if (new Tiempo(this).actualizar()) runOnUiThread(this::ponerTiempo); });
+    }
+
+    /** Mi pantalla puede quedarse abierta horas: la noche, la foto y el tiempo cambian sin tocar nada. */
+    private void cadaMinuto() {
+        reloj.postDelayed(minuto, 60000);
+        Idioma.asegurar();
+        // Con una ventana abierta encima se espera, para no cerrarla.
+        if (diseno != Estilo.marca(this)) { if (hasWindowFocus()) recreate(); return; }
+        cambiarFoto();
+        ponerTiempo();
+        pedirTiempo();
+    }
+
+    static String fecha() { return Idioma.derechaAIzquierda() ? "EEEE، d MMMM" : "EEEE, d 'de' MMMM"; }
+
+    private File fotoQueToca() { return Estilo.fondoElegido(this) == Fondos.FOTO ? Fotos.actual(this) : null; }
+
+    private BitmapDrawable pared(File foto) {
+        int tipo = Estilo.fondoElegido(this);
+        return new BitmapDrawable(getResources(),
+                Estilo.imagen(this, tipo, foto, foto != null ? 1920 : 960, foto != null ? 1080 : 540, 95));
+    }
+
+    private void cambiarFoto() {
+        final File toca = fotoQueToca();
+        if (Objects.equals(toca, fotoPuesta)) return;
+        final File antes = fotoPuesta;
+        fotoPuesta = toca;
+        hiloTiempo.execute(() -> {
+            final BitmapDrawable nueva = pared(toca);
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (antes == null) { raiz.setBackground(nueva); return; }
+                TransitionDrawable t = new TransitionDrawable(new Drawable[] {raiz.getBackground(), nueva});
+                raiz.setBackground(t);
+                t.startTransition(1200);
+                // Al terminar se suelta la anterior: si no, se irían acumulando en memoria.
+                reloj.postDelayed(() -> { if (raiz.getBackground() == t) raiz.setBackground(nueva); }, 1500);
+            });
+        });
+    }
+
+    private void ponerRed(int estado) {
+        if (estado == enlace) return;
+        // Solo se avisa de un cambio; al encender, la red tarda un poco y no es un corte.
+        if (enlace > Conexion.SIN && estado == Conexion.SIN) {
+            cortada = true;
+            Idioma.aviso(this, "Se ha cortado internet", Toast.LENGTH_LONG);
+        } else if (estado != Conexion.SIN) {
+            if (cortada) Idioma.aviso(this, "Internet ha vuelto", Toast.LENGTH_SHORT);
+            cortada = false;
+            pedirTiempo();
+        }
+        enlace = estado;
+        boolean sin = estado == Conexion.SIN;
+        red.setText(sin ? Idioma.t("Sin internet") : "");
+        red.setContentDescription(Idioma.t(sin ? "Sin internet" : "Con internet"));
+        red.setCompoundDrawablesRelativeWithIntrinsicBounds(sin ? R.drawable.ic_sin_red
+                : estado == Conexion.CABLE ? R.drawable.ic_cable : R.drawable.ic_wifi, 0, 0, 0);
+        red.setCompoundDrawableTintList(ColorStateList.valueOf(sin ? Estilo.ROJO : Estilo.VERDE));
     }
 
     private void ponerTiempo() {
         Tiempo.Dato d = new Tiempo(this).guardado();
         tiempo.setVisibility(d == null ? View.GONE : View.VISIBLE);
+        proximos.removeAllViews();
         if (d == null) return;
+        for (int i = 1; i < d.dias.size(); i++) proximos.addView(dia(d.dias.get(i)));
         tiempo.setText(Tiempo.linea(d));
         tiempo.setCompoundDrawablesRelativeWithIntrinsicBounds(Tiempo.icono(d), 0, 0, 0);
+    }
+
+    /** Un día de los que vienen: nombre, dibujo y temperaturas. */
+    private View dia(Tiempo.Dia d) {
+        TextView t = new TextView(this);
+        t.setText(d.nombre() + "\n" + d.extremos());
+        t.setTextSize(13);
+        t.setTextColor(Estilo.TEXTO);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPaddingRelative(dp(12), 0, 0, 0);
+        t.setCompoundDrawablePadding(dp(6));
+        t.setCompoundDrawablesRelativeWithIntrinsicBounds(Tiempo.icono(d.codigo, true), 0, 0, 0);
+        t.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
+        t.setContentDescription(d.nombre() + ": " + Idioma.t(Tiempo.nombre(d.codigo)) + ", " + d.extremos());
+        return t;
     }
 
     @Override protected void onNewIntent(Intent i) {
@@ -175,6 +284,7 @@ public class Escritorio extends Activity {
     }
 
     @Override protected void onDestroy() {
+        reloj.removeCallbacksAndMessages(null);
         hilo.shutdown();
         hiloTiempo.shutdown();
         super.onDestroy();
@@ -193,18 +303,18 @@ public class Escritorio extends Activity {
     private void cargar() {
         hilo.execute(() -> {
             final int nuevas = Historial.porActualizar(new Historial(this).cargar());
-            final List<Ficha> apps = listar();
+            final List<Apps.Ficha> apps = Apps.listar(this);
             StringBuilder s = new StringBuilder();
-            for (Ficha f : apps) s.append(f.paquete).append('/').append(f.clase).append(f.favorita).append(f.protegida).append('|');
+            for (Apps.Ficha f : apps) s.append(f.paquete).append('/').append(f.clase).append(f.favorita).append(f.protegida).append('|');
             final List<Entrada> entradas = entradas();
             for (Entrada e : entradas) s.append(e.nombre).append('|');
             final boolean cerrados = Pin.ajustesCerrados(this), tele = Pin.teleCerrada(this);
             final String clave = s.toString();
             final boolean cambia = !clave.equals(pintado);
-            if (cambia) for (Ficha f : apps) ponerImagen(f);
+            if (cambia) for (Apps.Ficha f : apps) Apps.ponerImagen(this, f);
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
-                avisos.setText(nuevas == 0 ? "Tele al Día" : nuevas == 1 ? "1 actualización" : nuevas + " actualizaciones");
+                avisos.setText(Idioma.t(nuevas == 0 ? "Tele al Día" : nuevas == 1 ? "1 actualización" : nuevas + " actualizaciones"));
                 ajustes.setCompoundDrawablesRelativeWithIntrinsicBounds(cerrados ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setCompoundDrawablesRelativeWithIntrinsicBounds(tele ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setTextColor(nuevas == 0 ? Estilo.TEXTO : Estilo.ACENTO);
@@ -213,94 +323,41 @@ public class Escritorio extends Activity {
         });
     }
 
-    private List<Ficha> listar() {
-        PackageManager pm = getPackageManager();
-        Set<String> vistas = new HashSet<>(ocultas(prefs));
-        vistas.add(getPackageName());
-        List<String> favoritas = lista("favoritas");
-        Set<String> protegidas = Pin.protegidas(this);
-        List<Ficha> lista = new ArrayList<>();
-        // Primero las hechas para tele; después, las de móvil que hayas instalado tú.
-        for (String categoria : new String[] {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER}) {
-            Set<String> ronda = new HashSet<>();
-            for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(categoria), 0)) {
-                ActivityInfo a = r.activityInfo;
-                if (vistas.contains(a.packageName)) continue;
-                boolean sistema = (a.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
-                if (sistema && categoria.equals(Intent.CATEGORY_LAUNCHER)) continue;
-                Ficha f = new Ficha();
-                f.paquete = a.packageName;
-                f.clase = a.name;
-                f.nombre = String.valueOf(r.loadLabel(pm));
-                f.abrir = new Intent(Intent.ACTION_MAIN).addCategory(categoria).setClassName(a.packageName, a.name)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-                f.favorita = favoritas.contains(f.paquete);
-                f.protegida = protegidas.contains(f.paquete);
-                lista.add(f);
-                ronda.add(a.packageName);
-            }
-            vistas.addAll(ronda);
-        }
-        final List<String> orden = lista("orden");
-        lista.sort((x, y) -> {
-            int i = orden.indexOf(x.paquete), j = orden.indexOf(y.paquete);
-            if (i != j) return i < 0 ? 1 : j < 0 ? -1 : i - j;
-            return x.nombre.compareToIgnoreCase(y.nombre);
-        });
-        return lista;
-    }
-
-    private void ponerImagen(Ficha f) {
-        PackageManager pm = getPackageManager();
-        try {
-            ActivityInfo a = pm.getActivityInfo(f.abrir.getComponent(), 0);
-            f.imagen = a.loadBanner(pm);
-            f.cartel = f.imagen != null;
-            if (!f.cartel) f.imagen = a.loadIcon(pm);
-        } catch (PackageManager.NameNotFoundException | RuntimeException e) { /* se queda solo el nombre */ }
-    }
-
-    private List<String> lista(String clave) {
-        String t = prefs.getString(clave, "");
-        return t.isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(t.split(",")));
-    }
-
-    private void guardar(String clave, List<String> l) { prefs.edit().putString(clave, TextUtils.join(",", l)).apply(); }
-
-    private void entrar(Ficha f) {
+    private void entrar(Apps.Ficha f) {
         if (f.protegida) Pin.verificar(this, "PIN para abrir " + f.nombre, () -> abrir(f.abrir));
         else abrir(f.abrir);
     }
 
-    private void opciones(final Ficha f) {
+    private void opciones(final Apps.Ficha f) {
         if (f.protegida) Pin.verificar(this, "PIN para cambiar " + f.nombre, () -> menu(f)); else menu(f);
     }
 
-    private void menu(final Ficha f) {
+    private void menu(final Apps.Ficha f) {
         ultima = f.paquete;
         String[] textos = {f.favorita ? "Quitar de favoritas" : "Añadir a favoritas", "Mover al principio",
                 f.protegida ? "Quitar el PIN de esta app" : "Pedir PIN para abrirla", "Ocultar", "Información y desinstalar"};
-        new AlertDialog.Builder(this).setTitle(f.nombre).setItems(textos, (d, n) -> {
+        new Dialogo(this).setTitle(f.nombre).setItems(textos, (d, n) -> {
             switch (n) {
                 case 0: {
-                    List<String> l = lista("favoritas");
+                    List<String> l = Apps.lista(prefs, "favoritas");
                     l.remove(f.paquete);
                     if (!f.favorita) l.add(f.paquete);
-                    guardar("favoritas", l);
+                    Apps.guardar(prefs, "favoritas", l);
                     break;
                 }
                 case 1: {
-                    List<String> l = lista("orden");
+                    String clave = f.favorita ? "favoritas" : "orden";
+                    List<String> l = Apps.lista(prefs, clave);
                     l.remove(f.paquete);
                     l.add(0, f.paquete);
-                    guardar("orden", l);
+                    Apps.guardar(prefs, clave, l);
                     break;
                 }
                 case 2:
                     if (!f.protegida && !Pin.activo(this)) {
                         Pin.crear(this, () -> {
                             Pin.proteger(this, f.paquete, true);
-                            Toast.makeText(this, "PIN guardado. " + f.nombre + " lo pedirá al abrirse, igual que Ajustes, Play Store y Tele al Día.", Toast.LENGTH_LONG).show();
+                            Idioma.aviso(this, "PIN guardado. " + f.nombre + " lo pedirá al abrirse, igual que Ajustes, Play Store y Tele al Día.", Toast.LENGTH_LONG);
                             cargar();
                         });
                         return;
@@ -311,7 +368,7 @@ public class Escritorio extends Activity {
                     Set<String> s = ocultas(prefs);
                     s.add(f.paquete);
                     prefs.edit().putStringSet("ocultas", s).apply();
-                    Toast.makeText(this, "Para recuperarla: Tele al Día, Mi pantalla", Toast.LENGTH_LONG).show();
+                    Idioma.aviso(this, "Para recuperarla: Tele al Día, Mi pantalla", Toast.LENGTH_LONG);
                     break;
                 }
                 default: {
@@ -328,7 +385,7 @@ public class Escritorio extends Activity {
     private void abrir(Intent i) {
         try { startActivity(i); Encendido.elegido = true; }
         catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, "No se puede abrir", Toast.LENGTH_SHORT).show();
+            Idioma.aviso(this, "No se puede abrir", Toast.LENGTH_SHORT);
         }
     }
 
@@ -364,24 +421,22 @@ public class Escritorio extends Activity {
 
     // ---------- Dibujo ----------
 
-    private void pintar(List<Ficha> apps, List<Entrada> entradas) {
+    private void pintar(List<Apps.Ficha> apps, List<Entrada> entradas) {
         rejilla.removeAllViews();
         primera = null;
         View anterior = null;
-        List<Ficha> favoritas = new ArrayList<>(), resto = new ArrayList<>();
-        List<String> orden = lista("favoritas");
-        for (Ficha f : apps) (f.favorita ? favoritas : resto).add(f);
-        favoritas.sort((x, y) -> orden.indexOf(x.paquete) - orden.indexOf(y.paquete));
+        List<Apps.Ficha> favoritas = new ArrayList<>(), resto = new ArrayList<>();
+        for (Apps.Ficha f : apps) (f.favorita ? favoritas : resto).add(f);
 
         boolean titulos = !favoritas.isEmpty() || !entradas.isEmpty();
         List<View> vistas = new ArrayList<>();
-        for (Ficha f : favoritas) vistas.add(cartel(f, 115));
+        for (Apps.Ficha f : favoritas) vistas.add(cartel(f, 115));
         seccion("Favoritas", vistas, 4, 204);
         vistas = new ArrayList<>();
         for (Entrada e : entradas) vistas.add(boton(e));
         seccion("Entradas", vistas, 5, 160);
         vistas = new ArrayList<>();
-        for (Ficha f : resto) vistas.add(cartel(f, 90));
+        for (Apps.Ficha f : resto) vistas.add(cartel(f, 90));
         seccion(titulos ? "Apps" : null, vistas, 5, 160);
 
         View v = rejilla.findViewWithTag(ultima);
@@ -393,7 +448,7 @@ public class Escritorio extends Activity {
         if (vistas.isEmpty()) return;
         if (titulo != null) {
             TextView t = new TextView(this);
-            t.setText(titulo);
+            t.setText(Idioma.t(titulo));
             t.setTextSize(16);
             t.setTextColor(Estilo.TEXTO);
             t.setTypeface(null, Typeface.BOLD);
@@ -411,20 +466,20 @@ public class Escritorio extends Activity {
                 rejilla.addView(fila, p);
             }
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(ancho), -2);
-            if (i % columnas > 0) p.leftMargin = dp(16);
+            if (i % columnas > 0) p.setMarginStart(dp(16));
             fila.addView(vistas.get(i), p);
         }
     }
 
     private View boton(final Entrada e) {
         TextView t = new TextView(this);
-        t.setText(e.nombre);
+        t.setText(Idioma.t(e.nombre));
         t.setTextSize(16);
         t.setTextColor(Estilo.TEXTO);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setPadding(dp(16), dp(15), dp(12), dp(15));
+        t.setPaddingRelative(dp(16), dp(15), dp(12), dp(15));
         t.setCompoundDrawablesRelativeWithIntrinsicBounds(e.antena ? R.drawable.ic_antena : R.drawable.ic_hdmi, 0, 0, 0);
         t.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
         t.setCompoundDrawablePadding(dp(12));
@@ -432,11 +487,11 @@ public class Escritorio extends Activity {
         t.setBackground(Estilo.fondo(this, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
         t.setOnClickListener(v -> abrir(e.abrir));
         t.setOnLongClickListener(v -> {
-            new AlertDialog.Builder(this).setTitle(e.nombre).setItems(new String[] {"Ocultar este botón"}, (d, n) -> {
+            new Dialogo(this).setTitle(e.nombre).setItems(new String[] {"Ocultar este botón"}, (d, n) -> {
                 Set<String> s = ocultas(prefs);
                 s.add(ENTRADA + e.nombre);
                 prefs.edit().putStringSet("ocultas", s).apply();
-                Toast.makeText(this, "Para recuperarlo: Tele al Día, Mi pantalla", Toast.LENGTH_LONG).show();
+                Idioma.aviso(this, "Para recuperarlo: Tele al Día, Mi pantalla", Toast.LENGTH_LONG);
                 cargar();
             }).show();
             return true;
@@ -445,7 +500,7 @@ public class Escritorio extends Activity {
         return t;
     }
 
-    private View cartel(final Ficha f, int alto) {
+    private View cartel(final Apps.Ficha f, int alto) {
         LinearLayout todo = new LinearLayout(this);
         todo.setOrientation(LinearLayout.VERTICAL);
         todo.setClipChildren(false);
@@ -454,7 +509,7 @@ public class Escritorio extends Activity {
         caja.setForeground(Estilo.fondo(this, Color.TRANSPARENT, Color.TRANSPARENT, Estilo.ACENTO));
         caja.setClipToOutline(true);
         caja.setFocusable(true);
-        caja.setContentDescription(f.protegida ? f.nombre + ", con PIN" : f.nombre);
+        caja.setContentDescription(f.protegida ? Idioma.t(f.nombre + ", con PIN") : f.nombre);
         caja.setTag(f.paquete);
         if (primera == null) primera = caja;
         if (f.imagen != null) {
@@ -471,7 +526,8 @@ public class Escritorio extends Activity {
             c.setPadding(dp(5), dp(5), dp(5), dp(5));
             c.setBackground(Estilo.caja(this, Estilo.FONDO));
             FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(28), dp(28), Gravity.TOP | Gravity.END);
-            p.topMargin = p.rightMargin = dp(6);
+            p.topMargin = dp(6);
+            p.setMarginEnd(dp(6));
             caja.addView(c, p);
         }
         final TextView nombre = new TextView(this);
@@ -506,7 +562,7 @@ public class Escritorio extends Activity {
 
     private TextView ficha(String texto, View.OnClickListener accion) {
         TextView t = new TextView(this);
-        t.setText(texto);
+        t.setText(Idioma.t(texto));
         t.setTextSize(16);
         t.setTextColor(Estilo.TEXTO);
         t.setTypeface(null, Typeface.BOLD);

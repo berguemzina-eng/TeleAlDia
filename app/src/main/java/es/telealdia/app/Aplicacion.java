@@ -5,9 +5,15 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Configuration;
 import android.os.UserManager;
 
 public class Aplicacion extends Application {
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        Idioma.asegurar();
+    }
+
     @Override public void onCreate() {
         super.onCreate();
         if (getSystemService(UserManager.class).isUserUnlocked()) { Encendido.vigilar(this); return; }

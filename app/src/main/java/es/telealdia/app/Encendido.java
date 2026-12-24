@@ -54,6 +54,7 @@ final class Encendido {
             }
         }, f);
         if (arrancada < 300) empezar();
+        Mando.arrancar(c);
     }
 
     /** Aviso de arranque de Android. */
