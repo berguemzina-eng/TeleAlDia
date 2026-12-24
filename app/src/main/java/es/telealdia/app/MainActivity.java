@@ -150,6 +150,12 @@ public class MainActivity extends Activity {
         principal.requestFocus();
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        // Abierta por el usuario, venga de donde venga: Mi pantalla no debe taparla.
+        Encendido.elegido = true;
+    }
+
     @Override protected void onPause() {
         // Quien ya entró con el PIN puede ir a Ajustes o instalar algo y volver sin repetirlo.
         if (raiz.getVisibility() == View.VISIBLE) Pin.prolongar();

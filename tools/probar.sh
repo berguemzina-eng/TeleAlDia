@@ -18,12 +18,9 @@ ir 3; toca corto "Salir siempre"; adb shell appops set $A SYSTEM_ALERT_WINDOW al
 # imita a la Xiaomi: su app se abre sola unos segundos despues de encender
 canales(){ adb shell am start -n com.android.tv.settings/.MainSettings >/dev/null 2>&1; }
 canales; sleep 2; t POWER; sleep 5; t WAKEUP; sleep 2; canales; echo "canales abierta 1"; sleep 2; quien "A) 2 s despues"; sleep 3; canales; echo "canales otra vez"; sleep 2; quien "A) 2 s despues"; foto 1-tras-canales 0
-t POWER; sleep 5; t WAKEUP; sleep 3; toca corto "YouTube"; sleep 6; quien "B) abro YouTube yo: se respeta"; sleep 12; quien "B) 18 s despues"
-t HOME; sleep 2; toca corto "Ajustes"; sleep 3; quien "C) abro Ajustes yo"; t HOME; sleep 100
-canales; sleep 4; quien "D) pasado el minuto y medio no molesta"
-adb shell am kill $A; sleep 1; sleep 14; adb reboot; sleep 6; adb wait-for-device
-for k in $(seq 1 26); do echo "  arranque +$((k*3)) s: boot=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') $(adb shell dumpsys activity activities 2>/dev/null | grep -m1 -oE 'mResumedActivity.* u0 [^ ]+' | sed 's/.* u0 //')"; [ $k = 14 ] && canales; sleep 2; done
-quien "E) tras arrancar con la de canales encima"; sleep 1; ir 3; toca corto "Registro"; foto 2-registro 2
+t POWER; sleep 5; t WAKEUP; sleep 3; ir 3; sleep 6; quien "Tele al Dia abierta al encender"; t DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; foto 2-fila 1; toca corto "Registro"; foto 3-registro 2; t BACK
+t HOME; sleep 1; canales; sleep 3; quien "al volver con Inicio manda el usuario"
+t POWER; sleep 5; t WAKEUP; sleep 1; for k in 1 2 3; do canales; sleep 3; done; quien "tres veces seguidas"
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | head -40
 echo "WATCHDOG: $(adb logcat -d | grep -ciE "watchdog|not responding")"
 echo "PROCESO: $(adb shell pidof $A)"
