@@ -75,7 +75,8 @@ public class MainActivity extends Activity {
     private int seccion;
     private List<Hallazgo> hallazgos;      // null: aún no se ha buscado
 
-    private LinearLayout menu, contenido;
+    private LinearLayout raiz, menu, contenido;
+    private boolean pidiendoPin;
     private ScrollView desplaza;
     private TextView estado;
     private ProgressBar barra;
@@ -91,7 +92,7 @@ public class MainActivity extends Activity {
         borrarDescargas();
         ArchivoPropio.archivo(this).delete();
         TrabajoDiario.programar(this);
-        LinearLayout raiz = new LinearLayout(this);
+        raiz = new LinearLayout(this);
         raiz.setBackgroundColor(FONDO);
 
         menu = zona(View.FOCUS_RIGHT);
@@ -148,8 +149,25 @@ public class MainActivity extends Activity {
         principal.requestFocus();
     }
 
+    @Override protected void onPause() {
+        // Quien ya entró con el PIN puede ir a Ajustes o instalar algo y volver sin repetirlo.
+        if (raiz.getVisibility() == View.VISIBLE) Pin.prolongar();
+        super.onPause();
+    }
+
     @Override protected void onResume() {
         super.onResume();
+        boolean cerrada = Pin.teleCerrada(this) && !Pin.abierto();
+        raiz.setVisibility(cerrada ? View.INVISIBLE : View.VISIBLE);
+        if (cerrada && !pidiendoPin) {
+            pidiendoPin = true;
+            Pin.verificar(this, "PIN para abrir Tele al Día", () -> {
+                pidiendoPin = false;
+                Pin.prolongar();
+                raiz.setVisibility(View.VISIBLE);
+                principal.requestFocus();
+            }, this::finish);
+        }
         if (seccion == PANTALLA && !ocupado) { mostrar(PANTALLA); principal.requestFocus(); }
         // La búsqueda diaria pudo terminar mientras la app estaba en segundo plano.
         if (!ocupado && historial.fecha() > fechaCargada) {
@@ -332,10 +350,6 @@ public class MainActivity extends Activity {
         });
         if (mia) {
             parrafo("Es la pantalla de inicio de tu tele: sale al encenderla y con el botón Inicio.");
-            if (sola) {
-                parrafo("Para recuperar la de Xiaomi, usa este comando ADB desde el móvil (IP de la tele: " + ip() + "). Hazlo antes de desinstalar esta app.");
-                comando("pm enable " + deFabrica());
-            }
         } else if (activa && "android".equals(quien)) {
             parrafo("Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».");
         } else if (activa && inicio != null) {
@@ -372,6 +386,11 @@ public class MainActivity extends Activity {
                     new Intent(Settings.ACTION_DISPLAY_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
         });
         parrafo("Deja pulsado OK sobre una app para hacerla favorita, moverla, ponerle PIN, ocultarla o desinstalarla.");
+        if (sola) {
+            subtitulo("Recuperar la pantalla de Xiaomi");
+            parrafo("Usa este comando ADB desde el móvil (IP de la tele: " + ip() + "). Hazlo antes de desinstalar esta app.");
+            comando("pm enable " + deFabrica());
+        }
     }
 
     private void elegirCiudad() {
@@ -418,17 +437,23 @@ public class MainActivity extends Activity {
 
     private void ajustarPin() {
         if (!Pin.activo(this)) {
-            Pin.crear(this, () -> volverAPantalla("PIN guardado. Ajustes y Play Store ya lo piden. Para otra app: deja pulsado OK sobre ella en Mi pantalla."));
+            Pin.crear(this, () -> volverAPantalla("PIN guardado. Ajustes, Play Store y Tele al Día ya lo piden. Para otra app: deja pulsado OK sobre ella en Mi pantalla."));
             return;
         }
         Pin.verificar(this, "Escribe tu PIN", () -> new AlertDialog.Builder(this).setTitle("PIN para niños")
                 .setItems(new String[] {"Cambiar el PIN",
-                        Pin.ajustesCerrados(this) ? "No pedir PIN en Ajustes" : "Pedir PIN en Ajustes", "Quitar el PIN de todo"}, (d, n) -> {
+                        Pin.ajustesCerrados(this) ? "No pedir PIN en Ajustes" : "Pedir PIN en Ajustes",
+                        Pin.teleCerrada(this) ? "No pedir PIN en Tele al Día" : "Pedir PIN en Tele al Día", "Quitar el PIN de todo"}, (d, n) -> {
                     if (n == 0) Pin.crear(this, () -> volverAPantalla("PIN cambiado."));
                     else if (n == 1) {
                         boolean cerrar = !Pin.ajustesCerrados(this);
                         Pin.proteger(this, Pin.AJUSTES, cerrar);
                         volverAPantalla(cerrar ? "Ajustes pedirá el PIN." : "Ajustes ya no pide el PIN.");
+                    } else if (n == 2) {
+                        boolean cerrar = !Pin.teleCerrada(this);
+                        Pin.prolongar();
+                        Pin.proteger(this, Pin.TELE, cerrar);
+                        volverAPantalla(cerrar ? "Tele al Día pedirá el PIN." : "Tele al Día ya no pide el PIN.");
                     } else { Pin.quitar(this); volverAPantalla("PIN quitado."); }
                 }).show());
     }

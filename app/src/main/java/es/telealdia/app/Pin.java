@@ -27,7 +27,7 @@ final class Pin {
 
     private static int fallos;
     private static long bloqueadoHasta, abiertoHasta;
-    static final String AJUSTES = "#ajustes";
+    static final String AJUSTES = "#ajustes", TELE = "#tele";
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("pin", Context.MODE_PRIVATE); }
 
@@ -36,24 +36,28 @@ final class Pin {
     static Set<String> protegidas(Context c) {
         if (!activo(c)) return new TreeSet<>();
         Set<String> s = new TreeSet<>(prefs(c).getStringSet("apps", new TreeSet<>()));
-        if (!prefs(c).getBoolean("deSerie", false)) {
-            // Al poner el PIN, Ajustes y Play Store quedan cerrados. Después se puede cambiar.
-            s.add(AJUSTES);
-            s.add("com.android.vending");
-            prefs(c).edit().putStringSet("apps", s).putBoolean("deSerie", true).apply();
+        // Al poner el PIN, Ajustes, Play Store y Tele al Día quedan cerrados. Después se puede cambiar.
+        int serie = prefs(c).getInt("serie", prefs(c).getBoolean("deSerie", false) ? 1 : 0);
+        if (serie < 2) {
+            if (serie < 1) { s.add(AJUSTES); s.add("com.android.vending"); }
+            s.add(TELE);
+            prefs(c).edit().putStringSet("apps", s).putInt("serie", 2).apply();
         }
         return s;
     }
 
     static boolean ajustesCerrados(Context c) { return protegidas(c).contains(AJUSTES); }
 
-    /** Dentro de Tele al Día basta con escribirlo una vez, hasta volver a Mi pantalla o pasados 5 minutos. */
+    static boolean teleCerrada(Context c) { return protegidas(c).contains(TELE); }
+
+    /** Con escribirlo una vez basta para Tele al Día y sus atajos, hasta volver a Mi pantalla o pasados 5 minutos fuera. */
+    static boolean abierto() { return SystemClock.elapsedRealtime() < abiertoHasta; }
+
+    static void prolongar() { abiertoHasta = SystemClock.elapsedRealtime() + 5 * 60000; }
+
     static void verificarAjustes(Activity a, Runnable listo) {
-        if (!ajustesCerrados(a) || SystemClock.elapsedRealtime() < abiertoHasta) { listo.run(); return; }
-        verificar(a, "PIN para abrir Ajustes", () -> {
-            abiertoHasta = SystemClock.elapsedRealtime() + 5 * 60000;
-            listo.run();
-        });
+        if (!ajustesCerrados(a) || abierto()) { listo.run(); return; }
+        verificar(a, "PIN para abrir Ajustes", () -> { prolongar(); listo.run(); });
     }
 
     static void cerrar() { abiertoHasta = 0; }
@@ -85,26 +89,31 @@ final class Pin {
         teclado(a, "Elige un PIN de 4 cifras", uno -> teclado(a, "Repite el PIN", dos -> {
             if (!uno.equals(dos)) { avisar(a, "No coinciden. Prueba otra vez."); return; }
             guardar(a, uno);
+            prolongar();
             listo.run();
-        }));
+        }, () -> { }), () -> { });
     }
 
     /** Pide el PIN y sigue solo si es correcto. Tras 5 fallos hay que esperar 30 segundos. */
-    static void verificar(Activity a, String titulo, Runnable listo) {
+    static void verificar(Activity a, String titulo, Runnable listo) { verificar(a, titulo, listo, () -> { }); }
+
+    /** El último aviso llega si se cancela, si el PIN no es o si hay que esperar. */
+    static void verificar(Activity a, String titulo, Runnable listo, Runnable no) {
         long falta = bloqueadoHasta - SystemClock.elapsedRealtime();
-        if (falta > 0) { avisar(a, "Demasiados intentos. Espera " + (falta / 1000 + 1) + " segundos."); return; }
+        if (falta > 0) { avisar(a, "Demasiados intentos. Espera " + (falta / 1000 + 1) + " segundos."); no.run(); return; }
         teclado(a, titulo, pin -> {
             SharedPreferences p = prefs(a);
             if (huella(p.getString("sal", ""), pin).equals(p.getString("huella", ""))) { fallos = 0; listo.run(); return; }
             if (++fallos >= 5) { fallos = 0; bloqueadoHasta = SystemClock.elapsedRealtime() + 30000; }
             avisar(a, "PIN incorrecto");
-        });
+            no.run();
+        }, no);
     }
 
     private static void avisar(Activity a, String t) { Toast.makeText(a, t, Toast.LENGTH_SHORT).show(); }
 
     /** Teclado grande para el mando. También valen las teclas numéricas, si el mando las tiene. */
-    private static void teclado(Activity a, String titulo, Consumer<String> listo) {
+    private static void teclado(Activity a, String titulo, Consumer<String> listo, Runnable cancelado) {
         LinearLayout todo = new LinearLayout(a);
         todo.setOrientation(LinearLayout.VERTICAL);
         todo.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -153,6 +162,7 @@ final class Pin {
             pulsar.accept(String.valueOf(tecla - KeyEvent.KEYCODE_0));
             return true;
         });
+        d.setOnCancelListener(x -> cancelado.run());
         d.show();
         if (primera != null) primera.requestFocus();
     }

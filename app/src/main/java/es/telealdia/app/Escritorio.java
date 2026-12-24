@@ -105,8 +105,15 @@ public class Escritorio extends Activity {
         tiempo.setVisibility(View.GONE);
         lado.addView(tiempo);
         cabecera.addView(lado, new LinearLayout.LayoutParams(0, -2, 1));
-        avisos = ficha("Tele al Día", v -> startActivity(new Intent(this, MainActivity.class)
-                .putExtra(MainActivity.SECCION, MainActivity.ACTUALIZAR)));
+        avisos = ficha("Tele al Día", v -> {
+            Runnable entrar = () -> startActivity(new Intent(this, MainActivity.class)
+                    .putExtra(MainActivity.SECCION, MainActivity.ACTUALIZAR));
+            if (Pin.teleCerrada(this)) Pin.verificar(this, "PIN para abrir Tele al Día", () -> { Pin.prolongar(); entrar.run(); });
+            else entrar.run();
+        });
+        avisos.setGravity(Gravity.CENTER_VERTICAL);
+        avisos.setCompoundDrawablePadding(dp(8));
+        avisos.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
         cabecera.addView(avisos);
         ajustes = ficha("Ajustes", v -> {
             if (Pin.ajustesCerrados(this)) Pin.verificar(this, "PIN para abrir Ajustes", () -> abrir(new Intent(Settings.ACTION_SETTINGS)));
@@ -181,7 +188,7 @@ public class Escritorio extends Activity {
             for (Ficha f : apps) s.append(f.paquete).append('/').append(f.clase).append(f.favorita).append(f.protegida).append('|');
             final List<Entrada> entradas = entradas();
             for (Entrada e : entradas) s.append(e.nombre).append('|');
-            final boolean cerrados = Pin.ajustesCerrados(this);
+            final boolean cerrados = Pin.ajustesCerrados(this), tele = Pin.teleCerrada(this);
             final String clave = s.toString();
             final boolean cambia = !clave.equals(pintado);
             if (cambia) for (Ficha f : apps) ponerImagen(f);
@@ -189,6 +196,7 @@ public class Escritorio extends Activity {
                 if (isDestroyed()) return;
                 avisos.setText(nuevas == 0 ? "Tele al Día" : nuevas == 1 ? "1 actualización" : nuevas + " actualizaciones");
                 ajustes.setCompoundDrawablesRelativeWithIntrinsicBounds(cerrados ? R.drawable.ic_candado : 0, 0, 0, 0);
+                avisos.setCompoundDrawablesRelativeWithIntrinsicBounds(tele ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setTextColor(nuevas == 0 ? Estilo.TEXTO : Estilo.ACENTO);
                 if (cambia) { pintado = clave; pintar(apps, entradas); }
             });
@@ -282,7 +290,7 @@ public class Escritorio extends Activity {
                     if (!f.protegida && !Pin.activo(this)) {
                         Pin.crear(this, () -> {
                             Pin.proteger(this, f.paquete, true);
-                            Toast.makeText(this, "PIN guardado. " + f.nombre + " lo pedirá al abrirse, igual que Ajustes y Play Store.", Toast.LENGTH_LONG).show();
+                            Toast.makeText(this, "PIN guardado. " + f.nombre + " lo pedirá al abrirse, igual que Ajustes, Play Store y Tele al Día.", Toast.LENGTH_LONG).show();
                             cargar();
                         });
                         return;
