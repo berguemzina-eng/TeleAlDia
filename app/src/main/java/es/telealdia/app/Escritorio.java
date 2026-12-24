@@ -43,6 +43,8 @@ import java.util.concurrent.Executors;
 /** Pantalla de inicio ligera: la hora, el tiempo, tus favoritas, las entradas y el resto de apps. */
 public class Escritorio extends Activity {
 
+    private static final String ENTRADA = "#entrada:";
+
     private static final class Ficha {
         String paquete, clase, nombre;
         Drawable imagen;
@@ -326,9 +328,11 @@ public class Escritorio extends Activity {
                 else if (antena == null) antena = entrada("Televisión", true, TvContract.Channels.CONTENT_URI);
             }
             if (antena != null) lista.add(0, antena);
+            Set<String> ocultas = ocultas(prefs);
+            lista.removeIf(e -> ocultas.contains(ENTRADA + e.nombre));
         } catch (RuntimeException e) { /* esta tele no deja consultarlas */ }
         if (BuildConfig.DEMO) for (String n : new String[] {"Televisión", "HDMI 1", "HDMI 2", "HDMI 3"})
-            lista.add(entrada(n, n.startsWith("T"), Uri.EMPTY));
+            if (!ocultas(prefs).contains(ENTRADA + n)) lista.add(entrada(n, n.startsWith("T"), Uri.EMPTY));
         return lista;
     }
 
@@ -409,6 +413,16 @@ public class Escritorio extends Activity {
         t.setFocusable(true);
         t.setBackground(Estilo.fondo(this, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
         t.setOnClickListener(v -> abrir(e.abrir));
+        t.setOnLongClickListener(v -> {
+            new AlertDialog.Builder(this).setTitle(e.nombre).setItems(new String[] {"Ocultar este botón"}, (d, n) -> {
+                Set<String> s = ocultas(prefs);
+                s.add(ENTRADA + e.nombre);
+                prefs.edit().putStringSet("ocultas", s).apply();
+                Toast.makeText(this, "Para recuperarlo: Tele al Día, Mi pantalla", Toast.LENGTH_LONG).show();
+                cargar();
+            }).show();
+            return true;
+        });
         if (primera == null) primera = t;
         return t;
     }

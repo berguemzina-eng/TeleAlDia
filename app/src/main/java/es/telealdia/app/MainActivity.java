@@ -325,7 +325,7 @@ public class MainActivity extends Activity {
         boolean sola = mia && !hayOtroInicio();
         if (!sola) boton(mia ? "Volver a la de Xiaomi" : activa ? "Cancelar" : "Usarla como pantalla de inicio", false, v -> usarComoInicio(!activa));
         final int ocultas = Escritorio.ocultas(Escritorio.prefs(this)).size();
-        if (ocultas > 0) boton(ocultas == 1 ? "Volver a mostrar 1 app oculta" : "Volver a mostrar " + ocultas + " apps ocultas", false, v -> {
+        if (ocultas > 0) boton("Volver a mostrar lo oculto (" + ocultas + ")", false, v -> {
             Escritorio.prefs(this).edit().remove("ocultas").apply();
             mostrar(PANTALLA);
             principal.requestFocus();
@@ -351,6 +351,19 @@ public class MainActivity extends Activity {
         subtitulo("Ajustes de Mi pantalla");
         final String ciudad = new Tiempo(this).ciudad();
         fila("El tiempo", ciudad == null ? "Elegir ciudad" : ciudad, null, v -> elegirCiudad());
+        final boolean pedido = Encendido.pedido(this), permitido = Encendido.permitido(this);
+        fila("Salir siempre al encender la tele", !pedido ? "Desactivado" : permitido ? "Activado" : "Falta el permiso", null, v -> {
+            Encendido.pedir(this, !pedido || !permitido);
+            if (pedido && permitido) { volverAPantalla("Desactivado."); return; }
+            if (permitido) { volverAPantalla("Listo. Saldrá Mi pantalla cada vez que enciendas la tele."); return; }
+            abrir(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())),
+                    new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+                    new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        });
+        if (pedido && !permitido) {
+            parrafo("Falta permitir a Tele al Día «Mostrar sobre otras aplicaciones» en Ajustes. Si tu tele no lo enseña, usa este comando ADB desde el móvil:");
+            comando("appops set " + getPackageName() + " SYSTEM_ALERT_WINDOW allow");
+        }
         fila("PIN para niños", Pin.activo(this) ? "Activado" : "Desactivado", null, v -> ajustarPin());
         fila("Salvapantallas con reloj", "Elegir en Ajustes", null, v -> {
             decir("En Ajustes: Preferencias del dispositivo > Salvapantallas > elige «Reloj de Tele al Día».", ACENTO);
@@ -628,7 +641,7 @@ public class MainActivity extends Activity {
             buscar(false);
         });
         subtitulo("Qué permisos usa");
-        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.");
+        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender. No dibuja nada encima de otras apps.");
         subtitulo("Privacidad");
         parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. La foto de fondo va del móvil a la tele por tu wifi.");
         subtitulo("Datos del tiempo");
