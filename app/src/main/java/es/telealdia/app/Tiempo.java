@@ -31,6 +31,8 @@ final class Tiempo {
         LocalDate fecha;
         int codigo, max, min;
 
+        String extremos() { return Idioma.cifras(min + "° / " + max + "°"); }
+
         String nombre() {
             return fecha.equals(LocalDate.now()) ? Idioma.t("Hoy")
                     : fecha.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.getDefault());
@@ -146,7 +148,9 @@ final class Tiempo {
         return R.drawable.ic_lluvia;
     }
 
+    static String ahora(Dato d) { return Idioma.cifras(d.grados + "°") + "  " + Idioma.t(nombre(d.codigo)); }
+
     static String linea(Dato d) {
-        return d.grados + "°  " + Idioma.t(nombre(d.codigo)) + "  ·  " + d.dias.get(0).min + "° / " + d.dias.get(0).max + "°";
+        return ahora(d) + "  ·  " + d.dias.get(0).extremos();
     }
 }

@@ -82,7 +82,7 @@ public class Escritorio extends Activity {
         if (b != null) ultima = b.getString("ultima", "");
         raiz = new LinearLayout(this);
         raiz.setOrientation(LinearLayout.VERTICAL);
-        raiz.setLayoutDirection(Idioma.direccion());
+        Idioma.orientar(raiz);
         fotoPuesta = fotoQueToca();
         raiz.setBackground(pared(fotoPuesta));
         raiz.setClipChildren(false);
@@ -177,6 +177,7 @@ public class Escritorio extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        Idioma.asegurar();
         // Como pantalla de inicio se abre al encender la tele: así la búsqueda diaria nunca se pierde.
         TrabajoDiario.programar(this);
         if (diseno != Estilo.marca(this)) { recreate(); return; }
@@ -194,6 +195,7 @@ public class Escritorio extends Activity {
     /** Mi pantalla puede quedarse abierta horas: la noche, la foto y el tiempo cambian sin tocar nada. */
     private void cadaMinuto() {
         reloj.postDelayed(minuto, 60000);
+        Idioma.asegurar();
         // Con una ventana abierta encima se espera, para no cerrarla.
         if (diseno != Estilo.marca(this)) { if (hasWindowFocus()) recreate(); return; }
         cambiarFoto();
@@ -263,7 +265,7 @@ public class Escritorio extends Activity {
     /** Un día de los que vienen: nombre, dibujo y temperaturas. */
     private View dia(Tiempo.Dia d) {
         TextView t = new TextView(this);
-        t.setText(d.nombre() + "\n" + d.min + "° / " + d.max + "°");
+        t.setText(d.nombre() + "\n" + d.extremos());
         t.setTextSize(13);
         t.setTextColor(Estilo.TEXTO);
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -271,7 +273,7 @@ public class Escritorio extends Activity {
         t.setCompoundDrawablePadding(dp(6));
         t.setCompoundDrawablesRelativeWithIntrinsicBounds(Tiempo.icono(d.codigo, true), 0, 0, 0);
         t.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
-        t.setContentDescription(d.nombre() + ": " + Idioma.t(Tiempo.nombre(d.codigo)) + ", " + d.min + "° / " + d.max + "°");
+        t.setContentDescription(d.nombre() + ": " + Idioma.t(Tiempo.nombre(d.codigo)) + ", " + d.extremos());
         return t;
     }
 

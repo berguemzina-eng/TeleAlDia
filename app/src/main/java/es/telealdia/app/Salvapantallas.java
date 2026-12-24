@@ -38,7 +38,8 @@ public class Salvapantallas extends DreamService {
         Estilo.cargar(this);
         raiz = new FrameLayout(this);
         raiz.setBackgroundColor(Estilo.FONDO);
-        raiz.setLayoutDirection(Idioma.direccion());
+        Idioma.orientar(raiz);
+        Idioma.asegurar();
         fondo = new ImageView(this);
         fondo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         raiz.addView(fondo, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
@@ -64,6 +65,7 @@ public class Salvapantallas extends DreamService {
     }
 
     private void cambiar() {
+        Idioma.asegurar();
         final int n = vuelta++;
         // Empieza por el fondo elegido y va pasando por los demás.
         final File[] fotos = Fotos.lista(this);
@@ -88,7 +90,7 @@ public class Salvapantallas extends DreamService {
             FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, SITIOS[n % SITIOS.length]);
             p.leftMargin = p.rightMargin = p.topMargin = p.bottomMargin = m;
             bloque.setLayoutParams(p);
-            tiempo.setText(d == null ? "" : d.grados + "°  " + Idioma.t(Tiempo.nombre(d.codigo)));
+            tiempo.setText(d == null ? "" : Tiempo.ahora(d));
             tiempo.setCompoundDrawablesRelativeWithIntrinsicBounds(d == null ? 0 : Tiempo.icono(d), 0, 0, 0);
             tiempo.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
             raiz.animate().alpha(1f).setDuration(900).start();

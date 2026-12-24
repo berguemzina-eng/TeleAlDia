@@ -290,3 +290,14 @@ El archivo descargado está dañado	الملف المنزَّل تالف
 Es para otro procesador, no para el de esta tele	لمعالج آخر، لا لمعالج هذا التلفاز
 Necesita un Android más nuevo que el {}	يحتاج إلى أندرويد أحدث من {}
 El archivo es de otra app ({})	الملف لتطبيق آخر ({})
+{} GB	{} غيغا
+{} MB	{} ميغا
+hace 2 días	منذ يومين
+hace 10 días	منذ 10 أيام
+hace 1{n} días	منذ 1{n} يومًا
+hace 2{n} días	منذ 2{n} يومًا
+{} (hace 2 meses)	{} (منذ شهرين)
+{} (hace 10 meses)	{} (منذ 10 أشهر)
+{} (hace 1{n} meses)	{} (منذ 1{n} شهرًا)
+{} (hace 2{n} meses)	{} (منذ 2{n} شهرًا)
+{} (hace 2 años)	{} (منذ سنتين)

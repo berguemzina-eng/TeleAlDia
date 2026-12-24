@@ -16,10 +16,12 @@ final class Idioma {
 
     static final String[] CODIGOS = {"es", "ar"}, NOMBRES = {"Español", "العربية"};
     private static final Locale SISTEMA = Locale.getDefault();
+    private static final Locale ESPANOL = "es".equals(SISTEMA.getLanguage()) ? SISTEMA : new Locale("es", "ES");
     // Con cifras 0-9, las que usa el resto de la tele.
     private static final Locale ARABE = Locale.forLanguageTag("ar-u-nu-latn");
     private static Traductor arabe;
     private static boolean activo;
+    private static Locale usado;
 
     static String elegido(Context c) {
         return Estilo.prefs(c).getString("idioma", "ar".equals(SISTEMA.getLanguage()) ? "ar" : "es");
@@ -28,8 +30,9 @@ final class Idioma {
     /** Se llama al crear cada pantalla: carga el idioma y devuelve un contexto con su dirección y sus fechas. */
     static Context envolver(Context c) {
         activo = "ar".equals(elegido(c));
-        Locale l = activo ? ARABE : SISTEMA;
-        if (!Locale.getDefault().equals(l)) Locale.setDefault(l);
+        Locale l = activo ? ARABE : ESPANOL;
+        usado = l;
+        asegurar();
         if (!activo) return c;
         if (arabe == null) {
             try (InputStreamReader r = new InputStreamReader(c.getAssets().open("ar.tsv"), StandardCharsets.UTF_8)) {
@@ -41,6 +44,20 @@ final class Idioma {
         k.setLayoutDirection(l);
         return c.createConfigurationContext(k);
     }
+
+    /** Android vuelve a poner el idioma de la tele cuando cambia algo del sistema; la fecha debe seguir en el elegido. */
+    static void asegurar() {
+        if (usado != null && !Locale.getDefault().equals(usado)) Locale.setDefault(usado);
+    }
+
+    /** Aplica a una pantalla la dirección del idioma. */
+    static void orientar(View raiz) {
+        raiz.setLayoutDirection(direccion());
+        raiz.setTextDirection(activo ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
+    }
+
+    /** Cifras con signos, que en árabe deben leerse igual, de izquierda a derecha. */
+    static String cifras(String s) { return activo ? "\u2066" + s + "\u2069" : s; }
 
     static boolean derechaAIzquierda() { return activo; }
 

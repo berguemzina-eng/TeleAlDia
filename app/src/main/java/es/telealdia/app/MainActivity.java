@@ -78,6 +78,8 @@ public class MainActivity extends Activity {
 
     private LinearLayout raiz, menu, contenido;
     private boolean pidiendoPin;
+    private int diseno;
+    private AlertDialog ventanaQr;
     private String mensaje;
     private ScrollView desplaza;
     private TextView estado;
@@ -96,7 +98,8 @@ public class MainActivity extends Activity {
         TrabajoDiario.programar(this);
         raiz = new LinearLayout(this);
         raiz.setBackgroundColor(FONDO);
-        raiz.setLayoutDirection(Idioma.direccion());
+        Idioma.orientar(raiz);
+        diseno = Estilo.marca(this);
 
         menu = zona(true);
         menu.setBackgroundColor(PANEL);
@@ -176,6 +179,9 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        Idioma.asegurar();
+        // Los colores pudieron cambiar mientras estaba detrás, por ejemplo al hacerse de noche.
+        if (!ocupado && diseno != Estilo.marca(this)) { getIntent().putExtra(SECCION, seccion); recreate(); return; }
         boolean cerrada = Pin.teleCerrada(this) && !Pin.abierto();
         raiz.setVisibility(cerrada ? View.INVISIBLE : View.VISIBLE);
         if (cerrada && !pidiendoPin) {
@@ -203,6 +209,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         cancelar.set(true);
+        if (ventanaQr != null) ventanaQr.dismiss();
         hilo.shutdown();
         hiloIconos.shutdown();
         super.onDestroy();
@@ -611,6 +618,7 @@ public class MainActivity extends Activity {
             }
         }
         boton("Enviar fotos desde el móvil", false, v -> recibirFotos());
+        getIntent().removeExtra(ENFOCAR);
     }
 
     private void idioma(LinearLayout fila, final int n) {
@@ -662,7 +670,8 @@ public class MainActivity extends Activity {
         caja.addView(lado, new LinearLayout.LayoutParams(dp(340), -2));
         if (texto != null) texto[0] = t;
         AlertDialog d = new Dialogo(this).setTitle(titulo).setView(caja).setNegativeButton(cerrar, null).create();
-        d.setOnDismissListener(x -> alCerrar.run());
+        ventanaQr = d;
+        d.setOnDismissListener(x -> { ventanaQr = null; alCerrar.run(); });
         d.show();
         d.getWindow().setLayout(dp(630), -2);
         return d;
@@ -701,7 +710,7 @@ public class MainActivity extends Activity {
         } catch (IOException e) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
         ventana[0] = ventanaQr("Tus fotos de fondo", pasos, web.direccion(), "Cerrar", texto, () -> {
             web.cerrar();
-            if (recibidas.get() > 0) cambiarDiseno("fondo", e -> e.putInt("fondo", Fondos.FOTO));
+            if (recibidas.get() > 0 && !isDestroyed()) cambiarDiseno("fondo", e -> e.putInt("fondo", Fondos.FOTO));
         });
     }
 
@@ -752,8 +761,8 @@ public class MainActivity extends Activity {
         String direccion = Mando.direccion(this);
         if (direccion == null) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
         ventanaQr("Mando desde el móvil", "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Toca una app y se abre en la tele.\n\nGuarda la página en la pantalla de inicio del móvil. Si un día no abre, vuelve a leer el código.",
-                direccion, "Cerrar", null, () -> volverAPantalla(Encendido.permitido(this) ? "Listo. El móvil ya puede abrir tus apps."
-                        : "Listo. Para que funcione también con otra app abierta, activa «Salir siempre al encender la tele»."));
+                direccion, "Cerrar", null, () -> { if (!isDestroyed()) volverAPantalla(Encendido.permitido(this) ? "Listo. El móvil ya puede abrir tus apps."
+                        : "Listo. Para que funcione también con otra app abierta, activa «Salir siempre al encender la tele»."); });
     }
 
     private static Bitmap dibujarQr(String texto) {

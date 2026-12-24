@@ -30,7 +30,7 @@ final class Dialogo {
 
     AlertDialog create() {
         AlertDialog d = b.create();
-        d.getWindow().getDecorView().setLayoutDirection(Idioma.direccion());
+        Idioma.orientar(d.getWindow().getDecorView());
         return d;
     }
 

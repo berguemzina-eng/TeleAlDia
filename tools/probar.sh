@@ -32,12 +32,14 @@ P
 c --data-binary @copia2.zip $U/recuperar; sleep 3; foto 11-recuperada-ar
 echo "== arabe"; ir 0; foto 12-inicio-ar; ir 1; foto 13-actualizar-ar; ir 2; foto 14-acelerar-ar; ir 3; foto 15-pantalla-ar; t DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; foto 16-pantalla-ar2; ir 4; foto 17-diseno-ar; ir 5; foto 18-acerca-ar; t DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; foto 19-acerca-ar2
 ir 3; t DPAD_RIGHT; foto 20-menu-foco-ar; t DPAD_UP DPAD_LEFT; foto 21-vuelta-foco-ar
-c -X POST $UM/inicio; sleep 5; foto 22-escritorio-ar; t DPAD_LEFT; foto 23-foco-izq-ar; toca largo "Google Play"; foto 24-pin-ar; pin; foto 25-menu-ar; t BACK
-echo "== sin internet"; adb shell svc wifi disable; sleep 9; foto 26-sin-red 0; adb shell svc wifi enable; sleep 12; foto 27-vuelve-red 0
-echo "== noche"; hora Asia/Tokyo; sleep 65; foto 28-noche; quien "noche"
-c -X POST $UM/inicio; ir 3; pin; foto 29-pantalla-noche
-echo "== salvapantallas"; adb shell settings put secure screensaver_components $A/.Salvapantallas; adb shell am start -n com.android.systemui/.Somnambulator >/dev/null; foto 30-salva 5; sleep 58; foto 31-salva2; t BACK
+for k in 1 2 3 4 5 6 7 8 9 10; do t DPAD_DOWN; done; foto 21b-pantalla-abajo-ar; toca corto "نسخة احت"; foto 21c-qr-ar 1; t BACK; t HOME
+ir 3; toca corto "اجعلها"; adb shell pm disable-user --user 0 $L; sleep 3; t DPAD_UP; t HOME; sleep 5; foto 22-escritorio-ar; toca largo "Play Store"; foto 24-pin-ar; pin; foto 25-menu-ar; t BACK
+echo "== sin internet"; adb shell svc wifi disable; sleep 8; foto 26-sin-red 0; adb shell svc wifi enable; sleep 9; foto 27-vuelve-red 0; quien "red"
+echo "== turno de fotos"; adb shell cmd alarm set-time $(( ($(date +%s)+600)*1000 )); adb shell date; sleep 64; foto 28a-otra-foto
+echo "== noche"; hora Asia/Tokyo; sleep 65; foto 28b-noche; quien "noche"; ir 3; pin; foto 29-pantalla-noche; hora America/Los_Angeles; t HOME; sleep 3; foto 29b-otra-vez-dia
+echo "== encender"; ir 3; pin; for k in 1 2 3 4; do t DPAD_DOWN; done; toca corto "الظهور دائ"; adb shell am start -n com.android.tv.settings/.MainSettings >/dev/null 2>&1; sleep 2; t POWER; sleep 5; t WAKEUP; sleep 2; adb shell am start -n com.android.tv.settings/.MainSettings >/dev/null 2>&1; sleep 3; quien "tras encender"; c $UM/apps | tail -c 60
+echo "== salvapantallas"; hora Asia/Tokyo; adb shell settings put secure screensaver_components $A/.Salvapantallas; adb shell am start -n com.android.systemui/.Somnambulator >/dev/null; foto 30-salva 5; sleep 58; foto 31-salva2; t BACK
 echo "SIN TRADUCIR:"; adb logcat -d | grep SinTraducir | sed 's/.*SinTraducir *: //' | sort | uniq -c | sort -rn | head -50
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | grep -v svc | grep -A12 -B2 telealdia | head -40
-adb logcat -d | grep -E "TeleAlDia|telealdia.*(Exception|leaked)" | tail -5
+adb logcat -d | grep -E "telealdia.*(Exception|leaked)" | tail -5
 exit 0
