@@ -89,6 +89,7 @@ public class MainActivity extends Activity {
         fuentes = new Fuentes(this);
         historial = new Historial(this);
         borrarDescargas();
+        ArchivoPropio.archivo(this).delete();
         TrabajoDiario.programar(this);
         LinearLayout raiz = new LinearLayout(this);
         raiz.setBackgroundColor(FONDO);
@@ -703,18 +704,23 @@ public class MainActivity extends Activity {
         final List<Hallazgo> trabajo = cola;
         hilo.execute(() -> {
             int bien = 0, mal = 0;
+            boolean sistema = false;
             for (Hallazgo h : trabajo) {
                 if (cancelar.get()) break;
+                h.enSistema = false;
                 if (una(h)) bien++;
+                else if (h.enSistema) sistema = true;
                 else if (h.estado != Hallazgo.Estado.AL_DIA) mal++;
                 enPantalla(() -> pintar(h));
             }
             borrarDescargas();
             final int b = bien, m = mal;
+            final boolean s = sistema;
             enPantalla(() -> {
                 boolean parado = cancelar.get();
                 terminar();
                 if (hallazgos != null && fechaCargada > 0) historial.guardar(hallazgos, fechaCargada);
+                if (s && m == 0) { decir("En la ventana de Android: pulsa Instalar y, al terminar, Abrir.", ACENTO); return; }
                 String fin = (parado ? "Parado. " : "") + (b == 1 ? "1 app instalada." : b + " apps instaladas.");
                 if (m > 0) fin += m == 1 ? " 1 no se pudo: mira el motivo en la lista." : " " + m + " no se pudieron: mira el motivo en la lista.";
                 decir(fin, m > 0 ? ROJO : VERDE);
@@ -751,6 +757,16 @@ public class MainActivity extends Activity {
                 h.nota = v.motivo;
                 // No se vuelve a bajar lo que no sirve. La firma sí puede cambiar si se reinstala la app.
                 if (!firma && !Verificador.MSG_DANADO.equals(v.motivo)) fuentes.descartar(h.marca, v.motivo);
+                return false;
+            }
+            if (getPackageName().equals(v.paquete)) {
+                // Android cierra esta app para cambiarla: mejor que lo lleve su propia ventana.
+                File propia = ArchivoPropio.archivo(this);
+                propia.delete();
+                if (!apk.renameTo(propia)) throw new IOException("No se pudo preparar la instalación");
+                h.enSistema = true;
+                h.nota = "Pulsa Instalar y, al terminar, Abrir";
+                enPantalla(() -> abrirYa(ArchivoPropio.instalar()));
                 return false;
             }
             enPantalla(() -> decir("Confirma la instalación de " + h.nombre + " en la ventana de Android.", ACENTO));
