@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Solo para volver a Mi pantalla al encender la tele, si el usuario lo activa. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Solo ve las apps que se pueden abrir, no todo lo instalado. -->
@@ -98,6 +99,16 @@
             android:authorities="${applicationId}.propia"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <receiver
+            android:name=".Arranque"
+            android:directBootAware="true"
+            android:exported="true">
+            <intent-filter android:priority="999">
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <receiver android:name=".ReceptorInstalacion" android:exported="false" />
     </application>

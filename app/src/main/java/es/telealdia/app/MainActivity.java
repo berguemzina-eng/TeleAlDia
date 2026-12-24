@@ -18,6 +18,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.media.tv.TvContract;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -147,6 +148,12 @@ public class MainActivity extends Activity {
         if (!i.hasExtra(SECCION)) return;
         mostrar(i.getIntExtra(SECCION, INICIO));
         principal.requestFocus();
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        // Abierta por el usuario, venga de donde venga: Mi pantalla no debe taparla.
+        Encendido.elegido = true;
     }
 
     @Override protected void onPause() {
@@ -374,6 +381,7 @@ public class MainActivity extends Activity {
                     new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
                     new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
         });
+        if (pedido) fila("Registro de encendido", "Ver", null, v -> verRegistro());
         if (pedido && !permitido) {
             parrafo("Falta permitir a Tele al Día «Mostrar sobre otras aplicaciones» en Ajustes. Si tu tele no lo enseña, usa este comando ADB desde el móvil:");
             comando("appops set " + getPackageName() + " SYSTEM_ALERT_WINDOW allow");
@@ -391,6 +399,20 @@ public class MainActivity extends Activity {
             parrafo("Usa este comando ADB desde el móvil (IP de la tele: " + ip() + "). Hazlo antes de desinstalar esta app.");
             comando("pm enable " + deFabrica());
         }
+    }
+
+    private void verRegistro() {
+        ResolveInfo tele = getPackageManager().resolveActivity(new Intent(Intent.ACTION_VIEW, TvContract.Channels.CONTENT_URI), 0);
+        ResolveInfo inicio = inicioActual();
+        String t = "Permiso: " + (Encendido.permitido(this) ? "sí" : "NO")
+                + "  ·  Inicio: " + (inicio == null ? "?" : inicio.activityInfo.packageName)
+                + "\nApp de canales: " + (tele == null ? "?" : tele.activityInfo.packageName) + "\n\n" + Encendido.registro();
+        TextView v = texto(t, 14, TEXTO, false);
+        v.setTypeface(Typeface.MONOSPACE);
+        v.setPadding(dp(24), dp(8), dp(24), dp(8));
+        ScrollView s = new ScrollView(this);
+        s.addView(v);
+        new AlertDialog.Builder(this).setTitle("Registro de encendido").setView(s).setPositiveButton("Cerrar", null).show();
     }
 
     private void elegirCiudad() {
