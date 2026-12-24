@@ -19,16 +19,22 @@ import java.io.File;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Tus fotos a pantalla completa, una tras otra, con su nombre. OK las para; con las flechas se pasa a otra. */
+/** Tus fotos una tras otra, con su nombre. OK las para; a los lados se pasa a otra; arriba y abajo cambian el tamaño. */
 public class Album extends Activity {
     static final String DESDE = "desde";
     private static final int PASO = 8000;
+    /** Parte de la pantalla que ocupa la foto. */
+    private static final float[] TAMANOS = {.45f, .60f, .73f, 1f};
     private final ExecutorService hilo = Executors.newSingleThreadExecutor();
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private final Runnable siguiente = () -> ir(1);
     private File[] fotos;
     private int n;
     private boolean parado;
+    private int tamano;
+    private Bitmap actual;
+    private ImageView marco;
+    private final Runnable callar = () -> chivato("");
     private FrameLayout raiz;
     private View hoja;
     private TextView nombre, pausa;
@@ -41,6 +47,7 @@ public class Album extends Activity {
         fotos = Fotos.lista(this);
         if (fotos.length == 0) { finish(); return; }
         n = Math.max(0, Math.min(fotos.length - 1, getIntent().getIntExtra(DESDE, 0)));
+        tamano = Math.max(0, Math.min(TAMANOS.length - 1, Estilo.prefs(this).getInt("album", 1)));
         raiz = new FrameLayout(this);
         raiz.setBackgroundColor(Color.BLACK);
         raiz.setFocusable(true);
@@ -52,7 +59,6 @@ public class Album extends Activity {
         nombre.setPadding(dp(48), dp(50), dp(48), dp(30));
         nombre.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[] {0, 0xC8000000}));
         pausa = new TextView(this);
-        pausa.setText(Idioma.t("En pausa"));
         pausa.setTextSize(16);
         pausa.setTextColor(Color.WHITE);
         pausa.setPadding(dp(14), dp(7), dp(14), dp(7));
@@ -66,7 +72,39 @@ public class Album extends Activity {
         setContentView(raiz);
         raiz.requestFocus();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        chivato("▲▼ Tamaño  ·  OK Pausa");
+        reloj.postDelayed(callar, 6000);
         ir(0);
+    }
+
+    /** Texto pequeño de la esquina. Si no hay nada que decir, solo avisa de la pausa. */
+    private void chivato(String t) {
+        if (t.isEmpty() && parado) t = "En pausa";
+        pausa.setText(Idioma.t(t));
+        pausa.setVisibility(t.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private void cambiarTamano(int paso) {
+        int nuevo = Math.max(0, Math.min(TAMANOS.length - 1, tamano + paso));
+        if (nuevo != tamano) {
+            tamano = nuevo;
+            Estilo.prefs(this).edit().putInt("album", nuevo).apply();
+            if (marco != null) enmarcar();
+        }
+        chivato("Tamaño " + (tamano + 1) + " de " + TAMANOS.length);
+        reloj.removeCallbacks(callar);
+        reloj.postDelayed(callar, 2500);
+    }
+
+    /** Da a la foto el tamaño elegido sin deformarla, con un borde blanco si no llena la pantalla. */
+    private void enmarcar() {
+        int w = getResources().getDisplayMetrics().widthPixels, h = getResources().getDisplayMetrics().heightPixels;
+        float k = Math.min(w * TAMANOS[tamano] / actual.getWidth(), h * TAMANOS[tamano] / actual.getHeight());
+        int borde = tamano == TAMANOS.length - 1 ? 0 : dp(5);
+        marco.setPadding(borde, borde, borde, borde);
+        marco.setBackgroundColor(borde == 0 ? Color.TRANSPARENT : 0xFFF5F2EC);
+        marco.setLayoutParams(new FrameLayout.LayoutParams(Math.round(actual.getWidth() * k) + 2 * borde,
+                Math.round(actual.getHeight() * k) + 2 * borde, Gravity.CENTER));
     }
 
     private void ir(int paso) {
@@ -93,6 +131,9 @@ public class Album extends Activity {
         foto.setScaleType(ImageView.ScaleType.FIT_CENTER);
         h.addView(detras, new FrameLayout.LayoutParams(-1, -1));
         h.addView(foto, new FrameLayout.LayoutParams(-1, -1));
+        actual = b[1];
+        marco = foto;
+        enmarcar();
         final View antes = hoja;
         hoja = h;
         h.setAlpha(0f);
@@ -107,9 +148,12 @@ public class Album extends Activity {
         switch (tecla) {
             case KeyEvent.KEYCODE_DPAD_RIGHT: ir(ar ? -1 : 1); return true;
             case KeyEvent.KEYCODE_DPAD_LEFT: ir(ar ? 1 : -1); return true;
+            case KeyEvent.KEYCODE_DPAD_UP: cambiarTamano(1); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: cambiarTamano(-1); return true;
             case KeyEvent.KEYCODE_DPAD_CENTER: case KeyEvent.KEYCODE_ENTER: case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
                 parado = !parado;
-                pausa.setVisibility(parado ? View.VISIBLE : View.GONE);
+                reloj.removeCallbacks(callar);
+                chivato("");
                 reloj.removeCallbacks(siguiente);
                 if (!parado) reloj.postDelayed(siguiente, 1000);
                 return true;

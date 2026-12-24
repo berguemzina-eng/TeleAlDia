@@ -87,6 +87,16 @@ final class Fondos {
         float k = Math.max(w / (float) original.getWidth(), h / (float) original.getHeight());
         float x = (w - original.getWidth() * k) / 2, y = (h - original.getHeight() * k) / 2;
         c.drawBitmap(original, null, new RectF(x, y, w - x, h - y), p);
+        if (w > 200 && original.getWidth() < original.getHeight() * 1.25f) {
+            // Una foto vertical llenando la tele saldría muy ampliada: se ve entera, con ella misma borrosa a los lados.
+            Bitmap poca = Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888), media = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888);
+            new Canvas(poca).drawBitmap(b, null, new RectF(0, 0, 32, 18), p);
+            new Canvas(media).drawBitmap(poca, null, new RectF(0, 0, 320, 180), p);
+            c.drawBitmap(media, null, new RectF(0, 0, w, h), p);
+            c.drawColor(0x66000000);
+            float ancho = original.getWidth() * h / (float) original.getHeight();
+            c.drawBitmap(original, null, new RectF((w - ancho) / 2, 0, (w + ancho) / 2, h), p);
+        }
         original.recycle();
         p.setShader(new LinearGradient(0, 0, 0, h, alfa(t[0], Math.min(230, velo + 110)), alfa(t[0], Math.max(0, Math.min(230, velo))), Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
