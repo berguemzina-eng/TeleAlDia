@@ -109,6 +109,8 @@ public class Escritorio extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        // Como pantalla de inicio se abre al encender la tele: así la búsqueda diaria nunca se pierde.
+        TrabajoDiario.programar(this);
         if (diseno != Estilo.marca(this)) { recreate(); return; }
         cargar();
     }

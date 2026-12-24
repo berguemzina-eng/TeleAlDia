@@ -46,3 +46,5 @@ jobs:
           else
             gh release create latest TeleAlDia.apk --title "Tele al Día: última versión" --notes "Descarga TeleAlDia.apk e instálalo en la tele." --target "$GITHUB_SHA" --latest
           fi
+          # La app lee el número de versión del título.
+          gh release edit latest --title "Tele al Día 1.${{ github.run_number }}"

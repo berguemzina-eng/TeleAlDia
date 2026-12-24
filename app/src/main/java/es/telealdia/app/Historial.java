@@ -12,7 +12,7 @@ import org.json.JSONObject;
 
 /** Guarda la última búsqueda, para enseñarla al abrir la app. */
 final class Historial {
-    static final long SEMANA = 7L * 24 * 3600 * 1000;
+    static final long DIA = 24L * 3600 * 1000;
     private final Context c;
     private final SharedPreferences prefs;
 
@@ -23,10 +23,10 @@ final class Historial {
 
     long fecha() { return prefs.getLong("fecha", 0); }
 
-    /** Nunca se ha buscado, hace más de una semana, o el reloj de la tele cambió. */
+    /** Nunca se ha buscado, hace casi un día o más, o el reloj de la tele cambió. */
     boolean caducado() {
         long pasado = System.currentTimeMillis() - fecha();
-        return pasado > SEMANA || pasado < 0;
+        return pasado > DIA * 9 / 10 || pasado < 0;
     }
 
     void guardar(List<Hallazgo> lista, long fecha) {

@@ -9,21 +9,25 @@ import android.content.Context;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Busca sola una vez por semana. Solo busca: nunca descarga ni instala sin que lo pidas. */
-public class TrabajoSemanal extends JobService {
+/** Busca sola una vez al día. Solo busca: nunca descarga ni instala sin que lo pidas. */
+public class TrabajoDiario extends JobService {
     private static final int ID = 7;
     private final AtomicBoolean cancelar = new AtomicBoolean();
 
     static void programar(Context c) {
         JobScheduler js = c.getSystemService(JobScheduler.class);
-        if (js.getPendingJob(ID) != null) return;
-        js.schedule(new JobInfo.Builder(ID, new ComponentName(c, TrabajoSemanal.class))
-                .setPeriodic(Historial.SEMANA)
+        ComponentName yo = new ComponentName(c, TrabajoDiario.class);
+        JobInfo puesto = js.getPendingJob(ID);
+        if (puesto != null && puesto.getIntervalMillis() == Historial.DIA && yo.equals(puesto.getService())) return;
+        js.schedule(new JobInfo.Builder(ID, yo)
+                .setPeriodic(Historial.DIA)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .build());
     }
 
     @Override public boolean onStartJob(final JobParameters p) {
+        // Al encender la tele se programa otra vez: si ya buscó hace poco, no hace falta repetir.
+        if (!new Historial(this).caducado()) return false;
         new Thread(() -> {
             boolean bien = false;
             try {
