@@ -1,5 +1,6 @@
 package es.telealdia.app;
 
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Typeface;
@@ -12,6 +13,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextClock;
 import android.widget.TextView;
+import java.io.File;
 
 /** Reloj grande sobre tus fondos. Se mueve cada minuto para no marcar la pantalla. */
 public class Salvapantallas extends DreamService {
@@ -27,6 +29,8 @@ public class Salvapantallas extends DreamService {
     private TextView tiempo;
     private int vuelta;
 
+    @Override protected void attachBaseContext(Context c) { super.attachBaseContext(Idioma.envolver(c)); }
+
     @Override public void onAttachedToWindow() {
         super.onAttachedToWindow();
         setInteractive(false);
@@ -34,13 +38,14 @@ public class Salvapantallas extends DreamService {
         Estilo.cargar(this);
         raiz = new FrameLayout(this);
         raiz.setBackgroundColor(Estilo.FONDO);
+        raiz.setLayoutDirection(Idioma.direccion());
         fondo = new ImageView(this);
         fondo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         raiz.addView(fondo, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         bloque = new LinearLayout(this);
         bloque.setOrientation(LinearLayout.VERTICAL);
         bloque.addView(texto("HH:mm", 92, Estilo.TEXTO, true));
-        bloque.addView(texto("EEEE, d 'de' MMMM", 24, Estilo.TEXTO, false));
+        bloque.addView(texto(Escritorio.fecha(), 24, Estilo.TEXTO, false));
         tiempo = new TextView(this);
         tiempo.setTextSize(22);
         tiempo.setTextColor(Estilo.TEXTO);
@@ -61,11 +66,15 @@ public class Salvapantallas extends DreamService {
     private void cambiar() {
         final int n = vuelta++;
         // Empieza por el fondo elegido y va pasando por los demás.
-        int cuantos = Estilo.foto(this).exists() ? Fondos.NOMBRES.length : Fondos.NOMBRES.length - 1;
-        final int tipo = n == 0 ? Estilo.fondoElegido(this) : 1 + (Estilo.fondoElegido(this) + n - 1) % (cuantos - 1);
+        final File[] fotos = Fotos.lista(this);
+        final int elegido = Estilo.fondoElegido(this);
+        final int cuantos = fotos.length > 0 ? Fondos.NOMBRES.length : Fondos.NOMBRES.length - 1;
+        // Con «Tus fotos» se turnan solo las fotos.
+        final int tipo = n == 0 || elegido == Fondos.FOTO ? elegido : 1 + (elegido + n - 1) % (cuantos - 1);
+        final File foto = fotos.length == 0 ? null : fotos[(elegido == Fondos.FOTO ? n : n / cuantos) % fotos.length];
         new Thread(() -> {
             new Tiempo(this).actualizar();
-            final Bitmap b = Estilo.imagen(this, tipo, 1280, 720, 70);
+            final Bitmap b = Estilo.imagen(this, tipo, foto, 1280, 720, 70);
             final Tiempo.Dato d = new Tiempo(this).guardado();
             reloj.post(() -> poner(n, b, d));
         }).start();
@@ -79,7 +88,7 @@ public class Salvapantallas extends DreamService {
             FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, SITIOS[n % SITIOS.length]);
             p.leftMargin = p.rightMargin = p.topMargin = p.bottomMargin = m;
             bloque.setLayoutParams(p);
-            tiempo.setText(d == null ? "" : d.grados + "°  " + Tiempo.nombre(d.codigo));
+            tiempo.setText(d == null ? "" : d.grados + "°  " + Idioma.t(Tiempo.nombre(d.codigo)));
             tiempo.setCompoundDrawablesRelativeWithIntrinsicBounds(d == null ? 0 : Tiempo.icono(d), 0, 0, 0);
             tiempo.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
             raiz.animate().alpha(1f).setDuration(900).start();

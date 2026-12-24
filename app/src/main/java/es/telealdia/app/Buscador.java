@@ -160,7 +160,7 @@ final class Buscador {
         } catch (Red.ErrorHttp e) {
             boolean noEsta = e.codigo == 404;
             h.estado = noEsta ? Hallazgo.Estado.SIN_FUENTE : Hallazgo.Estado.ERROR;
-            h.nota = noEsta ? "Sin fuente conocida. Si está en GitHub, añádela en Fuentes"
+            h.nota = noEsta ? "Sin fuente conocida. Si está en GitHub, añádela en Acerca de > Fuentes"
                     : "F-Droid respondió con error " + e.codigo;
         } catch (IOException | JSONException | RuntimeException e) {
             h.estado = Hallazgo.Estado.ERROR;

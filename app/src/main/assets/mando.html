@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="__IDIOMA__" dir="__DIR__"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d191e">
+<title>Tele al Día</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0d191e;color:#eff3f4;font:16px/1.4 system-ui,sans-serif;padding:0 14px 40px;max-width:760px;margin:auto}
+header{position:sticky;top:0;background:#0d191e;padding:14px 0 10px;display:flex;gap:8px}
+button{font:600 16px system-ui,sans-serif;color:#eff3f4;background:#1b313a;border:0;border-radius:10px;min-height:48px;padding:0 14px;cursor:pointer}
+button:active{background:#2b4d5a}button:focus-visible{outline:3px solid #f2b544;outline-offset:2px}header .i{flex:1;background:#f2b544;color:#0d191e}
+#e{min-height:23px;margin:2px 0 10px;color:#f2b544}
+#l{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+#l button{padding:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;font-weight:500;font-size:14px}
+#l img{width:100%;aspect-ratio:16/9;background:#15262d;display:block}#l span{padding:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style></head><body>
+<header><button class="i" id="i"></button><button id="m" data-d="-1">−</button><button id="s" data-d="0">🔇</button><button id="p" data-d="1">+</button></header>
+<p id="e" role="status"></p><div id="l"></div>
+<script>
+const T={es:{inicio:'Inicio',menos:'Bajar el volumen',mas:'Subir el volumen',mudo:'Silenciar',pin:'PIN de ',mal:'PIN incorrecto.',espera:'Demasiados intentos. Espera 30 segundos.',permiso:'Hay otra app abierta. Pulsa Inicio en el mando, o activa en la tele «Salir siempre al encender la tele».',no:'No se pudo abrir.',red:'La tele no responde. Mira que esté encendida y en el mismo wifi.',abre:n=>'Abriendo '+n+' en la tele'},
+ar:{inicio:'الرئيسية',menos:'خفض الصوت',mas:'رفع الصوت',mudo:'كتم الصوت',pin:'الرمز السري لـ ',mal:'الرمز السري خاطئ.',espera:'محاولات كثيرة. انتظر 30 ثانية.',permiso:'هناك تطبيق آخر مفتوح. اضغط زر الرئيسية في جهاز التحكم، أو فعّل في التلفاز «الظهور دائمًا عند تشغيل التلفاز».',no:'تعذّر الفتح.',red:'التلفاز لا يستجيب. تأكد من أنه يعمل وعلى الواي فاي نفسه.',abre:n=>'يُفتح '+n+' على التلفاز'}}[document.documentElement.lang];
+const ruta=location.pathname.replace(/\/$/,''),$=i=>document.getElementById(i),e=$('e');let borrar;
+const di=t=>{e.textContent=t;clearTimeout(borrar);borrar=setTimeout(()=>e.textContent='',5000)};
+const pide=async(c,ok)=>{try{const r=await fetch(ruta+c,{method:'POST'}),t=await r.text();if(r.ok){if(ok)di(ok);return}di(T[t]||T.no)}catch(z){di(T.red)}};
+$('i').textContent=T.inicio;$('i').onclick=()=>pide('/inicio');
+[['m','menos'],['s','mudo'],['p','mas']].forEach(([i,t])=>{$(i).setAttribute('aria-label',T[t]);$(i).onclick=()=>pide('/volumen?d='+$(i).dataset.d)});
+(async()=>{try{for(const a of await (await fetch(ruta+'/apps')).json()){const b=document.createElement('button'),i=new Image(),s=document.createElement('span');i.loading='lazy';i.alt='';i.src=ruta+'/cartel?p='+encodeURIComponent(a.p);s.dir='auto';s.textContent=(a.pin?'🔒 ':'')+a.n;b.append(i,s);
+ b.onclick=()=>{let q='';if(a.pin){const x=prompt(T.pin+a.n);if(!x)return;q='&pin='+encodeURIComponent(x)}pide('/abrir?p='+encodeURIComponent(a.p)+q,T.abre(a.n))};$('l').append(b)}}catch(z){di(T.red)}})();
+</script></body></html>

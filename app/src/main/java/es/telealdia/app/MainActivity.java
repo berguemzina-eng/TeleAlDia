@@ -7,7 +7,9 @@ import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -39,32 +41,28 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import org.json.JSONException;
 
 public class MainActivity extends Activity {
     static final String SECCION = "seccion";
-    private static final String ENFOCAR = "enfocar";
-    static final int INICIO = 0, ACTUALIZAR = 1, ACELERAR = 2, PANTALLA = 3, DISENO = 4, ANDROID = 5, FUENTES = 6, ACERCA = 7;
-    private static final String[] SECCIONES = {"Inicio", "Actualizar", "Acelerar", "Mi pantalla", "Diseño", "Android", "Fuentes", "Acerca de"};
+    private static final String ENFOCAR = "enfocar", MENSAJE = "mensaje";
+    static final int INICIO = 0, ACTUALIZAR = 1, ACELERAR = 2, PANTALLA = 3, DISENO = 4, ACERCA = 5, FUENTES = 6;
+    private static final String[] SECCIONES = {"Inicio", "Actualizar", "Acelerar", "Mi pantalla", "Diseño", "Acerca de"};
     private static final int[] ICONOS = {R.drawable.ic_inicio, R.drawable.ic_actualizar, R.drawable.ic_acelerar,
-            R.drawable.ic_pantalla, R.drawable.ic_diseno, R.drawable.ic_android, R.drawable.ic_fuentes, R.drawable.ic_acerca};
+            R.drawable.ic_pantalla, R.drawable.ic_diseno, R.drawable.ic_acerca};
 
     private final ExecutorService hilo = Executors.newSingleThreadExecutor();
     private final ExecutorService hiloIconos = Executors.newSingleThreadExecutor();
@@ -74,10 +72,13 @@ public class MainActivity extends Activity {
     private long fechaCargada;
     private boolean ocupado;
     private int seccion;
+    /** Si está a la vista, el móvil puede abrir otra app sin el permiso especial. */
+    static boolean visible;
     private List<Hallazgo> hallazgos;      // null: aún no se ha buscado
 
     private LinearLayout raiz, menu, contenido;
     private boolean pidiendoPin;
+    private String mensaje;
     private ScrollView desplaza;
     private TextView estado;
     private ProgressBar barra;
@@ -95,12 +96,13 @@ public class MainActivity extends Activity {
         TrabajoDiario.programar(this);
         raiz = new LinearLayout(this);
         raiz.setBackgroundColor(FONDO);
+        raiz.setLayoutDirection(Idioma.direccion());
 
-        menu = zona(View.FOCUS_RIGHT);
+        menu = zona(true);
         menu.setBackgroundColor(PANEL);
-        menu.setPadding(dp(36), dp(30), dp(16), dp(20));
+        menu.setPaddingRelative(dp(36), dp(30), dp(16), dp(20));
         TextView marca = texto("Tele al Día", 22, TEXTO, true);
-        marca.setPadding(dp(12), 0, 0, dp(20));
+        marca.setPaddingRelative(dp(12), 0, 0, dp(20));
         menu.addView(marca);
         for (int i = 0; i < SECCIONES.length; i++) {
             final int n = i;
@@ -116,8 +118,8 @@ public class MainActivity extends Activity {
         }
         raiz.addView(menu, new LinearLayout.LayoutParams(dp(220), -1));
 
-        LinearLayout derecha = zona(View.FOCUS_LEFT);
-        derecha.setPadding(dp(32), dp(32), dp(48), 0);
+        LinearLayout derecha = zona(false);
+        derecha.setPaddingRelative(dp(32), dp(32), dp(48), 0);
         desplaza = new ScrollView(this);
         desplaza.setFillViewport(false);
         desplaza.setClipToPadding(false);
@@ -140,8 +142,12 @@ public class MainActivity extends Activity {
         recargar();
         mostrar(getIntent().getIntExtra(SECCION, INICIO));
         principal.requestFocus();
+        mensaje = getIntent().getStringExtra(MENSAJE);
+        getIntent().removeExtra(MENSAJE);
         if (historial.caducado()) buscar(true);
     }
+
+    @Override protected void attachBaseContext(Context c) { super.attachBaseContext(Idioma.envolver(c)); }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
@@ -152,8 +158,14 @@ public class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
+        visible = true;
         // Abierta por el usuario, venga de donde venga: Mi pantalla no debe taparla.
         Encendido.elegido = true;
+    }
+
+    @Override protected void onStop() {
+        visible = false;
+        super.onStop();
     }
 
     @Override protected void onPause() {
@@ -176,6 +188,7 @@ public class MainActivity extends Activity {
             }, this::finish);
         }
         if (seccion == PANTALLA && !ocupado) { mostrar(PANTALLA); principal.requestFocus(); }
+        if (mensaje != null) { decir(mensaje, VERDE); mensaje = null; }
         // La búsqueda diaria pudo terminar mientras la app estaba en segundo plano.
         if (!ocupado && historial.fecha() > fechaCargada) {
             recargar();
@@ -197,7 +210,7 @@ public class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (seccion != INICIO) { mostrar(INICIO); principal.requestFocus(); }
+        if (seccion != INICIO) { mostrar(seccion == FUENTES ? ACERCA : INICIO); principal.requestFocus(); }
         else super.onBackPressed();
     }
 
@@ -212,9 +225,10 @@ public class MainActivity extends Activity {
         desplaza.scrollTo(0, 0);
         for (int i = 0; i < SECCIONES.length; i++) {
             TextView t = (TextView) menu.getChildAt(i + 1);
-            t.setTextColor(i == n ? ACENTO : TEXTO);
-            t.setCompoundDrawableTintList(ColorStateList.valueOf(i == n ? ACENTO : SUAVE));
-            t.setTypeface(null, i == n ? Typeface.BOLD : Typeface.NORMAL);
+            boolean es = i == Math.min(n, ACERCA);
+            t.setTextColor(es ? ACENTO : TEXTO);
+            t.setCompoundDrawableTintList(ColorStateList.valueOf(es ? ACENTO : SUAVE));
+            t.setTypeface(null, es ? Typeface.BOLD : Typeface.NORMAL);
         }
         switch (n) {
             case INICIO: inicio(); break;
@@ -222,7 +236,6 @@ public class MainActivity extends Activity {
             case ACELERAR: acelerar(); break;
             case PANTALLA: miPantalla(); break;
             case DISENO: diseno(); break;
-            case ANDROID: sistema(); break;
             case FUENTES: pantallaFuentes(); break;
             default: acerca();
         }
@@ -277,7 +290,7 @@ public class MainActivity extends Activity {
             t.addView(riel, p);
         }
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
-        if (fila.getChildCount() > 0) p.leftMargin = dp(12);
+        if (fila.getChildCount() > 0) p.setMarginStart(dp(12));
         fila.addView(t, p);
     }
 
@@ -329,17 +342,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void sistema() {
-        titulo("Android de la tele", "Tienes Android " + Build.VERSION.RELEASE + ", con parche de seguridad " + parche() + ".");
-        principal = boton("Buscar en Xiaomi", true, v -> abrir(
-                new Intent("android.settings.SYSTEM_UPDATE_SETTINGS"),
-                new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
-                new Intent(Settings.ACTION_SETTINGS)));
-        boton("Abrir Ajustes", false, v -> abrir(new Intent(Settings.ACTION_SETTINGS)));
-        parrafo("El sistema solo lo puede actualizar Xiaomi, porque va firmado con su clave. Este botón abre su buscador oficial: si hay una versión nueva para tu modelo, saldrá ahí.");
-        parrafo("Compilación: " + Build.DISPLAY);
-    }
-
     private void miPantalla() {
         titulo("Mi pantalla", "Una pantalla de inicio ligera: tus apps y la hora, sin anuncios ni recomendaciones.");
         principal = boton("Abrir mi pantalla", true, v -> startActivity(new Intent(this, Escritorio.class)));
@@ -373,7 +375,8 @@ public class MainActivity extends Activity {
         final String ciudad = new Tiempo(this).ciudad();
         fila("El tiempo", ciudad == null ? "Elegir ciudad" : ciudad, null, v -> elegirCiudad());
         final boolean pedido = Encendido.pedido(this), permitido = Encendido.permitido(this);
-        fila("Salir siempre al encender la tele", !pedido ? "Desactivado" : permitido ? "Activado" : "Falta el permiso", null, v -> {
+        fila("Mando desde el móvil", Mando.activo(this) ? "Activado" : "Desactivado", null, v -> mando());
+        TextView[] salir = fila("Salir siempre al encender la tele", !pedido ? "Desactivado" : permitido ? "Activado" : "Falta el permiso", null, v -> {
             Encendido.pedir(this, !pedido || !permitido);
             if (pedido && permitido) { volverAPantalla("Desactivado."); return; }
             if (permitido) { volverAPantalla("Listo. Saldrá Mi pantalla cada vez que enciendas la tele."); return; }
@@ -381,7 +384,8 @@ public class MainActivity extends Activity {
                     new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
                     new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
         });
-        if (pedido) fila("Registro de encendido", "Ver", null, v -> verRegistro());
+        // El registro solo sirve para buscar un fallo: queda escondido tras una pulsación larga.
+        ((View) salir[2].getParent()).setOnLongClickListener(v -> { verRegistro(); return true; });
         if (pedido && !permitido) {
             parrafo("Falta permitir a Tele al Día «Mostrar sobre otras aplicaciones» en Ajustes. Si tu tele no lo enseña, usa este comando ADB desde el móvil:");
             comando("appops set " + getPackageName() + " SYSTEM_ALERT_WINDOW allow");
@@ -393,6 +397,7 @@ public class MainActivity extends Activity {
                     new Intent(Intent.ACTION_MAIN).setClassName("com.android.tv.settings", "com.android.tv.settings.device.display.daydream.DaydreamActivity"),
                     new Intent(Settings.ACTION_DISPLAY_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
         });
+        fila("Copia de seguridad", "Guardar o recuperar", null, v -> copia());
         parrafo("Deja pulsado OK sobre una app para hacerla favorita, moverla, ponerle PIN, ocultarla o desinstalarla.");
         if (sola) {
             subtitulo("Recuperar la pantalla de Xiaomi");
@@ -409,21 +414,22 @@ public class MainActivity extends Activity {
                 + "\nApp de canales: " + (tele == null ? "?" : tele.activityInfo.packageName) + "\n\n" + Encendido.registro();
         TextView v = texto(t, 14, TEXTO, false);
         v.setTypeface(Typeface.MONOSPACE);
+        v.setTextDirection(View.TEXT_DIRECTION_LTR);
         v.setPadding(dp(24), dp(8), dp(24), dp(8));
         ScrollView s = new ScrollView(this);
         s.addView(v);
-        new AlertDialog.Builder(this).setTitle("Registro de encendido").setView(s).setPositiveButton("Cerrar", null).show();
+        new Dialogo(this).setTitle("Registro de encendido").setView(s).setPositiveButton("Cerrar", null).show();
     }
 
     private void elegirCiudad() {
         final EditText campo = new EditText(this);
-        campo.setHint("Nombre de la ciudad");
+        campo.setHint(Idioma.t("Nombre de la ciudad"));
         campo.setSingleLine(true);
         campo.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         LinearLayout caja = columna();
         caja.setPadding(dp(24), dp(12), dp(24), 0);
         caja.addView(campo);
-        AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle("El tiempo").setView(caja)
+        Dialogo b = new Dialogo(this).setTitle("El tiempo").setView(caja)
                 .setPositiveButton("Buscar", (d, n) -> buscarCiudad(campo.getText().toString()))
                 .setNegativeButton("Cancelar", null);
         if (new Tiempo(this).ciudad() != null) b.setNeutralButton("Quitar el tiempo", (d, n) -> { new Tiempo(this).quitar(); volverAPantalla("Hecho."); });
@@ -448,7 +454,7 @@ public class MainActivity extends Activity {
                     String[] textos = new String[lista.size()];
                     for (int i = 0; i < textos.length; i++) textos[i] = lista.get(i).nombre + "  ·  " + lista.get(i).detalle;
                     decir("", SUAVE);
-                    new AlertDialog.Builder(this).setTitle("¿Cuál es la tuya?").setItems(textos, (d, n) -> {
+                    new Dialogo(this).setTitle("¿Cuál es la tuya?").setItems(textos, (d, n) -> {
                         new Tiempo(this).elegir(lista.get(n));
                         volverAPantalla("Listo. El tiempo de " + lista.get(n).nombre + " saldrá junto a la hora.");
                     }).show();
@@ -462,7 +468,7 @@ public class MainActivity extends Activity {
             Pin.crear(this, () -> volverAPantalla("PIN guardado. Ajustes, Play Store y Tele al Día ya lo piden. Para otra app: deja pulsado OK sobre ella en Mi pantalla."));
             return;
         }
-        Pin.verificar(this, "Escribe tu PIN", () -> new AlertDialog.Builder(this).setTitle("PIN para niños")
+        Pin.verificar(this, "Escribe tu PIN", () -> new Dialogo(this).setTitle("PIN para niños")
                 .setItems(new String[] {"Cambiar el PIN",
                         Pin.ajustesCerrados(this) ? "No pedir PIN en Ajustes" : "Pedir PIN en Ajustes",
                         Pin.teleCerrada(this) ? "No pedir PIN en Tele al Día" : "Pedir PIN en Tele al Día", "Quitar el PIN de todo"}, (d, n) -> {
@@ -492,18 +498,15 @@ public class MainActivity extends Activity {
     private void comando(String t) {
         TextView v = texto(t, 16, ACENTO, false);
         v.setTypeface(Typeface.MONOSPACE);
+        v.setTextDirection(View.TEXT_DIRECTION_LTR);
         v.setPadding(dp(14), dp(9), dp(14), dp(9));
         v.setBackground(Estilo.caja(this, PANEL));
         contenido.addView(v, margen(-1, -2, 4));
     }
 
     private static String ip() {
-        try {
-            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces()))
-                for (InetAddress a : Collections.list(n.getInetAddresses()))
-                    if (a instanceof Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
-        } catch (IOException | RuntimeException e) { /* se indica abajo */ }
-        return "mírala en Información > Estado";
+        String ip = Web.ip();
+        return ip == null ? "mírala en Información > Estado" : ip;
     }
 
     private ComponentName aliasInicio() { return new ComponentName(getPackageName(), "es.telealdia.app.BotonInicio"); }
@@ -541,7 +544,7 @@ public class MainActivity extends Activity {
     }
 
     private void pantallaFuentes() {
-        titulo("Fuentes", "Añade una app que publique su APK en GitHub y la buscaremos también.");
+        titulo("Fuentes de las actualizaciones", "Añade una app que publique su APK en GitHub y la buscaremos también.");
         final EditText campo = new EditText(this);
         campo.setHint("usuario/proyecto");
         campo.setHintTextColor(SUAVE);
@@ -577,51 +580,180 @@ public class MainActivity extends Activity {
     }
 
     private void diseno() {
-        titulo("Diseño", "Elige el color de la app y el fondo de Mi pantalla.");
-        subtitulo("Color");
+        titulo("Diseño", "Elige el idioma, el color de la app y el fondo de Mi pantalla.");
+        contenido.addView(textoTal("Idioma  ·  اللغة", 19, TEXTO, true));
         LinearLayout f = hilera();
+        for (int i = 0; i < Idioma.CODIGOS.length; i++) idioma(f, i);
+        subtitulo("Color");
+        f = hilera();
         for (int i = 0; i < Estilo.TEMAS.length; i++)
             muestra(f, Estilo.TEMAS[i], Fondos.muestra(Estilo.COLORES[i], dp(120), dp(68)), Estilo.tema(this) == i, "tema", i);
+        final boolean noche = Estilo.prefs(this).getBoolean("noche", true);
+        View n = (View) fila("Colores más oscuros por la noche", noche ? "De 21:00 a 7:00" : "Desactivado", null,
+                v -> cambiarDiseno("noche", e -> e.putBoolean("noche", !noche)))[2].getParent();
+        if ("noche".equals(getIntent().getStringExtra(ENFOCAR))) principal = n;
         subtitulo("Fondo de Mi pantalla");
         f = hilera();
-        int fondos = Estilo.foto(this).exists() ? Fondos.NOMBRES.length : Fondos.NOMBRES.length - 1;
+        final File[] fotos = Fotos.lista(this);
+        int fondos = fotos.length > 0 ? Fondos.NOMBRES.length : Fondos.NOMBRES.length - 1;
         for (int i = 0; i < fondos; i++)
             muestra(f, Fondos.NOMBRES[i], Estilo.imagen(this, i, dp(100), dp(56), 40), Estilo.fondoElegido(this) == i, "fondo", i);
-        boton("Enviar una foto desde el móvil", false, v -> recibirFoto());
+        if (fotos.length > 0) {
+            subtitulo("Tus fotos (" + fotos.length + " de " + Fotos.MAXIMO + ")");
+            parrafo(fotos.length == 1 ? "Envía más y se irán turnando." : "Cambian solas cada 10 minutos, y cada minuto en el salvapantallas. Pulsa una para quitarla.");
+            for (int i = 0; i < fotos.length; i++) {
+                if (i % 6 == 0) f = hilera();
+                final File foto = fotos[i];
+                Bitmap mini = Fondos.foto(foto, Estilo.COLORES[0], dp(100), dp(56), -110);
+                if (mini != null) marco(f, "Foto " + (i + 1), mini, false, 100, 56, v -> new Dialogo(this).setTitle("¿Quitar esta foto?")
+                        .setPositiveButton("Quitar", (d, x) -> { foto.delete(); cambiarDiseno("fondo", e -> { }); })
+                        .setNegativeButton("Cancelar", null).show());
+            }
+        }
+        boton("Enviar fotos desde el móvil", false, v -> recibirFotos());
     }
 
-    private void recibirFoto() {
-        String ip = ip();
-        if (!Character.isDigit(ip.charAt(0))) { decir("La tele no está conectada a tu wifi.", ROJO); return; }
-        final Buzon buzon;
-        final AlertDialog[] ventana = new AlertDialog[1];
-        try (InputStream in = getAssets().open("enviar.html")) {
-            ByteArrayOutputStream b = new ByteArrayOutputStream();
-            byte[] t = new byte[8192];
-            for (int n; (n = in.read(t)) > 0; ) b.write(t, 0, n);
-            buzon = new Buzon(b.toByteArray(), new File(getCacheDir(), "foto.tmp"), Estilo.foto(this), () -> enPantalla(() -> {
-                ventana[0].dismiss();
-                Estilo.prefs(this).edit().putInt("fondo", Fondos.FOTO).apply();
-                getIntent().putExtra(SECCION, DISENO).putExtra(ENFOCAR, "fondo");
-                recreate();
-            }));
-        } catch (IOException e) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
-        String direccion = buzon.direccion(ip);
+    private void idioma(LinearLayout fila, final int n) {
+        boolean elegido = Idioma.CODIGOS[n].equals(Idioma.elegido(this));
+        TextView t = textoTal((elegido ? "✓ " : "") + Idioma.NOMBRES[n], 17, elegido ? ACENTO : TEXTO, elegido);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(20), dp(9), dp(20), dp(9));
+        t.setFocusable(true);
+        t.setBackground(fondo(FILA, FOCO, ACENTO));
+        t.setOnClickListener(v -> cambiarDiseno("idioma", e -> e.putString("idioma", Idioma.CODIGOS[n])));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        if (n > 0) p.setMarginStart(dp(12));
+        fila.addView(t, p);
+        if (principal == null || (elegido && "idioma".equals(getIntent().getStringExtra(ENFOCAR)))) principal = t;
+    }
+
+    /** Guarda un cambio de aspecto y vuelve a dibujar la app en esta misma sección. */
+    private void cambiarDiseno(String clave, Consumer<SharedPreferences.Editor> cambio) {
+        if (ocupado) { decir("Espera a que termine, o pulsa Parar.", SUAVE); return; }
+        SharedPreferences.Editor e = Estilo.prefs(this).edit();
+        cambio.accept(e);
+        e.apply();
+        getIntent().putExtra(SECCION, DISENO).putExtra(ENFOCAR, clave);
+        recreate();
+    }
+
+    // ---------- Desde el móvil ----------
+
+    /** Ventana con el código QR. El texto se puede cambiar mientras está abierta. */
+    private AlertDialog ventanaQr(String titulo, String pasos, String direccion, String cerrar, TextView[] texto, Runnable alCerrar) {
         LinearLayout caja = new LinearLayout(this);
         caja.setGravity(Gravity.CENTER_VERTICAL);
         caja.setPadding(dp(24), dp(16), dp(24), dp(8));
         ImageView qr = new ImageView(this);
         qr.setImageBitmap(dibujarQr(direccion));
-        qr.setContentDescription("Código QR");
+        qr.setContentDescription(Idioma.t("Código QR"));
         caja.addView(qr, new LinearLayout.LayoutParams(dp(190), dp(190)));
-        TextView t = texto("1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Elige la foto y envíala.\n\nSin cámara, escribe en el navegador:\n" + direccion, 16, TEXTO, false);
+        LinearLayout lado = columna();
+        lado.setPaddingRelative(dp(24), 0, 0, 0);
+        TextView t = texto(pasos, 16, TEXTO, false);
         t.setLineSpacing(0, 1.2f);
-        t.setPadding(dp(24), 0, 0, 0);
-        caja.addView(t, new LinearLayout.LayoutParams(dp(330), -2));
-        ventana[0] = new AlertDialog.Builder(this).setTitle("Tu foto de fondo").setView(caja).setNegativeButton("Cancelar", null).create();
-        ventana[0].setOnDismissListener(d -> buzon.cerrar());
-        ventana[0].show();
-        ventana[0].getWindow().setLayout(dp(620), -2);
+        lado.addView(t);
+        TextView otra = texto("Sin cámara, escribe en el navegador:", 14, SUAVE, false);
+        otra.setPadding(0, dp(12), 0, dp(2));
+        lado.addView(otra);
+        TextView enlace = textoTal(direccion, 15, ACENTO, false);
+        enlace.setTextDirection(View.TEXT_DIRECTION_LTR);
+        lado.addView(enlace);
+        caja.addView(lado, new LinearLayout.LayoutParams(dp(340), -2));
+        if (texto != null) texto[0] = t;
+        AlertDialog d = new Dialogo(this).setTitle(titulo).setView(caja).setNegativeButton(cerrar, null).create();
+        d.setOnDismissListener(x -> alCerrar.run());
+        d.show();
+        d.getWindow().setLayout(dp(630), -2);
+        return d;
+    }
+
+    private boolean sinWifi() {
+        if (Web.ip() != null) return false;
+        decir("La tele no está conectada a tu wifi.", ROJO);
+        return true;
+    }
+
+    private void recibirFotos() {
+        if (sinWifi()) return;
+        if (Fotos.lista(this).length >= Fotos.MAXIMO) { decir("El álbum está lleno. Quita alguna foto para añadir otra.", ROJO); return; }
+        final String pasos = "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Elige las fotos y envíalas.";
+        final AlertDialog[] ventana = new AlertDialog[1];
+        final TextView[] texto = new TextView[1];
+        final AtomicInteger recibidas = new AtomicInteger();
+        final Web web;
+        try {
+            web = new Web(8099, Web.clave(6), false, p -> {
+                if (p.metodo.equals("GET")) return Web.pagina(this, "enviar.html");
+                if (p.ruta.equals("/fin")) {
+                    enPantalla(() -> { if (ventana[0] != null) ventana[0].dismiss(); });
+                    return Web.Respuesta.texto("bien");
+                }
+                if (Fotos.lista(this).length >= Fotos.MAXIMO) return Web.Respuesta.error("lleno");
+                File temporal = File.createTempFile("foto", ".tmp", getCacheDir());
+                try {
+                    if (!p.guardar(temporal, 15 << 20) || !Fotos.anadir(this, temporal)) return Web.Respuesta.error("mal");
+                } finally { temporal.delete(); }
+                final int n = recibidas.incrementAndGet();
+                enPantalla(() -> texto[0].setText(Idioma.t(pasos) + "\n\n" + Idioma.t("Fotos recibidas: " + n)));
+                return Web.Respuesta.texto("bien");
+            });
+        } catch (IOException e) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
+        ventana[0] = ventanaQr("Tus fotos de fondo", pasos, web.direccion(), "Cerrar", texto, () -> {
+            web.cerrar();
+            if (recibidas.get() > 0) cambiarDiseno("fondo", e -> e.putInt("fondo", Fondos.FOTO));
+        });
+    }
+
+    private void copia() {
+        if (sinWifi()) return;
+        final AlertDialog[] ventana = new AlertDialog[1];
+        final Web web;
+        try {
+            web = new Web(8099, Web.clave(6), false, p -> {
+                if (p.metodo.equals("GET") && p.ruta.equals("/copia.zip")) {
+                    File f = new File(getCacheDir(), "copia.zip");
+                    Copia.guardar(this, f);
+                    Web.Respuesta r = Web.Respuesta.datos("application/zip", null);
+                    r.archivo = f;
+                    r.descarga = "tele-al-dia-" + LocalDate.now() + ".zip";
+                    return r;
+                }
+                if (p.metodo.equals("GET")) return Web.pagina(this, "copia.html");
+                File f = new File(getCacheDir(), "vuelta.zip");
+                try {
+                    if (!p.guardar(f, 200 << 20) || !Copia.recuperar(this, f)) return Web.Respuesta.error("mal");
+                } finally { f.delete(); }
+                enPantalla(() -> {
+                    if (ventana[0] != null) ventana[0].dismiss();
+                    getIntent().putExtra(SECCION, PANTALLA).putExtra(MENSAJE, "Copia recuperada. El PIN no va en la copia: sigue como estaba.");
+                    recreate();
+                });
+                return Web.Respuesta.texto("bien");
+            });
+        } catch (IOException e) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
+        ventana[0] = ventanaQr("Copia de seguridad", "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Guarda una copia en el móvil o recupera la que tengas.\n\nLleva favoritas, orden, diseño, ciudad y fotos. El PIN no.",
+                web.direccion(), "Cerrar", null, () -> {
+                    web.cerrar();
+                    new File(getCacheDir(), "copia.zip").delete();
+                });
+    }
+
+    private void mando() {
+        if (!Mando.activo(this)) { if (!sinWifi()) { Mando.activar(this, true); verMando(); } return; }
+        new Dialogo(this).setTitle("Mando desde el móvil").setItems(new String[] {"Ver el código QR", "Apagarlo"}, (d, n) -> {
+            if (n == 0) { if (!sinWifi()) verMando(); return; }
+            Mando.activar(this, false);
+            volverAPantalla("Apagado. Los enlaces guardados en los móviles ya no sirven.");
+        }).show();
+    }
+
+    private void verMando() {
+        String direccion = Mando.direccion(this);
+        if (direccion == null) { decir("No se pudo preparar el envío. Prueba otra vez.", ROJO); return; }
+        ventanaQr("Mando desde el móvil", "1. Conecta el móvil al mismo wifi.\n2. Lee el código con la cámara.\n3. Toca una app y se abre en la tele.\n\nGuarda la página en la pantalla de inicio del móvil. Si un día no abre, vuelve a leer el código.",
+                direccion, "Cerrar", null, () -> volverAPantalla(Encendido.permitido(this) ? "Listo. El móvil ya puede abrir tus apps."
+                        : "Listo. Para que funcione también con otra app abierta, activa «Salir siempre al encender la tele»."));
     }
 
     private static Bitmap dibujarQr(String texto) {
@@ -644,13 +776,21 @@ public class MainActivity extends Activity {
     }
 
     private void muestra(LinearLayout fila, String nombre, Bitmap imagen, boolean elegida, final String clave, final int n) {
+        boolean color = clave.equals("tema");
+        View caja = marco(fila, nombre, imagen, elegida, color ? 120 : 100, color ? 68 : 56, v -> cambiarDiseno(clave, e -> e.putInt(clave, n)));
+        if (elegida && clave.equals(getIntent().getStringExtra(ENFOCAR))) principal = caja;
+    }
+
+    /** Una imagen pequeña que se puede elegir, con su nombre debajo. */
+    private View marco(LinearLayout fila, String nombre, Bitmap imagen, boolean elegida, int ancho, int alto, View.OnClickListener accion) {
+        nombre = Idioma.t(nombre);
         LinearLayout todo = columna();
         FrameLayout caja = new FrameLayout(this);
         caja.setBackground(Estilo.caja(this, FILA));
         caja.setForeground(fondo(Color.TRANSPARENT, Color.TRANSPARENT, ACENTO));
         caja.setClipToOutline(true);
         caja.setFocusable(true);
-        caja.setContentDescription(nombre + (elegida ? ", elegido" : ""));
+        caja.setContentDescription(nombre + (elegida ? Idioma.t(", elegido") : ""));
         ImageView im = new ImageView(this);
         im.setImageBitmap(imagen);
         im.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -660,23 +800,16 @@ public class MainActivity extends Activity {
         linea.setStroke(dp(1), FOCO);
         borde.setBackground(linea);
         caja.addView(borde, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        caja.setOnClickListener(v -> {
-            if (ocupado) { decir("Espera a que termine, o pulsa Parar.", SUAVE); return; }
-            Estilo.prefs(this).edit().putInt(clave, n).apply();
-            // Se vuelve a dibujar con el diseño nuevo, en esta misma sección.
-            getIntent().putExtra(SECCION, DISENO).putExtra(ENFOCAR, clave);
-            recreate();
-        });
-        boolean color = clave.equals("tema");
-        todo.addView(caja, new LinearLayout.LayoutParams(-1, dp(color ? 68 : 56)));
-        TextView t = texto(elegida ? "✓ " + nombre : nombre, 14, elegida ? ACENTO : SUAVE, elegida);
+        caja.setOnClickListener(accion);
+        todo.addView(caja, new LinearLayout.LayoutParams(-1, dp(alto)));
+        TextView t = textoTal(elegida ? "✓ " + nombre : nombre, 14, elegida ? ACENTO : SUAVE, elegida);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         t.setPadding(0, dp(6), 0, 0);
         todo.addView(t);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(color ? 120 : 100), -2);
-        if (fila.getChildCount() > 0) p.leftMargin = dp(12);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(ancho), -2);
+        if (fila.getChildCount() > 0) p.setMarginStart(dp(12));
         fila.addView(todo, p);
-        if (principal == null || (elegida && clave.equals(getIntent().getStringExtra(ENFOCAR)))) principal = caja;
+        return caja;
     }
 
     private void acerca() {
@@ -687,12 +820,22 @@ public class MainActivity extends Activity {
             principal.requestFocus();
             buscar(false);
         });
+        subtitulo("El Android de la tele");
+        parrafo("Tienes Android " + Build.VERSION.RELEASE + ", con parche de seguridad " + parche() + ". Solo lo puede actualizar Xiaomi, porque va firmado con su clave. Si hay una versión nueva para tu modelo, saldrá en su buscador.");
+        boton("Buscar en Xiaomi", false, v -> abrir(
+                new Intent("android.settings.SYSTEM_UPDATE_SETTINGS"),
+                new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
+                new Intent(Settings.ACTION_SETTINGS)));
+        boton("Abrir Ajustes", false, v -> abrir(new Intent(Settings.ACTION_SETTINGS)));
+        parrafo("Compilación: " + Build.DISPLAY);
         subtitulo("Qué permisos usa");
-        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender. No dibuja nada encima de otras apps.");
+        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.");
         subtitulo("Privacidad");
-        parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. La foto de fondo va del móvil a la tele por tu wifi.");
+        parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Las fotos, la copia de seguridad y el mando van entre el móvil y la tele por tu wifi, sin salir a internet.");
         subtitulo("Datos del tiempo");
         parrafo("Open-Meteo.com, con licencia CC BY 4.0.");
+        subtitulo("Fuentes de las actualizaciones");
+        boton("Añadir o quitar fuentes", false, v -> { mostrar(FUENTES); principal.requestFocus(); });
         if (!BuildConfig.REPO.isEmpty()) {
             subtitulo("Código");
             parrafo("github.com/" + BuildConfig.REPO);
@@ -855,14 +998,14 @@ public class MainActivity extends Activity {
         barra.setProgress(0);
         barra.setVisibility(View.VISIBLE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (seccion <= ACTUALIZAR) ((Button) principal).setText(textoPrincipal());
+        if (seccion <= ACTUALIZAR) ((Button) principal).setText(Idioma.t(textoPrincipal()));
     }
 
     private void terminar() {
         ocupado = false;
         barra.setVisibility(View.INVISIBLE);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (seccion <= ACTUALIZAR) ((Button) principal).setText(textoPrincipal());
+        if (seccion <= ACTUALIZAR) ((Button) principal).setText(Idioma.t(textoPrincipal()));
     }
 
     /** Todo lo que sale de la app hacia Ajustes o Play Store pasa por aquí, y pide el PIN si está puesto. */
@@ -935,13 +1078,13 @@ public class MainActivity extends Activity {
         }
         if (h.instalable() && h.versionNueva != null) detalle += "  →  " + h.versionNueva;
         if (!h.nota.isEmpty()) detalle += "\n" + h.nota;
-        t[1].setText(detalle);
+        t[1].setText(Idioma.t(detalle));
         t[1].setVisibility(View.VISIBLE);
-        t[2].setText(derecha);
+        t[2].setText(Idioma.t(derecha));
         t[2].setTextColor(color);
     }
 
-    private void decir(String t, int color) { estado.setText(t); estado.setTextColor(color); }
+    private void decir(String t, int color) { estado.setText(Idioma.t(t)); estado.setTextColor(color); }
 
     private void titulo(String t, String sub) {
         contenido.addView(texto(t, 28, TEXTO, true));
@@ -973,7 +1116,7 @@ public class MainActivity extends Activity {
 
     private Button boton(String t, boolean fuerte, View.OnClickListener accion) {
         Button b = new Button(this);
-        b.setText(t);
+        b.setText(Idioma.t(t));
         b.setAllCaps(false);
         b.setTextSize(17);
         b.setTextColor(fuerte ? FONDO : TEXTO);
@@ -996,7 +1139,7 @@ public class MainActivity extends Activity {
         if (paquete != null) {
             final ImageView icono = new ImageView(this);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(34), dp(34));
-            p.rightMargin = dp(14);
+            p.setMarginEnd(dp(14));
             f.addView(icono, p);
             hiloIconos.execute(() -> {
                 try {
@@ -1013,13 +1156,16 @@ public class MainActivity extends Activity {
         izq.addView(a);
         izq.addView(d);
         f.addView(izq, new LinearLayout.LayoutParams(0, -2, 1));
-        r.setPadding(dp(16), 0, 0, 0);
+        r.setPaddingRelative(dp(16), 0, 0, 0);
         f.addView(r);
         contenido.addView(f, margen(-1, -2, 6));
         return new TextView[] {a, d, r};
     }
 
-    private TextView texto(String t, int sp, int color, boolean negrita) {
+    private TextView texto(String t, int sp, int color, boolean negrita) { return textoTal(Idioma.t(t), sp, color, negrita); }
+
+    /** Sin traducir. */
+    private TextView textoTal(String t, int sp, int color, boolean negrita) {
         TextView v = new TextView(this);
         v.setText(t);
         v.setTextSize(sp);
@@ -1028,14 +1174,15 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    /** Columna de la que el mando solo sale por un lado: derecha desde el menú, izquierda desde el contenido. */
-    private LinearLayout zona(final int salida) {
+    /** Columna de la que el mando solo sale hacia la otra: el menú está a la izquierda, o a la derecha en árabe. */
+    private LinearLayout zona(final boolean esMenu) {
+        final int salida = esMenu != Idioma.derechaAIzquierda() ? View.FOCUS_RIGHT : View.FOCUS_LEFT;
         LinearLayout l = new LinearLayout(this) {
             @Override public View focusSearch(View actual, int direccion) {
                 View v = super.focusSearch(actual, direccion);
                 if (v != null && dentro(v)) return v;
                 if (direccion != salida) return actual;
-                return salida == View.FOCUS_LEFT ? menu.getChildAt(seccion + 1) : principal;
+                return esMenu ? principal : menu.getChildAt(Math.min(seccion, ACERCA) + 1);
             }
 
             private boolean dentro(View v) {

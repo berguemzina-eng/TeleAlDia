@@ -27,6 +27,7 @@ final class Pin {
 
     private static int fallos;
     private static long bloqueadoHasta, abiertoHasta;
+    static final int BIEN = 0, MAL = 1, ESPERA = 2;
     static final String AJUSTES = "#ajustes", TELE = "#tele";
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("pin", Context.MODE_PRIVATE); }
@@ -94,23 +95,32 @@ final class Pin {
         }, () -> { }), () -> { });
     }
 
+    /** Comprueba un PIN sin ventana: BIEN, MAL o ESPERA. Tras 5 fallos hay que esperar 30 segundos. */
+    static synchronized int probar(Context c, String pin) {
+        if (espera() > 0) return ESPERA;
+        SharedPreferences p = prefs(c);
+        if (huella(p.getString("sal", ""), pin).equals(p.getString("huella", ""))) { fallos = 0; return BIEN; }
+        if (++fallos >= 5) { fallos = 0; bloqueadoHasta = SystemClock.elapsedRealtime() + 30000; }
+        return MAL;
+    }
+
+    private static long espera() { return bloqueadoHasta - SystemClock.elapsedRealtime(); }
+
     /** Pide el PIN y sigue solo si es correcto. Tras 5 fallos hay que esperar 30 segundos. */
     static void verificar(Activity a, String titulo, Runnable listo) { verificar(a, titulo, listo, () -> { }); }
 
     /** El último aviso llega si se cancela, si el PIN no es o si hay que esperar. */
     static void verificar(Activity a, String titulo, Runnable listo, Runnable no) {
-        long falta = bloqueadoHasta - SystemClock.elapsedRealtime();
+        long falta = espera();
         if (falta > 0) { avisar(a, "Demasiados intentos. Espera " + (falta / 1000 + 1) + " segundos."); no.run(); return; }
         teclado(a, titulo, pin -> {
-            SharedPreferences p = prefs(a);
-            if (huella(p.getString("sal", ""), pin).equals(p.getString("huella", ""))) { fallos = 0; listo.run(); return; }
-            if (++fallos >= 5) { fallos = 0; bloqueadoHasta = SystemClock.elapsedRealtime() + 30000; }
+            if (probar(a, pin) == BIEN) { listo.run(); return; }
             avisar(a, "PIN incorrecto");
             no.run();
         }, no);
     }
 
-    private static void avisar(Activity a, String t) { Toast.makeText(a, t, Toast.LENGTH_SHORT).show(); }
+    private static void avisar(Activity a, String t) { Idioma.aviso(a, t, Toast.LENGTH_SHORT); }
 
     /** Teclado grande para el mando. También valen las teclas numéricas, si el mando las tiene. */
     private static void teclado(Activity a, String titulo, Consumer<String> listo, Runnable cancelado) {
@@ -122,9 +132,11 @@ final class Pin {
         puntos.setTextSize(30);
         puntos.setTextColor(Estilo.ACENTO);
         puntos.setGravity(Gravity.CENTER);
+        // Las cifras van siempre de izquierda a derecha, también en árabe.
+        puntos.setTextDirection(View.TEXT_DIRECTION_LTR);
         puntos.setText("○ ○ ○ ○");
         todo.addView(puntos);
-        AlertDialog d = new AlertDialog.Builder(a).setTitle(titulo).setView(todo).create();
+        AlertDialog d = new Dialogo(a).setTitle(titulo).setView(todo).create();
         StringBuilder pin = new StringBuilder();
         Consumer<String> pulsar = t -> {
             if (t.equals("⌫")) { if (pin.length() > 0) pin.setLength(pin.length() - 1); }
@@ -139,6 +151,7 @@ final class Pin {
         for (String[] f : filas) {
             LinearLayout fila = new LinearLayout(a);
             fila.setGravity(Gravity.CENTER);
+            fila.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             for (String t : f) {
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Estilo.dp(a, 72), Estilo.dp(a, 48));
                 p.leftMargin = p.rightMargin = p.topMargin = p.bottomMargin = Estilo.dp(a, 4);
@@ -150,7 +163,7 @@ final class Pin {
                 b.setStateListAnimator(null);
                 b.setPadding(0, 0, 0, 0);
                 b.setBackground(Estilo.fondo(a, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
-                if (t.equals("⌫")) b.setContentDescription("Borrar");
+                if (t.equals("⌫")) b.setContentDescription(Idioma.t("Borrar"));
                 b.setOnClickListener(v -> pulsar.accept(t));
                 fila.addView(b, p);
                 if (primera == null) primera = b;

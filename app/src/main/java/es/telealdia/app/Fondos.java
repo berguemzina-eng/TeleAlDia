@@ -16,7 +16,7 @@ import java.util.Random;
 final class Fondos {
     private Fondos() {}
 
-    static final String[] NOMBRES = {"Liso", "Aurora", "Montañas", "Estrellas", "Mosaico", "Tu foto"};
+    static final String[] NOMBRES = {"Liso", "Aurora", "Montañas", "Estrellas", "Mosaico", "Tus fotos"};
     static final int FOTO = 5;
 
     static Bitmap crear(int tipo, int[] t, int w, int h) {
@@ -69,7 +69,7 @@ final class Fondos {
         float x = (w - original.getWidth() * k) / 2, y = (h - original.getHeight() * k) / 2;
         c.drawBitmap(original, null, new RectF(x, y, w - x, h - y), p);
         original.recycle();
-        p.setShader(new LinearGradient(0, 0, 0, h, alfa(t[0], Math.min(230, velo + 110)), alfa(t[0], velo), Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(0, 0, 0, h, alfa(t[0], Math.min(230, velo + 110)), alfa(t[0], Math.max(0, Math.min(230, velo))), Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         return b;
     }

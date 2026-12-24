@@ -3,9 +3,11 @@ package es.telealdia.app;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import java.io.File;
+import java.util.Calendar;
 import java.util.Objects;
 
 /** Colores y formas comunes. El tema elegido se carga al abrir cada pantalla. */
@@ -21,33 +23,58 @@ final class Estilo {
             {0xFF1A0E14, 0xFF27151E, 0xFF361D2A, 0xFF5B3147, 0xFFFFA48C},
             {0xFF0B0B0C, 0xFF171719, 0xFF232326, 0xFF414147, 0xFFFF9457},
     };
-    static final int TEXTO = 0xFFEFF3F4, SUAVE = 0xFFA6B5BB, VERDE = 0xFF7FD6A0, ROJO = 0xFFFF9A8A;
+    static final int VERDE = 0xFF7FD6A0, ROJO = 0xFFFF9A8A;
 
-    static int FONDO, PANEL, FILA, FOCO, ACENTO;
+    static int FONDO, PANEL, FILA, FOCO, ACENTO, TEXTO, SUAVE;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("diseno", Context.MODE_PRIVATE); }
 
     static int tema(Context c) { return Math.min(prefs(c).getInt("tema", 0), TEMAS.length - 1); }
 
-    static File foto(Context c) { return new File(c.getFilesDir(), "foto.jpg"); }
+    /** De 21:00 a 7:00 todo se oscurece, si no se ha quitado en Diseño. */
+    static boolean noche(Context c) {
+        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        return prefs(c).getBoolean("noche", true) && (h >= 21 || h < 7);
+    }
+
+    /** Los colores del tema elegido; de noche, más oscuros. */
+    static int[] colores(Context c) {
+        int[] t = COLORES[tema(c)].clone();
+        if (noche(c)) {
+            for (int i = 0; i < 4; i++) t[i] = atenuar(t[i], i == 3 ? .72f : .52f);
+            t[4] = atenuar(t[4], .82f);
+        }
+        return t;
+    }
+
+    private static int atenuar(int color, float k) {
+        return Color.rgb(Math.round(Color.red(color) * k), Math.round(Color.green(color) * k), Math.round(Color.blue(color) * k));
+    }
 
     static int fondoElegido(Context c) {
         int n = Math.min(prefs(c).getInt("fondo", 1), Fondos.NOMBRES.length - 1);
-        return n == Fondos.FOTO && !foto(c).exists() ? 1 : n;
+        return n == Fondos.FOTO && !Fotos.hay(c) ? 1 : n;
     }
 
     /** Un fondo con los colores del tema, o la foto. El velo oscurece la foto (0 a 255). */
     static Bitmap imagen(Context c, int tipo, int w, int h, int velo) {
-        int[] t = COLORES[tema(c)];
-        Bitmap b = tipo == Fondos.FOTO ? Fondos.foto(foto(c), t, w, h, velo) : null;
+        return imagen(c, tipo, tipo == Fondos.FOTO ? Fotos.actual(c) : null, w, h, velo);
+    }
+
+    static Bitmap imagen(Context c, int tipo, File foto, int w, int h, int velo) {
+        int[] t = colores(c);
+        Bitmap b = tipo == Fondos.FOTO && foto != null ? Fondos.foto(foto, t, w, h, velo + (noche(c) ? 60 : 0)) : null;
         return b != null ? b : Fondos.crear(tipo, t, w, h);
     }
 
     /** Resume el diseño elegido, para saber si cambió mientras una pantalla estaba detrás. */
-    static int marca(Context c) { return Objects.hash(tema(c), fondoElegido(c), foto(c).lastModified()); }
+    static int marca(Context c) { return Objects.hash(tema(c), fondoElegido(c), noche(c), Idioma.elegido(c)); }
 
     static void cargar(Context c) {
-        int[] t = COLORES[tema(c)];
+        int[] t = colores(c);
+        boolean noche = noche(c);
+        TEXTO = noche ? 0xFFCDD3D5 : 0xFFEFF3F4;
+        SUAVE = noche ? 0xFF8C999E : 0xFFA6B5BB;
         FONDO = t[0];
         PANEL = t[1];
         FILA = t[2];

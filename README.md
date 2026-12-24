@@ -5,8 +5,11 @@ App para Android TV que busca actualizaciones de las apps instaladas, comprueba 
 - **Google Play**: abre la tienda para las apps instaladas desde allí.
 - **F-Droid y GitHub**: descarga, comprueba procesador, versión de Android, firma y número de versión, e instala.
 - **Búsqueda diaria**: busca sola cada día y lo enseña al abrirla. No instala nada sin confirmar.
-- **Mi pantalla**: pantalla de inicio ligera, opcional: hora, tiempo (Open-Meteo), favoritas, HDMI y antena, foto de fondo enviada desde el móvil y PIN para las apps que elijas.
-- **Salvapantallas**: reloj con tus fondos.
+- **Mi pantalla**: pantalla de inicio ligera, opcional: hora, tiempo de tres días (Open-Meteo), estado de internet, favoritas, HDMI y antena, y PIN para las apps que elijas.
+- **Español y árabe**: se elige en Diseño. Los textos del código están en español y su traducción en `app/src/main/assets/ar.tsv`.
+- **Diseño**: colores, fondos, álbum de hasta 12 fotos enviadas desde el móvil y colores más oscuros de 21:00 a 7:00.
+- **Desde el móvil**: abrir apps de la tele y guardar o recuperar una copia de los ajustes, con un código QR y por la red de casa.
+- **Salvapantallas**: reloj con tus fondos o tus fotos.
 - **Android de la tele**: abre el buscador oficial de Xiaomi. Ninguna app puede instalar el sistema.
 
 El APK se compila solo con cada cambio y queda en **Releases → latest → TeleAlDia.apk**.

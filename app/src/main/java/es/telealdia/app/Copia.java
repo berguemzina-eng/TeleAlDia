@@ -1,0 +1,136 @@
+package es.telealdia.app;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Guarda y recupera los ajustes y las fotos en un ZIP. El PIN no se guarda: así la copia sirve
+ * también para empezar de nuevo si se olvida, y nadie puede sacarlo del archivo.
+ */
+final class Copia {
+    private Copia() {}
+
+    private static final int MAX_FOTO = 15 << 20;
+    /** Lo único que entra y sale: archivo de ajustes, clave y tipo (t texto, n número, b sí o no, l lista). */
+    private static final String[][] CLAVES = {
+            {"escritorio", "orden", "t"}, {"escritorio", "favoritas", "t"}, {"escritorio", "ocultas", "l"},
+            {"escritorio", "alEncender", "b"}, {"escritorio", "fabrica", "t"},
+            {"diseno", "tema", "n"}, {"diseno", "fondo", "n"}, {"diseno", "noche", "b"}, {"diseno", "idioma", "t"},
+            {"tiempo", "ciudad", "t"}, {"tiempo", "lat", "t"}, {"tiempo", "lon", "t"}, {"fuentes", "repos", "l"}};
+
+    static void guardar(Context c, File destino) throws IOException {
+        JSONObject todo = new JSONObject();
+        try {
+            for (String[] k : CLAVES) {
+                Object v = c.getSharedPreferences(k[0], Context.MODE_PRIVATE).getAll().get(k[1]);
+                if (v == null) continue;
+                if (v instanceof Set) {
+                    JSONArray a = new JSONArray();
+                    for (Object x : (Set<?>) v) a.put(x);
+                    v = a;
+                }
+                todo.put(k[0] + "." + k[1], v);
+            }
+        } catch (JSONException e) { throw new IOException(e); }
+        try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(destino))) {
+            z.putNextEntry(new ZipEntry("ajustes.json"));
+            z.write(todo.toString().getBytes(StandardCharsets.UTF_8));
+            for (File f : Fotos.lista(c)) {
+                z.putNextEntry(new ZipEntry("fotos/" + f.getName()));
+                try (InputStream in = new FileInputStream(f)) { pasar(in, z, Integer.MAX_VALUE); }
+            }
+        }
+    }
+
+    /** Comprueba primero toda la copia y solo entonces cambia algo. */
+    static boolean recuperar(Context c, File origen) {
+        File sala = new File(c.getCacheDir(), "copia");
+        vaciar(sala);
+        sala.mkdirs();
+        try {
+            JSONObject todo = null;
+            int fotos = 0;
+            try (ZipInputStream z = new ZipInputStream(new FileInputStream(origen))) {
+                for (ZipEntry e; (e = z.getNextEntry()) != null; ) {
+                    if (e.getName().equals("ajustes.json")) {
+                        ByteArrayOutputStream b = new ByteArrayOutputStream();
+                        pasar(z, b, 1 << 20);
+                        todo = new JSONObject(b.toString("UTF-8"));
+                    } else if (e.getName().matches("fotos/\\d{8}\\.jpg") && fotos < Fotos.MAXIMO) {
+                        // El nombre lo pone la app, no el archivo.
+                        File f = new File(sala, Fotos.nombre(fotos));
+                        try (OutputStream o = new FileOutputStream(f)) { pasar(z, o, MAX_FOTO); }
+                        if (Fotos.esImagen(f)) fotos++; else f.delete();
+                    }
+                }
+            }
+            if (todo == null) return false;
+            Map<String, SharedPreferences.Editor> cambios = new java.util.HashMap<>();
+            for (String[] k : CLAVES) {
+                SharedPreferences.Editor ed = cambios.get(k[0]);
+                if (ed == null) cambios.put(k[0], ed = c.getSharedPreferences(k[0], Context.MODE_PRIVATE).edit());
+                String nombre = k[0] + "." + k[1];
+                ed.remove(k[1]);
+                if (!todo.has(nombre)) continue;
+                switch (k[2]) {
+                    case "t": ed.putString(k[1], todo.getString(nombre)); break;
+                    case "n": ed.putInt(k[1], Math.max(0, todo.getInt(nombre))); break;
+                    case "b": ed.putBoolean(k[1], todo.getBoolean(nombre)); break;
+                    default: {
+                        Set<String> s = new TreeSet<>();
+                        JSONArray a = todo.getJSONArray(nombre);
+                        for (int i = 0; i < a.length(); i++) {
+                            String x = k[1].equals("repos") ? Logica.normalizarRepo(a.getString(i)) : a.getString(i);
+                            if (x != null) s.add(x);
+                        }
+                        ed.putStringSet(k[1], s);
+                    }
+                }
+            }
+            if (todo.has("tiempo.ciudad")) {
+                Double.parseDouble(todo.getString("tiempo.lat"));
+                Double.parseDouble(todo.getString("tiempo.lon"));
+            }
+            cambios.get("tiempo").remove("fecha").remove("dias");
+            for (SharedPreferences.Editor ed : cambios.values()) ed.commit();
+            for (File f : Fotos.lista(c)) f.delete();
+            File[] nuevas = sala.listFiles();
+            if (nuevas != null) for (File f : nuevas) f.renameTo(new File(Fotos.carpeta(c), f.getName()));
+            return true;
+        } catch (IOException | JSONException | RuntimeException e) {
+            return false;
+        } finally { vaciar(sala); }
+    }
+
+    private static void pasar(InputStream in, OutputStream out, int maximo) throws IOException {
+        byte[] b = new byte[32768];
+        int total = 0;
+        for (int n; (n = in.read(b)) > 0; ) {
+            if ((total += n) > maximo) throw new IOException("Demasiado grande");
+            out.write(b, 0, n);
+        }
+    }
+
+    private static void vaciar(File d) {
+        File[] f = d.listFiles();
+        if (f != null) for (File x : f) x.delete();
+        d.delete();
+    }
+}

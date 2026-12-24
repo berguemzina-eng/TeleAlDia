@@ -1,0 +1,292 @@
+Inicio	الرئيسية
+Actualizar	التحديثات
+Acelerar	تسريع التلفاز
+Mi pantalla	شاشتي
+Diseño	التصميم
+Acerca de	حول التطبيق
+Tu tele	تلفازك
+Ver 1 actualización	عرض تحديث واحد
+Ver {n} actualizaciones	عرض التحديثات ({n})
+1 actualización	تحديث واحد
+{n} actualizaciones	التحديثات: {n}
+Apps	التطبيقات
+Sin buscar	لم يتم البحث
+Al día	محدَّث
+1 pendiente	تحديث واحد
+{n} pendientes	تحديثات: {n}
+Se buscó {}	آخر بحث: {}
+hace poco	منذ قليل
+hace 1 día	منذ يوم
+hace {n} días	منذ {n} أيام
+Pulsa Buscar	اضغط زر البحث
+Almacenamiento	التخزين
+{} libres	{} متاحة
+Poco: borra alguna app	مساحة قليلة: احذف تطبيقًا
+de {}	من {}
+{} de {}	{} من {}
+Memoria	الذاكرة
+Android	أندرويد
+parche de seguridad {}	تصحيح الأمان {}
+{} (hace {n} mes)	{} (منذ شهر)
+{} (hace {n} meses)	{} (منذ {n} أشهر)
+{} (hace {n} años)	{} (منذ {n} سنوات)
+desconocido	غير معروف
+Procesador	المعالج
+64 bits	64 بت
+32 bits	32 بت
+Actualizar apps	تحديث التطبيقات
+Solo se ofrece lo que sirve para el procesador y el Android de esta tele.	لا يظهر هنا إلا ما يناسب معالج هذا التلفاز ونظامه.
+Actualizar las {n}	تحديث الكل ({n})
+Abrir Google Play (1 app suya)	فتح Google Play (تطبيق واحد)
+Abrir Google Play ({n} apps suyas)	فتح Google Play (تطبيقات: {n})
+No hay apps instaladas que comprobar.	لا توجد تطبيقات مثبتة للفحص.
+Acelerar la tele	تسريع التلفاز
+Memoria libre: {}	الذاكرة المتاحة: {}
+Espacio libre: {}	المساحة المتاحة: {}
+Opciones de desarrollador (animaciones a 0,5x)	خيارات المطوّر (الحركة 0,5x)
+Primero actívalas: en Información, pulsa 7 veces sobre Compilación.	فعّلها أولًا: في «Información» اضغط 7 مرات على «Compilación».
+Tus apps, de mayor a menor	تطبيقاتك من الأكبر إلى الأصغر
+Pulsa una para borrar su caché o desinstalarla. El tamaño no incluye sus datos.	اضغط على تطبيق لمسح ذاكرته المؤقتة أو إلغاء تثبيته. الحجم لا يشمل بياناته.
+Una pantalla de inicio ligera: tus apps y la hora, sin anuncios ni recomendaciones.	شاشة رئيسية خفيفة: تطبيقاتك والساعة، بلا إعلانات ولا اقتراحات.
+Abrir mi pantalla	افتح شاشتي
+Volver a la de Xiaomi	العودة إلى شاشة Xiaomi
+Cancelar	إلغاء
+Usarla como pantalla de inicio	اجعلها الشاشة الرئيسية
+Volver a mostrar lo oculto ({n})	إظهار المخفي ({n})
+Es la pantalla de inicio de tu tele: sale al encenderla y con el botón Inicio.	هي الشاشة الرئيسية لتلفازك: تظهر عند التشغيل وبزر الرئيسية.
+Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».	اضغط زر الرئيسية في جهاز التحكم، ثم اختر «Mi pantalla» وبعدها «Siempre».
+Falta un paso, desde el móvil	بقيت خطوة واحدة من الهاتف
+Esta tele reserva el botón Inicio para «{}». Desactívala con este comando ADB (IP de la tele: {}):	هذا التلفاز يخصص زر الرئيسية لـ «{}». عطّلها بأمر ADB هذا (عنوان IP للتلفاز: {}):
+Después espera medio minuto antes de apagar la tele.	ثم انتظر نصف دقيقة قبل إطفاء التلفاز.
+No la borra. Para recuperarla:	هذا لا يحذفها. لاستعادتها:
+Ajustes de Mi pantalla	إعدادات شاشتي
+El tiempo	الطقس
+Elegir ciudad	اختر المدينة
+Mando desde el móvil	التحكم من الهاتف
+Activado	مفعَّل
+Desactivado	معطَّل
+Desactivado.	تم التعطيل.
+Falta el permiso	ينقص الإذن
+Salir siempre al encender la tele	الظهور دائمًا عند تشغيل التلفاز
+Listo. Saldrá Mi pantalla cada vez que enciendas la tele.	تم. ستظهر شاشتي كلما شغّلت التلفاز.
+Falta permitir a Tele al Día «Mostrar sobre otras aplicaciones» en Ajustes. Si tu tele no lo enseña, usa este comando ADB desde el móvil:	يجب السماح لتطبيق Tele al Día بخيار «Mostrar sobre otras aplicaciones» في الإعدادات. إن لم يظهر في تلفازك فاستعمل أمر ADB هذا من الهاتف:
+PIN para niños	رمز سري للأطفال
+Salvapantallas con reloj	شاشة توقف بساعة
+Elegir en Ajustes	من الإعدادات
+En Ajustes: Preferencias del dispositivo > Salvapantallas > elige «Reloj de Tele al Día».	في الإعدادات: Preferencias del dispositivo ثم Salvapantallas ثم اختر «Reloj de Tele al Día».
+Copia de seguridad	نسخة احتياطية
+Guardar o recuperar	حفظ أو استعادة
+Deja pulsado OK sobre una app para hacerla favorita, moverla, ponerle PIN, ocultarla o desinstalarla.	اضغط مطولًا على OK فوق أي تطبيق لإضافته إلى المفضلة أو نقله أو قفله برمز أو إخفائه أو إلغاء تثبيته.
+Recuperar la pantalla de Xiaomi	استعادة شاشة Xiaomi
+Usa este comando ADB desde el móvil (IP de la tele: {}). Hazlo antes de desinstalar esta app.	استعمل أمر ADB هذا من الهاتف (عنوان IP للتلفاز: {}). افعل ذلك قبل إلغاء تثبيت هذا التطبيق.
+mírala en Información > Estado	تجده في Información ثم Estado
+Registro de encendido	سجل التشغيل
+Cerrar	إغلاق
+Nombre de la ciudad	اسم المدينة
+Buscar	بحث
+Quitar el tiempo	إزالة الطقس
+Hecho.	تم.
+Escribe el nombre de la ciudad.	اكتب اسم المدينة.
+Buscando {}…	جارٍ البحث عن {}…
+No encuentro esa ciudad. Prueba a escribirla de otra forma.	لم أجد هذه المدينة. جرّب كتابتها بطريقة أخرى.
+¿Cuál es la tuya?	أيها مدينتك؟
+Listo. El tiempo de {} saldrá junto a la hora.	تم. سيظهر طقس {} بجانب الساعة.
+PIN guardado. Ajustes, Play Store y Tele al Día ya lo piden. Para otra app: deja pulsado OK sobre ella en Mi pantalla.	حُفظ الرمز. تطلبه الآن الإعدادات وPlay Store وTele al Día. لقفل تطبيق آخر: اضغط مطولًا على OK فوقه في شاشتي.
+Escribe tu PIN	اكتب الرمز السري
+Cambiar el PIN	تغيير الرمز
+No pedir PIN en Ajustes	عدم طلب الرمز في الإعدادات
+Pedir PIN en Ajustes	طلب الرمز في الإعدادات
+No pedir PIN en Tele al Día	عدم طلب الرمز في Tele al Día
+Pedir PIN en Tele al Día	طلب الرمز في Tele al Día
+Quitar el PIN de todo	إزالة الرمز من كل شيء
+PIN cambiado.	تغيّر الرمز.
+Ajustes pedirá el PIN.	ستطلب الإعدادات الرمز.
+Ajustes ya no pide el PIN.	لم تعد الإعدادات تطلب الرمز.
+Tele al Día pedirá el PIN.	سيطلب Tele al Día الرمز.
+Tele al Día ya no pide el PIN.	لم يعد Tele al Día يطلب الرمز.
+PIN quitado.	أُزيل الرمز.
+Antes recupera la de Xiaomi desde el móvil: pm enable {}. Si no, la tele se quedaría sin inicio.	استعد أولًا شاشة Xiaomi من الهاتف: pm enable {}. وإلا بقي التلفاز بلا شاشة رئيسية.
+Hecho. El botón Inicio abre la pantalla de Xiaomi.	تم. زر الرئيسية يفتح شاشة Xiaomi.
+Listo. Pulsa Inicio en el mando para verla.	تم. اضغط زر الرئيسية في جهاز التحكم لرؤيتها.
+Fuentes de las actualizaciones	مصادر التحديثات
+Añade una app que publique su APK en GitHub y la buscaremos también.	أضف تطبيقًا ينشر ملف APK على GitHub وسنبحث عن تحديثاته أيضًا.
+Añadir	إضافة
+Escríbelo así: usuario/proyecto	اكتبه هكذا: usuario/proyecto
+{} añadido. Ve a Actualizar y pulsa Buscar.	أُضيف {}. اذهب إلى التحديثات واضغط بحث.
+Añade solo proyectos en los que confíes: la app comprueba que el APK sea compatible, no que sea seguro.	أضف فقط المشاريع التي تثق بها: التطبيق يتأكد من توافق الملف، لا من سلامته.
+Pulsa para quitar	اضغط للإزالة
+{} quitado.	أُزيل {}.
+Ya incluidas	مضافة مسبقًا
+F-Droid, para cualquier app instalada fuera de Google Play.	F-Droid، لأي تطبيق مثبت من خارج Google Play.
+Elige el idioma, el color de la app y el fondo de Mi pantalla.	اختر اللغة ولون التطبيق وخلفية شاشتي.
+Color	اللون
+Noche	ليلي
+Océano	محيط
+Bosque	غابة
+Granate	عنابي
+Grafito	رمادي داكن
+Colores más oscuros por la noche	ألوان أغمق في الليل
+De 21:00 a 7:00	من 21:00 إلى 7:00
+Fondo de Mi pantalla	خلفية شاشتي
+Liso	سادة
+Aurora	شفق
+Montañas	جبال
+Estrellas	نجوم
+Mosaico	زخرفة
+Tus fotos	صورك
+Tus fotos ({n} de {n})	صورك ({n} من {n})
+Envía más y se irán turnando.	أرسل صورًا أخرى لتتناوب على الشاشة.
+Cambian solas cada 10 minutos, y cada minuto en el salvapantallas. Pulsa una para quitarla.	تتغير وحدها كل 10 دقائق، وكل دقيقة في شاشة التوقف. اضغط على صورة لإزالتها.
+Foto {n}	صورة {n}
+¿Quitar esta foto?	هل تزيل هذه الصورة؟
+Quitar	إزالة
+, elegido	، محدد
+Enviar fotos desde el móvil	إرسال صور من الهاتف
+Espera a que termine, o pulsa Parar.	انتظر حتى ينتهي، أو اضغط إيقاف.
+Código QR	رمز QR
+Sin cámara, escribe en el navegador:	بدون كاميرا، اكتب في المتصفح:
+La tele no está conectada a tu wifi.	التلفاز غير متصل بالواي فاي.
+El álbum está lleno. Quita alguna foto para añadir otra.	الألبوم ممتلئ. أزل صورة لتضيف غيرها.
+1. Conecta el móvil al mismo wifi.	1. صِل الهاتف بالواي فاي نفسه.
+2. Lee el código con la cámara.	2. وجّه الكاميرا إلى الرمز.
+3. Elige las fotos y envíalas.	3. اختر الصور وأرسلها.
+Fotos recibidas: {n}	الصور المستلمة: {n}
+No se pudo preparar el envío. Prueba otra vez.	تعذّر التجهيز. حاول مرة أخرى.
+Tus fotos de fondo	صور الخلفية
+Copia recuperada. El PIN no va en la copia: sigue como estaba.	استُعيدت النسخة. الرمز السري ليس فيها، وبقي كما كان.
+3. Guarda una copia en el móvil o recupera la que tengas.	3. احفظ نسخة في الهاتف أو استعد نسخة لديك.
+Lleva favoritas, orden, diseño, ciudad y fotos. El PIN no.	تشمل المفضلة والترتيب والتصميم والمدينة والصور، ولا تشمل الرمز السري.
+Ver el código QR	عرض رمز QR
+Apagarlo	إيقافه
+Apagado. Los enlaces guardados en los móviles ya no sirven.	تم الإيقاف. الروابط المحفوظة في الهواتف لم تعد تعمل.
+3. Toca una app y se abre en la tele.	3. المس تطبيقًا فيُفتح على التلفاز.
+Guarda la página en la pantalla de inicio del móvil. Si un día no abre, vuelve a leer el código.	احفظ الصفحة على شاشة هاتفك. إن لم تفتح يومًا فامسح الرمز من جديد.
+Listo. El móvil ya puede abrir tus apps.	تم. يستطيع الهاتف الآن فتح تطبيقاتك.
+Listo. Para que funcione también con otra app abierta, activa «Salir siempre al encender la tele».	تم. ليعمل أيضًا وتطبيق آخر مفتوح، فعّل «الظهور دائمًا عند تشغيل التلفاز».
+Buscar una versión nueva	البحث عن نسخة جديدة
+Ya se está buscando.	البحث جارٍ.
+El Android de la tele	نظام أندرويد في التلفاز
+Tienes Android {}, con parche de seguridad {}. Solo lo puede actualizar Xiaomi, porque va firmado con su clave. Si hay una versión nueva para tu modelo, saldrá en su buscador.	لديك أندرويد {} مع تصحيح الأمان {}. لا يستطيع تحديثه إلا Xiaomi لأنه موقَّع بمفتاحها. إن وُجدت نسخة جديدة لجهازك فستظهر في أداة البحث لديها.
+Buscar en Xiaomi	البحث لدى Xiaomi
+Abrir Ajustes	فتح الإعدادات
+Compilación: {}	رقم الإصدار: {}
+Qué permisos usa	الأذونات المستعملة
+Internet y estado de la red: para buscar y descargar actualizaciones.	الإنترنت وحالة الشبكة: للبحث عن التحديثات وتنزيلها.
+Instalar apps: para actualizar. Android te pide confirmar cada una.	تثبيت التطبيقات: للتحديث. يطلب أندرويد تأكيدك في كل مرة.
+Mostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.	الظهور فوق التطبيقات الأخرى: اختياري، فقط لتظهر شاشتي عند التشغيل وليفتح الهاتف التطبيقات. لا يرسم شيئًا فوق التطبيقات الأخرى.
+Privacidad	الخصوصية
+Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.	بلا حسابات ولا إعلانات ولا إحصاءات. لمعرفة النسخ الجديدة يسأل GitHub وF-Droid عن التطبيقات التي ليست من Google Play، ويصل اسم كل تطبيق منها إلى F-Droid.
+Si pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Las fotos, la copia de seguridad y el mando van entre el móvil y la tele por tu wifi, sin salir a internet.	إذا فعّلت الطقس تتلقى Open-Meteo الإحداثيات التقريبية للمدينة التي تختارها، لا موقع التلفاز. الصور والنسخة الاحتياطية والتحكم تنتقل بين الهاتف والتلفاز عبر الواي فاي دون الخروج إلى الإنترنت.
+Datos del tiempo	بيانات الطقس
+Open-Meteo.com, con licencia CC BY 4.0.	Open-Meteo.com، برخصة CC BY 4.0.
+Añadir o quitar fuentes	إضافة مصادر أو إزالتها
+Código	الشيفرة المصدرية
+Parar	إيقاف
+Buscar actualizaciones	البحث عن تحديثات
+Parando…	جارٍ الإيقاف…
+Búsqueda parada.	توقف البحث.
+No hay actualizaciones que instalar.	لا توجد تحديثات للتثبيت.
+1 app por actualizar.	تطبيق واحد يحتاج إلى تحديث.
+{n} apps por actualizar.	تطبيقات تحتاج إلى تحديث: {n}.
+No se pudieron comprobar {n}.	تعذّر فحص {n}.
+Permite a «Tele al Día» instalar apps, vuelve aquí y repite.	اسمح لتطبيق «Tele al Día» بتثبيت التطبيقات، ثم عد إلى هنا وكرر.
+En la ventana de Android: pulsa Instalar y, al terminar, Abrir.	في نافذة أندرويد: اضغط «Instalar»، وعند الانتهاء «Abrir».
+Parado.	توقف.
+1 app instalada.	ثُبّت تطبيق واحد.
+{n} apps instaladas.	التطبيقات المثبتة: {n}.
+1 no se pudo: mira el motivo en la lista.	تعذّر تطبيق واحد: انظر السبب في القائمة.
+{n} no se pudieron: mira el motivo en la lista.	تعذّر {n}: انظر السبب في القائمة.
+Descargando {}: {} de {}	جارٍ تنزيل {}: {} من {}
+Descargando {}: {}	جارٍ تنزيل {}: {}
+Comprobando que {} sirve para esta tele…	جارٍ التأكد من أن {} يناسب هذا التلفاز…
+Comprobando {}…	جارٍ فحص {}…
+No se pudo preparar la instalación	تعذّر تجهيز التثبيت
+Pulsa Instalar y, al terminar, Abrir	اضغط «Instalar»، وعند الانتهاء «Abrir»
+Confirma la instalación de {} en la ventana de Android.	أكّد تثبيت {} في نافذة أندرويد.
+Recién instalada	ثُبّت الآن
+No se pudo descargar ({})	تعذّر التنزيل ({})
+Algo falló al instalar	حدث خطأ أثناء التثبيت
+Esta tele no permite abrir esa pantalla desde aquí. Búscala en Ajustes.	لا يسمح هذا التلفاز بفتح تلك الشاشة من هنا. ابحث عنها في الإعدادات.
+Sin instalar	غير مثبت
+Versión {}	النسخة {}
+Versión {}  →  {}	النسخة {}  ←  {}
+Sin instalar  →  {}	غير مثبت  ←  {}
+última publicada	آخر نسخة منشورة
+Instalar	تثبيت
+Otra firma	توقيع مختلف
+No compatible	غير متوافق
+Sin comprobar	لم يُفحص
+Sin fuente	بلا مصدر
+La actualiza Google Play	يحدّثه Google Play
+El autor no publica un APK para el procesador de esta tele	لا ينشر المطوّر ملف APK لمعالج هذا التلفاز
+Lista para instalar	جاهز للتثبيت
+Repositorio privado o sin APK publicado en Releases	المستودع خاص أو بلا ملف APK منشور
+GitHub pide esperar; prueba dentro de una hora	يطلب GitHub الانتظار؛ حاول بعد ساعة
+GitHub respondió con error {n}	ردّ GitHub بخطأ {n}
+Sin fuente conocida. Si está en GitHub, añádela en Acerca de > Fuentes	بلا مصدر معروف. إن كان على GitHub فأضفه من حول التطبيق ثم المصادر
+Sin fuente conocida. Si está en GitHub, añádela en Fuentes	بلا مصدر معروف. إن كان على GitHub فأضفه من حول التطبيق ثم المصادر
+F-Droid respondió con error {n}	ردّ F-Droid بخطأ {n}
+Tele al Día {}	Tele al Día {}
+Ajustes	الإعدادات
+PIN para abrir {}	الرمز السري لفتح {}
+PIN para cambiar {}	الرمز السري لتعديل {}
+{}, con PIN	{}، برمز سري
+Se ha cortado internet	انقطع الإنترنت
+Internet ha vuelto	عاد الإنترنت
+Sin internet	لا إنترنت
+Con internet	متصل بالإنترنت
+Quitar de favoritas	إزالة من المفضلة
+Añadir a favoritas	إضافة إلى المفضلة
+Mover al principio	نقل إلى البداية
+Quitar el PIN de esta app	إزالة الرمز من هذا التطبيق
+Pedir PIN para abrirla	طلب الرمز لفتحه
+Ocultar	إخفاء
+Información y desinstalar	معلومات وإلغاء التثبيت
+PIN guardado. {} lo pedirá al abrirse, igual que Ajustes, Play Store y Tele al Día.	حُفظ الرمز. سيُطلب عند فتح {}، وكذلك الإعدادات وPlay Store وTele al Día.
+Para recuperarla: Tele al Día, Mi pantalla	لاستعادته: Tele al Día ثم شاشتي
+Para recuperarlo: Tele al Día, Mi pantalla	لاستعادته: Tele al Día ثم شاشتي
+No se puede abrir	تعذّر الفتح
+Televisión	التلفزيون
+Favoritas	المفضلة
+Entradas	المداخل
+Ocultar este botón	إخفاء هذا الزر
+Hoy	اليوم
+Despejado	صافٍ
+Casi despejado	شبه صافٍ
+Nubes y claros	غائم جزئيًا
+Nublado	غائم
+Niebla	ضباب
+Llovizna	رذاذ
+Lluvia	مطر
+Chubascos	زخات مطر
+Nieve	ثلج
+Tormenta	عاصفة رعدية
+Elige un PIN de 4 cifras	اختر رمزًا من 4 أرقام
+Repite el PIN	أعد كتابة الرمز
+No coinciden. Prueba otra vez.	الرمزان غير متطابقين. حاول مرة أخرى.
+Demasiados intentos. Espera {n} segundos.	محاولات كثيرة. انتظر {n} ثانية.
+PIN incorrecto	الرمز خاطئ
+Borrar	مسح
+Cancelado	أُلغي
+El instalador no respondió	لم يستجب المثبِّت
+La tele no dejó abrir el instalador	لم يسمح التلفاز بفتح المثبِّت
+Cancelada en el instalador	أُلغي من المثبِّت
+La tele bloqueó la instalación	منع التلفاز التثبيت
+No es compatible con esta tele	غير متوافق مع هذا التلفاز
+Falta espacio en la tele	لا توجد مساحة كافية في التلفاز
+El archivo no es válido	الملف غير صالح
+No se pudo instalar	تعذّر التثبيت
+Enlace no seguro	رابط غير آمن
+La tele no tiene internet o le falla el DNS	لا إنترنت في التلفاز أو هناك خلل في DNS
+La conexión tardó demasiado	استغرق الاتصال وقتًا طويلًا
+Conexión segura rechazada: mira si la fecha y la hora de la tele son correctas	رُفض الاتصال الآمن: تأكد من صحة تاريخ التلفاز ووقته
+Falló la conexión a internet	فشل الاتصال بالإنترنت
+La respuesta no se entendió ({})	رد غير مفهوم ({})
+Respuesta demasiado grande	الرد كبير جدًا
+Falta espacio: hacen falta unos {} libres	المساحة لا تكفي: يلزم نحو {}
+La descarga se cortó	انقطع التنزيل
+Firmada por otro autor: habría que desinstalar la actual primero	موقَّع من مطوّر آخر: يجب إلغاء تثبيت الحالي أولًا
+El archivo descargado está dañado	الملف المنزَّل تالف
+Es para otro procesador, no para el de esta tele	لمعالج آخر، لا لمعالج هذا التلفاز
+Necesita un Android más nuevo que el {}	يحتاج إلى أندرويد أحدث من {}
+El archivo es de otra app ({})	الملف لتطبيق آخر ({})
