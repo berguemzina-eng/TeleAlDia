@@ -352,8 +352,10 @@ public class MainActivity extends Activity {
         fila("El tiempo", ciudad == null ? "Elegir ciudad" : ciudad, null, v -> elegirCiudad());
         fila("PIN para niños", Pin.activo(this) ? "Activado" : "Desactivado", null, v -> ajustarPin());
         fila("Salvapantallas con reloj", "Elegir en Ajustes", null, v -> {
-            decir("Elige «Reloj de Tele al Día» en la lista de salvapantallas.", ACENTO);
-            abrir(new Intent(Settings.ACTION_DREAM_SETTINGS), new Intent(Settings.ACTION_DISPLAY_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
+            decir("En Ajustes: Preferencias del dispositivo > Salvapantallas > elige «Reloj de Tele al Día».", ACENTO);
+            abrir(new Intent(Settings.ACTION_DREAM_SETTINGS),
+                    new Intent(Intent.ACTION_MAIN).setClassName("com.android.tv.settings", "com.android.tv.settings.device.display.daydream.DaydreamActivity"),
+                    new Intent(Settings.ACTION_DISPLAY_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
         });
         parrafo("Deja pulsado OK sobre una app para hacerla favorita, moverla, ponerle PIN, ocultarla o desinstalarla.");
     }
@@ -570,7 +572,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout hilera() {
         LinearLayout f = new LinearLayout(this);
-        f.setPadding(0, dp(8), 0, dp(4));
+        f.setPadding(0, dp(8), 0, dp(12));
         contenido.addView(f);
         return f;
     }
