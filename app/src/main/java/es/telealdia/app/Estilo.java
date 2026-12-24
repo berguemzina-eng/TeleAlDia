@@ -2,8 +2,11 @@ package es.telealdia.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import java.io.File;
+import java.util.Objects;
 
 /** Colores y formas comunes. El tema elegido se carga al abrir cada pantalla. */
 final class Estilo {
@@ -26,10 +29,22 @@ final class Estilo {
 
     static int tema(Context c) { return Math.min(prefs(c).getInt("tema", 0), TEMAS.length - 1); }
 
-    static int fondoElegido(Context c) { return Math.min(prefs(c).getInt("fondo", 1), Fondos.NOMBRES.length - 1); }
+    static File foto(Context c) { return new File(c.getFilesDir(), "foto.jpg"); }
+
+    static int fondoElegido(Context c) {
+        int n = Math.min(prefs(c).getInt("fondo", 1), Fondos.NOMBRES.length - 1);
+        return n == Fondos.FOTO && !foto(c).exists() ? 1 : n;
+    }
+
+    /** Un fondo con los colores del tema, o la foto. El velo oscurece la foto (0 a 255). */
+    static Bitmap imagen(Context c, int tipo, int w, int h, int velo) {
+        int[] t = COLORES[tema(c)];
+        Bitmap b = tipo == Fondos.FOTO ? Fondos.foto(foto(c), t, w, h, velo) : null;
+        return b != null ? b : Fondos.crear(tipo, t, w, h);
+    }
 
     /** Resume el diseño elegido, para saber si cambió mientras una pantalla estaba detrás. */
-    static int marca(Context c) { return tema(c) * 100 + fondoElegido(c); }
+    static int marca(Context c) { return Objects.hash(tema(c), fondoElegido(c), foto(c).lastModified()); }
 
     static void cargar(Context c) {
         int[] t = COLORES[tema(c)];

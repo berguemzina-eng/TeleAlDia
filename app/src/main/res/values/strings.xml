@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Tele al Día</string>
     <string name="mi_pantalla">Mi pantalla</string>
+    <string name="salvapantallas">Reloj de Tele al Día</string>
 </resources>
