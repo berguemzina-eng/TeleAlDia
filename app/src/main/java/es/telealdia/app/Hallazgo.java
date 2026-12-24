@@ -18,6 +18,7 @@ final class Hallazgo {
     String marca;            // identifica esta descarga concreta
     Estado estado = Estado.SIN_FUENTE;
     String nota = "";
+    boolean enSistema;       // la está instalando la ventana de Android, no esta app
 
     boolean instalable() {
         return (estado == Estado.ACTUALIZAR || estado == Estado.NUEVA) && !enlaces.isEmpty();

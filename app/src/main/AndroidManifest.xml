@@ -90,6 +90,12 @@
             </intent-filter>
         </service>
 
+        <provider
+            android:name=".ArchivoPropio"
+            android:authorities="${applicationId}.propia"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <receiver android:name=".ReceptorInstalacion" android:exported="false" />
     </application>
 </manifest>
