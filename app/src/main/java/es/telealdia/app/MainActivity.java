@@ -317,7 +317,8 @@ public class MainActivity extends Activity {
         String quien = inicio == null ? "" : inicio.activityInfo.packageName;
         boolean mia = getPackageName().equals(quien);
         final boolean activa = botonInicioActivo();
-        boton(mia ? "Volver a la de Xiaomi" : activa ? "Cancelar" : "Usarla como pantalla de inicio", false, v -> usarComoInicio(!activa));
+        boolean sola = mia && !hayOtroInicio();
+        if (!sola) boton(mia ? "Volver a la de Xiaomi" : activa ? "Cancelar" : "Usarla como pantalla de inicio", false, v -> usarComoInicio(!activa));
         final int ocultas = Escritorio.ocultas(Escritorio.prefs(this)).size();
         if (ocultas > 0) boton(ocultas == 1 ? "Volver a mostrar 1 app oculta" : "Volver a mostrar " + ocultas + " apps ocultas", false, v -> {
             Escritorio.prefs(this).edit().remove("ocultas").apply();
@@ -326,6 +327,10 @@ public class MainActivity extends Activity {
         });
         if (mia) {
             parrafo("Es la pantalla de inicio de tu tele: sale al encenderla y con el botón Inicio.");
+            if (sola) {
+                parrafo("Para recuperar la de Xiaomi, usa este comando ADB desde el móvil (IP de la tele: " + ip() + "). Hazlo antes de desinstalar esta app.");
+                comando("pm enable " + deFabrica());
+            }
         } else if (activa && "android".equals(quien)) {
             parrafo("Pulsa Inicio en el mando, elige «Mi pantalla» y después «Siempre».");
         } else if (activa && inicio != null) {
@@ -333,11 +338,16 @@ public class MainActivity extends Activity {
             parrafo("Esta tele reserva el botón Inicio para «" + inicio.loadLabel(getPackageManager())
                     + "». Desactívala con este comando ADB (IP de la tele: " + ip() + "):");
             comando("pm disable-user --user 0 " + quien);
+            parrafo("Después espera medio minuto antes de apagar la tele.");
+            Escritorio.prefs(this).edit().putString("fabrica", quien).apply();
             parrafo("No la borra. Para recuperarla:");
             comando("pm enable " + quien);
         }
         parrafo("Deja pulsado OK sobre una app para moverla al principio, ocultarla o desinstalarla.");
     }
+
+    /** La pantalla de inicio que traía la tele, recordada antes de desactivarla. */
+    private String deFabrica() { return Escritorio.prefs(this).getString("fabrica", "com.google.android.tvlauncher"); }
 
     private void comando(String t) {
         TextView v = texto(t, 16, ACENTO, false);
@@ -377,7 +387,7 @@ public class MainActivity extends Activity {
 
     private void usarComoInicio(boolean si) {
         if (!si && !hayOtroInicio()) {
-            decir("Antes recupera la de Xiaomi desde el móvil: pm enable com.google.android.tvlauncher. Si no, la tele se quedaría sin inicio.", ROJO);
+            decir("Antes recupera la de Xiaomi desde el móvil: pm enable " + deFabrica() + ". Si no, la tele se quedaría sin inicio.", ROJO);
             return;
         }
         getPackageManager().setComponentEnabledSetting(aliasInicio(), si
