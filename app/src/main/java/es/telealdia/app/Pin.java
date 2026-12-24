@@ -107,6 +107,7 @@ final class Pin {
         View primera = null;
         for (String[] f : filas) {
             LinearLayout fila = new LinearLayout(a);
+            fila.setGravity(Gravity.CENTER);
             for (String t : f) {
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Estilo.dp(a, 72), Estilo.dp(a, 48));
                 p.leftMargin = p.rightMargin = p.topMargin = p.bottomMargin = Estilo.dp(a, 4);
