@@ -46,6 +46,7 @@ public class Teclado extends InputMethodService {
     private final TextView[][] teclas = new TextView[5][];
     private String[][] plano = LETRAS;
     private boolean mayusculas;
+    private int diseno;
     private int fila = 1, columna;
 
     static String id(Context c) { return c.getPackageName() + "/.Teclado"; }
@@ -88,7 +89,9 @@ public class Teclado extends InputMethodService {
     @Override public boolean onEvaluateInputViewShown() { super.onEvaluateInputViewShown(); return true; }
 
     @Override public View onCreateInputView() {
+        Idioma.envolver(this);
         Estilo.cargar(this);
+        diseno = Estilo.marca(this);
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -124,6 +127,8 @@ public class Teclado extends InputMethodService {
     @Override public void onStartInputView(EditorInfo i, boolean otraVez) {
         super.onStartInputView(i, otraVez);
         if (otraVez) return;
+        // El servicio vive mucho: si cambió el idioma o el color, se dibuja de nuevo.
+        if (diseno != Estilo.marca(this)) setInputView(onCreateInputView());
         int tipo = i.inputType & InputType.TYPE_MASK_CLASS, var = i.inputType & InputType.TYPE_MASK_VARIATION;
         boolean latino = tipo != InputType.TYPE_CLASS_TEXT || var == InputType.TYPE_TEXT_VARIATION_URI || var == InputType.TYPE_TEXT_VARIATION_PASSWORD
                 || var == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS || var == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD;
