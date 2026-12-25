@@ -37,7 +37,8 @@ final class Copia {
             {"diseno", "tema", "n"}, {"diseno", "fondo", "n"}, {"diseno", "noche", "b"}, {"diseno", "idioma", "t"}, {"diseno", "letra", "n"}, {"diseno", "album", "n"}, {"diseno", "iconos", "n"}, {"escritorio", "secciones", "t"},
             {"cumples", "lista", "t"},
             {"diseno", "hijri", "b"}, {"diseno", "hijriDias", "n"}, {"diseno", "fiestas", "b"},
-            {"enlaces", "lista", "t"}, {"recordatorios", "lista", "t"}, {"ninos", "apps", "l"},
+            {"enlaces", "lista", "t"}, {"recordatorios", "lista", "t"}, {"citas", "lista", "t"}, {"escritorio", "nota", "t"},
+            {"aperturas", "lista", "t"}, {"aperturas", "alEncender", "t"}, {"ninos", "apps", "l"},
             {"tiempo", "ciudad", "t"}, {"tiempo", "lat", "t"}, {"tiempo", "lon", "t"}, {"fuentes", "repos", "l"}};
 
     static void guardar(Context c, File destino) throws IOException {
@@ -139,7 +140,7 @@ final class Copia {
             File[] viejas = Cumples.carpeta(c).listFiles(), retratos = salaCumples.listFiles();
             if (viejas != null) for (File f : viejas) f.delete();
             if (retratos != null) for (File f : retratos) if (Fotos.esImagen(f)) f.renameTo(new File(Cumples.carpeta(c), f.getName()));
-            Recordatorios.programar(c);
+            Timbre.programar(c);
             return true;
         } catch (IOException | JSONException | RuntimeException e) {
             return false;

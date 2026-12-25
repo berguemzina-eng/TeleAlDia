@@ -1,12 +1,9 @@
 package es.telealdia.app;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.AudioManager;
-import android.os.Build;
 import android.os.PowerManager;
 import android.widget.Toast;
 import java.util.Locale;
@@ -44,12 +41,7 @@ final class Cuenta {
         long ahora = System.currentTimeMillis(), a = prefs(c).getLong(COCINA, 0), b = prefs(c).getLong(DORMIR, 0);
         long toca = a > 0 ? a : Long.MAX_VALUE;
         if (b > 0) toca = Math.min(toca, !prefs(c).getBoolean("avisado", false) && b - AVISO > ahora ? b - AVISO : b);
-        AlarmManager am = c.getSystemService(AlarmManager.class);
-        PendingIntent p = PendingIntent.getBroadcast(c, 10, new Intent(c, Timbre.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (toca == Long.MAX_VALUE) { am.cancel(p); return; }
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, toca, p);
-        else am.set(AlarmManager.RTC, toca, p);
+        Timbre.poner(c, 10, toca);
     }
 
     static synchronized void revisar(Context c) {

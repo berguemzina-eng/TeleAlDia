@@ -51,6 +51,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -68,8 +69,8 @@ public class MainActivity extends Activity {
     private static final String[][] GRUPOS = {
             {"Lo que se ve", "Tiempo, fecha hijri, orden y salvapantallas"},
             {"Desde el móvil", "Mando, enlaces, wifi, escribir y copia"},
-            {"La familia", "Recordatorios, cumpleaños, modo niños y PIN"},
-            {"Al encender la tele", "Salir siempre y pantalla de Xiaomi"}};
+            {"La familia", "Citas, nota, recordatorios, cumpleaños, modo niños y PIN"},
+            {"Al encender la tele", "Salir siempre y abrir apps solas"}};
     static final int INICIO = 0, ACTUALIZAR = 1, ACELERAR = 2, PANTALLA = 3, ALBUM = 4, DISENO = 5, ACERCA = 6, FUENTES = 7;
     private static final String[] SECCIONES = {"Inicio", "Actualizar", "Acelerar", "Mi pantalla", "Álbum", "Diseño", "Acerca de"};
     private static final int[] ICONOS = {R.drawable.ic_inicio, R.drawable.ic_actualizar, R.drawable.ic_acelerar,
@@ -458,6 +459,8 @@ public class MainActivity extends Activity {
     }
 
     private void laFamilia() {
+        fila("Citas de la familia", String.valueOf(Citas.lista(this).size()), null, v -> citas());
+        fila("Nota en la pantalla", Escritorio.nota(this).isEmpty() ? "Escribir" : "Cambiar", null, v -> nota());
         fila("Recordatorios", String.valueOf(Recordatorios.lista(this).size()), null, v -> recordatorios());
         fila("Cumpleaños", String.valueOf(Cumples.lista(this).size()), null, v -> cumples());
         fila("Modo niños", Ninos.activo(this) ? "Activado" : "Desactivado", null, v -> ninos());
@@ -480,6 +483,13 @@ public class MainActivity extends Activity {
             parrafo("Falta permitir a Tele al Día «Mostrar sobre otras aplicaciones» en Ajustes. Si tu tele no lo enseña, usa este comando ADB desde el móvil:");
             comando("appops set " + getPackageName() + " SYSTEM_ALERT_WINDOW allow");
         }
+        final Apps.Ficha elegida = Aperturas.alEncender(this) == null ? null : Apps.buscar(this, Aperturas.alEncender(this));
+        fila("Abrir una app al encender", elegida == null ? "Ninguna" : Idioma.literal(elegida.nombre), null, v -> elegirApp(elegida != null, f -> {
+            Aperturas.alEncender(this, f == null ? null : f.paquete);
+            volverAPantalla(f == null ? "Hecho." : pedido ? "Listo. Se abrirá al encender la tele. Si tocas el mando antes, no se abre."
+                    : "Listo. Activa también «Salir siempre al encender la tele» para que funcione bien.");
+        }));
+        fila("Abrir apps a su hora", String.valueOf(Aperturas.lista(this).size()), null, v -> aperturas());
         ResolveInfo inicio = inicioActual();
         boolean sola = inicio != null && getPackageName().equals(inicio.activityInfo.packageName) && !hayOtroInicio();
         if (sola) {
@@ -508,6 +518,67 @@ public class MainActivity extends Activity {
             Enlaces.quitar(this, l.get(n).url);
             volverAPantalla("Enlace quitado.");
         }).setNegativeButton("Cerrar", null).show();
+    }
+
+    private void citas() {
+        final List<Citas.Cita> l = Citas.lista(this);
+        if (l.isEmpty()) { decir("Se añaden desde el móvil: abre «Mando desde el móvil» y toca Recordatorios.", ACENTO); return; }
+        String[] t = new String[l.size()];
+        for (int i = 0; i < t.length; i++) t[i] = Idioma.literal(Citas.linea(l.get(i)));
+        new Dialogo(this).setTitle("Pulsa una para quitarla").setItems(t, (d, n) -> {
+            Citas.quitar(this, l.get(n).id);
+            volverAPantalla("Cita quitada.");
+        }).setNegativeButton("Cerrar", null).show();
+    }
+
+    private void nota() {
+        escribir("Nota en la pantalla", Escritorio.nota(this), t -> {
+            Escritorio.nota(this, t);
+            volverAPantalla(t.trim().isEmpty() ? "Nota quitada." : "Guardado.");
+        });
+    }
+
+    /** Solo las que se pueden abrir sin PIN. Null: ninguna. */
+    private void elegirApp(final boolean hayUna, final Consumer<Apps.Ficha> listo) {
+        final List<Apps.Ficha> l = Apps.listar(this);
+        l.removeIf(f -> Apps.cerrada(this, f));
+        String[] t = new String[l.size() + (hayUna ? 1 : 0)];
+        if (hayUna) t[0] = "Ninguna";
+        for (int i = 0; i < l.size(); i++) t[i + (hayUna ? 1 : 0)] = Idioma.literal(l.get(i).nombre);
+        new Dialogo(this).setTitle("Elige la app").setItems(t, (d, n) -> listo.accept(hayUna && n == 0 ? null : l.get(n - (hayUna ? 1 : 0))))
+                .setNegativeButton("Cancelar", null).show();
+    }
+
+    private void aperturas() {
+        final List<Aperturas.Apertura> l = Aperturas.lista(this);
+        final boolean cabe = l.size() < Aperturas.MAXIMO;
+        final int antes = cabe ? 1 : 0;
+        String[] t = new String[l.size() + antes];
+        if (cabe) t[0] = "Añadir";
+        for (int i = 0; i < l.size(); i++) {
+            Apps.Ficha f = Apps.buscar(this, l.get(i).paquete);
+            t[i + antes] = "Quitar" + "  ·  " + Idioma.cifras(l.get(i).hhmm()) + "  ·  " + Idioma.literal(f == null ? l.get(i).paquete : f.nombre)
+                    + (l.get(i).diaria ? "  ·  cada día" : "");
+        }
+        new Dialogo(this).setTitle("Abrir apps a su hora").setItems(t, (d, n) -> {
+            if (cabe && n == 0) { elegirApp(false, this::elegirHora); return; }
+            Aperturas.quitar(this, l.get(n - antes).id);
+            volverAPantalla("Hecho.");
+        }).setNegativeButton("Cerrar", null).show();
+    }
+
+    private void elegirHora(final Apps.Ficha f) {
+        String[] horas = new String[24], minutos = new String[12];
+        for (int i = 0; i < 24; i++) horas[i] = Idioma.cifras(String.format(Locale.ROOT, "%02d:00", i));
+        new Dialogo(this).setTitle("¿A qué hora?").setItems(horas, (d, h) -> {
+            for (int i = 0; i < 12; i++) minutos[i] = Idioma.cifras(String.format(Locale.ROOT, "%02d:%02d", h, i * 5));
+            new Dialogo(this).setTitle("¿A qué hora?").setItems(minutos, (x, m) ->
+                new Dialogo(this).setTitle("¿Cuándo?").setItems(new String[] {"Cada día", "Solo una vez"}, (y, n) -> {
+                    Aperturas.anadir(this, f.paquete, h, m * 5, n == 0);
+                    volverAPantalla(Encendido.permitido(this) ? "Listo. La tele tiene que estar encendida a esa hora."
+                            : "Para que funcione con otra app abierta, activa «Salir siempre al encender la tele».");
+                }).show()).show();
+        }).setNegativeButton("Cancelar", null).show();
     }
 
     private void recordatorios() {
@@ -851,15 +922,19 @@ public class MainActivity extends Activity {
     }
 
     private void nombrar(final File foto) {
+        escribir("Nombre de la foto", Fotos.nombreDe(this, foto), t -> { Fotos.nombrar(this, foto, t); verAlbum(); });
+    }
+
+    private void escribir(String titulo, String texto, Consumer<String> listo) {
         final EditText campo = new EditText(this);
-        campo.setText(Fotos.nombreDe(this, foto));
+        campo.setText(texto);
         campo.setSingleLine(true);
         campo.setImeOptions(EditorInfo.IME_ACTION_DONE);
         LinearLayout caja = columna();
         caja.setPadding(dp(24), dp(12), dp(24), 0);
         caja.addView(campo);
-        final Runnable guardar = () -> { Fotos.nombrar(this, foto, campo.getText().toString()); verAlbum(); };
-        final AlertDialog d = new Dialogo(this).setTitle("Nombre de la foto").setView(caja)
+        final Runnable guardar = () -> listo.accept(campo.getText().toString());
+        final AlertDialog d = new Dialogo(this).setTitle(titulo).setView(caja)
                 .setPositiveButton("Guardar", (x, n) -> guardar.run()).setNegativeButton("Cancelar", null).show();
         campo.setOnEditorActionListener((v, accion, tecla) -> {
             if (accion != EditorInfo.IME_ACTION_DONE && tecla == null) return false;

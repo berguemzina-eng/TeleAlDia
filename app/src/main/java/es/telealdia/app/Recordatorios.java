@@ -1,11 +1,7 @@
 package es.telealdia.app;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 import android.os.PowerManager;
 import android.widget.Toast;
 import java.time.Instant;
@@ -103,13 +99,7 @@ final class Recordatorios {
     static synchronized void programar(Context c) {
         long primero = Long.MAX_VALUE;
         for (Nota n : lista(c)) primero = Math.min(primero, n.cuando);
-        AlarmManager am = c.getSystemService(AlarmManager.class);
-        PendingIntent p = PendingIntent.getBroadcast(c, 9, new Intent(c, Timbre.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (primero == Long.MAX_VALUE) { am.cancel(p); return; }
-        // RTC no despierta la tele: con la pantalla apagada se espera a que la enciendan.
-        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, primero, p);
-        else am.set(AlarmManager.RTC, primero, p);
+        Timbre.poner(c, 9, primero);
     }
 
     /** Enseña los que ya tocan. Con la pantalla apagada no hace nada: se vuelve a mirar al encenderla. */

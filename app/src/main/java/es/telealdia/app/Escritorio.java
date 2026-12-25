@@ -61,6 +61,17 @@ public class Escritorio extends Activity {
         if (e != null) e.runOnUiThread(() -> { if (!e.isDestroyed()) { e.ponerDia(); e.cargar(); } });
     }
 
+    /** Mi pantalla se ve y no tiene nada delante. */
+    static boolean despejada() { return aLaVista != null && aLaVista.hasWindowFocus(); }
+
+    /** La nota fija de la casa; vacía si no hay. */
+    static String nota(Context c) { return prefs(c).getString("nota", ""); }
+
+    static void nota(Context c, String t) {
+        t = t == null ? "" : t.trim();
+        prefs(c).edit().putString("nota", t.substring(0, Math.min(140, t.length()))).apply();
+    }
+
     /** Las cuatro secciones en el orden elegido, aunque lo guardado esté incompleto. */
     static List<String> orden(Context c) {
         List<String> l = Apps.lista(prefs(c), "secciones");
@@ -99,7 +110,7 @@ public class Escritorio extends Activity {
     private String pintado = "", ultima = "";
     private View primera;
     private int diseno;
-    private TextView hijri, saludo;
+    private TextView hijri, saludo, nota, citas;
     private boolean ninos;
     private View salidaNinos;
 
@@ -199,6 +210,11 @@ public class Escritorio extends Activity {
         saludo.setTypeface(null, Typeface.BOLD);
         saludo.setPadding(dp(48), dp(4), dp(48), 0);
         raiz.addView(saludo);
+        LinearLayout papeles = new LinearLayout(this);
+        papeles.setPadding(dp(48), dp(6), dp(48), 0);
+        papeles.addView(nota = papel(R.drawable.ic_nota), new LinearLayout.LayoutParams(0, -1, 1));
+        papeles.addView(citas = papel(R.drawable.ic_cita), new LinearLayout.LayoutParams(0, -1, 1));
+        raiz.addView(papeles);
         ponerDia();
 
         desplaza = new ScrollView(this);
@@ -265,6 +281,35 @@ public class Escritorio extends Activity {
             t.append(t.length() > 0 ? "   ·   " : "").append(Idioma.t("Feliz cumpleaños, " + Idioma.literal(x.nombre)));
         saludo.setText(t);
         saludo.setVisibility(t.length() == 0 ? View.GONE : View.VISIBLE);
+        String n = ninos ? "" : nota(this), q = ninos ? "" : Citas.resumen(this);
+        nota.setText(n);
+        nota.setVisibility(n.isEmpty() ? View.GONE : View.VISIBLE);
+        citas.setText(q);
+        citas.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+        ((LinearLayout.LayoutParams) citas.getLayoutParams()).setMarginStart(n.isEmpty() ? 0 : dp(16));
+    }
+
+    /** Un papelito bajo la hora: la nota fija o las citas. */
+    private TextView papel(int icono) {
+        TextView t = new TextView(this);
+        t.setTextSize(16);
+        t.setTextColor(Estilo.TEXTO);
+        t.setMaxLines(2);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding(dp(16), dp(9), dp(16), dp(9));
+        t.setBackground(Estilo.caja(this, Estilo.PANEL));
+        t.setCompoundDrawablePadding(dp(12));
+        t.setCompoundDrawablesRelativeWithIntrinsicBounds(icono, 0, 0, 0);
+        t.setCompoundDrawableTintList(ColorStateList.valueOf(Estilo.ACENTO));
+        return t;
+    }
+
+    /** Quien toca el mando ya está eligiendo: no se le abre nada solo. */
+    @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int k = e.getKeyCode();
+        if (k != android.view.KeyEvent.KEYCODE_VOLUME_UP && k != android.view.KeyEvent.KEYCODE_VOLUME_DOWN) Encendido.yaNoAbrir();
+        return super.dispatchKeyEvent(e);
     }
 
     private void pedirTiempo() {
