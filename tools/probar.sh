@@ -22,15 +22,15 @@ pkg(){ adb shell dumpsys activity activities | grep -m1 -oE 'mResumedActivity.* 
 reloj(){ adb shell cmd alarm set-time $(date -d "$1" +%s)000 2>&1 | grep -v '^$'; sleep 1; echo "hora tele $(adb shell date '+%F %H:%M:%S')"; }
 YT=com.google.android.youtube.tv
 ab(){ adb shell am start -n "$1" >/dev/null 2>&1; sleep 2; }
-adb logcat -G 8M; adb install anterior.apk; adb shell appops set $A SYSTEM_ALERT_WINDOW allow; hora Europe/Madrid; ab $A/.MainActivity; adb shell pm enable $A/$A.BotonInicio >/dev/null; mide 1.62
-adb install -r TeleAlDia.apk; mide nueva; adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0; adb shell pm disable-user --user 0 $L; ir 3; toca corto "Usarla como"; ir 5; toca corto "العربية"; LADO=DPAD_LEFT; sleep 2
+adb logcat -G 8M; adb install anterior.apk; adb shell appops set $A SYSTEM_ALERT_WINDOW allow; hora Europe/Madrid; ab $A/.MainActivity; adb shell pm disable-user --user 0 $L; ir 3; toca corto "Usarla como"; mide 1.62
+adb install -r TeleAlDia.apk; mide nueva; adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0; adb shell pm disable-user --user 0 $L; ir 5; toca corto "العربية"; LADO=DPAD_LEFT; sleep 2
 ir 3; busca "عند تشغيل"; busca "الظهور دائم"; ir 3; busca "من الهاتف"; toca corto "التحكم من"; foto 01-qr 1; enlace; UM=$U; t BACK
 hora Europe/Madrid; adb logcat -c; reloj "2026-12-27 17:58:00 +0100"
 t HOME; sleep 5; t DPAD_CENTER; sleep 1
 c -X POST --data-urlencode "t=المفاتيح عند الجارة" $UM/nota; c -X POST --data-urlencode "t=طبيب سارة" -d "f=2026-12-28" -d "h=11:30" $UM/cita
 for p in $YT com.google.android.music; do c -X POST "$UM/abrir?p=$p"; sleep 6; c -X POST $UM/inicio; sleep 2; done; quien "inicio"; foto 03-inicio 2; t DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; foto 06-abajo 1
-toca largo "Play Games"; foto 07-menu 1; toca corto "المفضلة"; sleep 2; foto 08-favoritas 2; toca largo "Play Store"; toca corto "المفضلة"; sleep 2; foto 08b-favoritas 1; t DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP; foto 09-arriba 1; t DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; foto 10-abajo 1
-ir 3; foto 11-ajustes 1; baja 3; foto 12-ajustes 1; ir 5; foto 13-diseno 1
+toca largo "Play Games"; foto 07-menu 1; toca corto "إضافة إلى"; sleep 2; foto 08-favoritas 2; toca largo "Play Store"; toca corto "إضافة إلى"; sleep 2; foto 08b-favoritas 1; t DPAD_UP DPAD_UP DPAD_UP DPAD_UP DPAD_UP; foto 09-arriba 1; t DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; foto 10-abajo 1
+toca largo "Play Games"; toca corto "إزالة من"; sleep 2; foto 11-quitada 1
 adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | grep -c telealdia
 echo "SIN TRADUCIR:"; adb logcat -d | grep SinTraducir | sed 's/.*SinTraducir *: //' | sort | uniq -c | sort -rn | head -30
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | grep -v svc | grep -A12 -B2 telealdia | head -40
