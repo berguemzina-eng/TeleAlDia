@@ -833,11 +833,21 @@ public class Escritorio extends Activity {
         t.setCompoundDrawablePadding(dp(12));
         t.setFocusable(true);
         t.setBackground(Estilo.fondo(this, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
-        t.setOnFocusChangeListener((v, si) -> Estilo.crecer(v, si, 1.04f));
+        t.setOnFocusChangeListener((v, si) -> { Estilo.crecer(v, si, 1.04f); if (si) arriba(v); });
         t.setOnClickListener(accion);
         if (larga != null) t.setOnLongClickListener(larga);
         if (primera == null) primera = t;
         return t;
+    }
+
+    /** En la primera fila se sube del todo, para que se vea también su título. */
+    private void arriba(final View v) {
+        v.post(() -> {
+            if (!v.isAttachedToWindow() || !v.hasFocus()) return;
+            android.graphics.Rect r = new android.graphics.Rect(0, 0, v.getWidth(), v.getHeight());
+            rejilla.offsetDescendantRectToMyCoords(v, r);
+            if (r.top < dp(60)) desplaza.smoothScrollTo(0, 0);
+        });
     }
 
     private View cartel(final Apps.Ficha f, final String donde, int alto) {
@@ -875,6 +885,7 @@ public class Escritorio extends Activity {
         nombre.setPadding(0, dp(5), 0, 0);
         caja.setOnFocusChangeListener((v, si) -> {
             Estilo.crecer(v, si, 1.09f);
+            if (si) arriba(v);
             nombre.animate().alpha(si ? 1f : .7f).translationY(si ? dp(4) : 0).setDuration(170).start();
         });
         caja.setOnClickListener(v -> { ultima = donde + "/" + f.paquete; entrar(f); });
@@ -903,7 +914,7 @@ public class Escritorio extends Activity {
         t.setFocusable(true);
         t.setPadding(dp(16), dp(6), dp(16), dp(6));
         t.setBackground(Estilo.fondo(this, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
-        t.setOnFocusChangeListener((v, si) -> Estilo.crecer(v, si, 1.05f));
+        t.setOnFocusChangeListener((v, si) -> { Estilo.crecer(v, si, 1.05f); if (si && desplaza != null) desplaza.smoothScrollTo(0, 0); });
         t.setOnClickListener(accion);
         return t;
     }
