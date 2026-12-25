@@ -40,6 +40,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -328,6 +331,7 @@ public class Escritorio extends Activity {
         paredGuardada = null;
         claveGuardada = "";
         sinPared = true;
+        IMAGENES.clear();
     }
 
     private void ponerRed(int estado) {
@@ -415,17 +419,52 @@ public class Escritorio extends Activity {
             final boolean cerrados = Pin.ajustesCerrados(this), tele = Pin.teleCerrada(this);
             final String clave = s.toString();
             final boolean cambia = !clave.equals(pintado);
-            if (cambia) for (Apps.Ficha f : apps) Apps.ponerImagen(this, f);
+            // Lo ya cargado se reutiliza; lo que falte se pone después, uno a uno, con las apps ya en pantalla.
+            if (cambia) for (Apps.Ficha f : apps) {
+                Apps.Ficha antes = IMAGENES.get(f.paquete + "/" + f.clase);
+                if (antes != null) { f.imagen = antes.imagen; f.cartel = antes.cartel; }
+            }
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 avisos.setText(Idioma.t(nuevas == 0 ? "Tele al Día" : nuevas == 1 ? "1 actualización" : nuevas + " actualizaciones"));
                 ajustes.setCompoundDrawablesRelativeWithIntrinsicBounds(cerrados ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setCompoundDrawablesRelativeWithIntrinsicBounds(tele ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setTextColor(nuevas == 0 ? Estilo.TEXTO : Estilo.ACENTO);
-                if (cambia) { pintado = clave; pintar(apps, entradas, enlaces, album); }
+                if (cambia) { pintado = clave; pintar(apps, entradas, enlaces, album); traerImagenes(apps); }
                 else cadaSegundo();
             });
         });
+    }
+
+    /** Los carteles de las apps, para no volver a leerlos cada vez que cambia algo. */
+    private static final Map<String, Apps.Ficha> IMAGENES = new ConcurrentHashMap<>();
+
+    private void traerImagenes(final List<Apps.Ficha> apps) {
+        final Set<String> estan = new HashSet<>();
+        hiloPared.execute(() -> {
+            for (final Apps.Ficha f : apps) {
+                if (isDestroyed()) return;
+                estan.add(f.paquete + "/" + f.clase);
+                if (f.imagen != null) continue;
+                Apps.ponerImagen(this, f);
+                if (f.imagen == null) continue;
+                IMAGENES.put(f.paquete + "/" + f.clase, f);
+                runOnUiThread(() -> {
+                    View v = rejilla.findViewWithTag(f.paquete);
+                    if (v instanceof FrameLayout) dibujar((FrameLayout) v, f);
+                });
+            }
+            if (!ninos) IMAGENES.keySet().retainAll(estan);
+        });
+    }
+
+    private void dibujar(FrameLayout caja, Apps.Ficha f) {
+        ImageView im = new ImageView(this);
+        im.setImageDrawable(f.imagen);
+        im.setScaleType(f.cartel ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);
+        int lado = f.cartel ? -1 : caja.getLayoutParams().height * 58 / 100;
+        // Debajo del candado, si lo hay.
+        caja.addView(im, 0, new FrameLayout.LayoutParams(lado, lado, Gravity.CENTER));
     }
 
     private void entrar(Apps.Ficha f) {
@@ -713,13 +752,6 @@ public class Escritorio extends Activity {
         caja.setContentDescription(f.protegida ? Idioma.t(Idioma.literal(f.nombre) + ", con PIN") : f.nombre);
         caja.setTag(f.paquete);
         if (primera == null) primera = caja;
-        if (f.imagen != null) {
-            ImageView im = new ImageView(this);
-            im.setImageDrawable(f.imagen);
-            im.setScaleType(f.cartel ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);
-            int lado = f.cartel ? -1 : dp(alto * 58 / 100);
-            caja.addView(im, new FrameLayout.LayoutParams(lado, lado, Gravity.CENTER));
-        }
         if (f.protegida) {
             ImageView c = new ImageView(this);
             c.setImageResource(R.drawable.ic_candado);
@@ -748,6 +780,7 @@ public class Escritorio extends Activity {
         caja.setOnClickListener(v -> { ultima = f.paquete; entrar(f); });
         caja.setOnLongClickListener(v -> { opciones(f); return true; });
         todo.addView(caja, new LinearLayout.LayoutParams(-1, dp(alto)));
+        if (f.imagen != null) dibujar(caja, f);
         todo.addView(nombre, new LinearLayout.LayoutParams(-1, -2));
         return todo;
     }
