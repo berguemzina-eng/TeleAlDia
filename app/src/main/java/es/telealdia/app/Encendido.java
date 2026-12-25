@@ -17,7 +17,7 @@ import java.util.Locale;
  * Hace que Mi pantalla sea lo que se ve al encender la tele, si el usuario lo activó.
  * Algunas teles abren su app de canales unos segundos después de encenderse, encima de la pantalla de inicio:
  * durante el primer minuto y medio, si algo tapa Mi pantalla sin que el usuario lo haya abierto desde ella, se vuelve.
- * Desde Android 10 hace falta el permiso «Mostrar sobre otras apps».
+ * Desde Android 10 hace falta el permiso «Mostrar sobre otras apps». No se dibuja nada encima de otras apps.
  */
 final class Encendido {
     private Encendido() {}

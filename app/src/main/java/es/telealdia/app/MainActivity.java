@@ -461,9 +461,7 @@ public class MainActivity extends Activity {
     private void desdeElMovil() {
         fila("Mando desde el móvil", Mando.activo(this) ? "Activado" : "Desactivado", null, v -> mando());
         fila("Escribir desde el móvil", Teclado.elegido(this) ? "Activado" : "Desactivado", null, v -> teclado());
-        // Los avisos solo se ofrecen con un móvil ya enlazado: la versión de Mi Cámara que enlaza aún no está publicada.
-        if (Camara.enlazada(this)) fila("Cámara", Camara.avisa(this) ? "Activado" : "Desactivado", null, v -> camara());
-        else if (Camara.app(this) == null) fila("Cámara", "Instalar Mi Cámara", null, v -> instalarCamara());
+        if (Camara.app(this) == null) fila("Cámara", "Instalar Mi Cámara", null, v -> instalarCamara());
         fila("Enlaces", String.valueOf(Enlaces.lista(this).size()), null, v -> enlaces());
         fila("Wifi para invitados", Invitados.hay(this) ? Idioma.literal(Invitados.red(this)) : "Desactivado", null, v -> invitados());
         fila("Copia de seguridad", "Guardar o recuperar", null, v -> copia());
@@ -613,33 +611,6 @@ public class MainActivity extends Activity {
             Apps.guardar(Escritorio.prefs(this), "secciones", l);
             ordenar();
         }).setNegativeButton("Listo", null).show();
-    }
-
-    private void camara() {
-        final boolean si = Camara.avisa(this), suena = Camara.suena(this), falta = Camara.app(this) == null;
-        List<String> t = new ArrayList<>(java.util.Arrays.asList(si ? "Avisos de movimiento: activados" : "Avisos de movimiento: desactivados",
-                suena ? "Sonido del aviso: activado" : "Sonido del aviso: desactivado", "Probar el aviso", "Cómo enlazarla"));
-        if (falta) t.add("Instalar Mi Cámara en la tele");
-        new Dialogo(this).setTitle("Cámara").setItems(t.toArray(new String[0]), (d, n) -> {
-            switch (n) {
-                case 0:
-                    Camara.avisar(this, !si);
-                    volverAPantalla(si ? "Desactivado. La última foto se sigue guardando." : "Activado.");
-                    break;
-                case 1:
-                    Camara.sonar(this, !suena);
-                    volverAPantalla(suena ? "Desactivado." : "Activado. En las horas de silencio no suena.");
-                    break;
-                case 2:
-                    if (!Camara.mostrar(getApplicationContext(), "Movimiento en la cámara", Camara.foto(this).exists() ? Camara.foto(this) : null))
-                        decir("Falta el permiso: activa «Salir siempre al encender la tele».", ROJO);
-                    break;
-                case 3:
-                    decir("En el móvil: abre «Mando desde el móvil», toca Enviar, después Cámara, y enlázala. Los avisos de movimiento tienen que estar activados en Mi Cámara.", ACENTO);
-                    break;
-                default: instalarCamara();
-            }
-        }).show();
     }
 
     private void instalarCamara() {
@@ -1359,7 +1330,7 @@ public class MainActivity extends Activity {
         boton("Abrir Ajustes", false, v -> abrir(new Intent(Settings.ACTION_SETTINGS)));
         parrafo("Compilación: " + Build.DISPLAY);
         subtitulo("Qué permisos usa");
-        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps y para enseñar en una esquina el aviso de la cámara.");
+        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.");
         subtitulo("Privacidad");
         parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Lo que envías desde el móvil llega a la tele por tu wifi, sin salir a internet. El teclado no guarda lo que escribes.");
         final String[] fallos = Fallos.leer(this);

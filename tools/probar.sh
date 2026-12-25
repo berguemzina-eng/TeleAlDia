@@ -29,6 +29,8 @@ adb logcat -c; M=com.berguemzina.micamara
 t HOME; sleep 4; t BACK; foto 02-sin-app 2; ir 3; busca "من الهاتف"; foto 03-fila 1; adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; toca corto "الكاميرا"; sleep 12
 for b in "Install" "INSTALL"; do R=$(python3 tools/toca.py corto "$b"); case "$R" in ok*) echo "$R"; break;; esac; done; sleep 12; foto 04-instalada 1; adb shell dumpsys package $M | grep -m1 versionName; ir 3; busca "من الهاتف"; foto 05-fila-despues 1
 t HOME; foto 06-boton 4; toca corto "الكاميرا"; sleep 4; quien "abre"; t HOME; sleep 3; foto 07-vuelta 1; t DPAD_UP DPAD_UP DPAD_DOWN; t DPAD_CENTER; sleep 3; quien "con mando"
+foto 08-foco 1; toca largo "الكاميرا"; foto 09-menu 1; toca corto "إخفاء"; foto 10-oculta 3
+curl -s -m 5 -o /dev/null -w 'movimiento [%{http_code}]\n' -X POST --data-binary @foto.jpg "$UM/movimiento?n=x"
 c "$UM/datos"
 echo "SIN TRADUCIR:"; adb logcat -d | grep SinTraducir | sed 's/.*SinTraducir *: //' | sort | uniq -c | sort -rn | head -30
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | grep -v svc | grep -A12 -B2 telealdia | head -40
