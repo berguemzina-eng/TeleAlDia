@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
@@ -37,9 +38,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -80,6 +83,8 @@ public class Escritorio extends Activity {
     private final ExecutorService hilo = Executors.newSingleThreadExecutor();
     // Aparte: si no hay internet, esperar al tiempo no debe retrasar las apps.
     private final ExecutorService hiloTiempo = Executors.newSingleThreadExecutor();
+    private final ExecutorService hiloPared = Executors.newSingleThreadExecutor();
+    private boolean sinPared;
     private SharedPreferences prefs;
     private LinearLayout rejilla;
     private ScrollView desplaza;
@@ -113,7 +118,10 @@ public class Escritorio extends Activity {
         raiz.setOrientation(LinearLayout.VERTICAL);
         Idioma.orientar(raiz);
         fotoPuesta = fotoQueToca();
-        raiz.setBackground(pared(fotoPuesta));
+        clavePared = diseno + "/" + fotoPuesta;
+        // Si el fondo ya está hecho se pone al momento; si no, se prepara aparte y la pantalla no espera.
+        if (clavePared.equals(claveGuardada) && paredGuardada != null) raiz.setBackground(new BitmapDrawable(getResources(), paredGuardada));
+        else { raiz.setBackgroundColor(Estilo.FONDO); prepararPared(fotoPuesta, false); }
         raiz.setClipChildren(false);
 
         LinearLayout cabecera = new LinearLayout(this);
@@ -271,7 +279,6 @@ public class Escritorio extends Activity {
         if (diseno != Estilo.marca(this)) { if (hasWindowFocus()) recreate(); return; }
         cambiarFoto();
         ponerDia();
-        cargar();
         ponerTiempo();
         pedirTiempo();
     }
@@ -280,22 +287,22 @@ public class Escritorio extends Activity {
 
     private File fotoQueToca() { return Estilo.fondoElegido(this) == Fondos.FOTO ? Fotos.actual(this) : null; }
 
-    private BitmapDrawable pared(File foto) {
-        int tipo = Estilo.fondoElegido(this);
-        return new BitmapDrawable(getResources(),
-                Estilo.imagen(this, tipo, foto, foto != null ? 1920 : 960, foto != null ? 1080 : 540, 95));
-    }
+    /** El último fondo hecho. Se suelta si a la tele le falta memoria. */
+    private static Bitmap paredGuardada;
+    private static String claveGuardada = "";
+    private String clavePared = "";
 
-    private void cambiarFoto() {
-        final File toca = fotoQueToca();
-        if (Objects.equals(toca, fotoPuesta)) return;
-        final File antes = fotoPuesta;
-        fotoPuesta = toca;
-        hiloTiempo.execute(() -> {
-            final BitmapDrawable nueva = pared(toca);
+    private void prepararPared(final File foto, final boolean suave) {
+        final String clave = clavePared;
+        hiloPared.execute(() -> {
+            int tipo = Estilo.fondoElegido(this);
+            final Bitmap b = Estilo.imagen(this, tipo, foto, foto != null ? 1920 : 960, foto != null ? 1080 : 540, 95);
             runOnUiThread(() -> {
-                if (isDestroyed()) return;
-                if (antes == null) { raiz.setBackground(nueva); return; }
+                if (isDestroyed() || !clave.equals(clavePared)) return;
+                paredGuardada = b;
+                claveGuardada = clave;
+                final BitmapDrawable nueva = new BitmapDrawable(getResources(), b);
+                if (!suave) { raiz.setBackground(nueva); return; }
                 TransitionDrawable t = new TransitionDrawable(new Drawable[] {raiz.getBackground(), nueva});
                 raiz.setBackground(t);
                 t.startTransition(1200);
@@ -303,6 +310,28 @@ public class Escritorio extends Activity {
                 reloj.postDelayed(() -> { if (raiz.getBackground() == t) raiz.setBackground(nueva); }, 1500);
             });
         });
+    }
+
+    private void cambiarFoto() {
+        File toca = fotoQueToca();
+        String clave = diseno + "/" + toca;
+        if (clave.equals(clavePared) && !sinPared) return;
+        boolean suave = !sinPared && fotoPuesta != null;
+        sinPared = false;
+        fotoPuesta = toca;
+        clavePared = clave;
+        prepararPared(toca, suave);
+    }
+
+    /** Con otra app delante y poca memoria, el fondo es lo que más ocupa: se suelta y se rehace al volver. */
+    @Override public void onTrimMemory(int nivel) {
+        super.onTrimMemory(nivel);
+        if (nivel < TRIM_MEMORY_BACKGROUND || aLaVista == this) return;
+        raiz.setBackgroundColor(Estilo.FONDO);
+        paredGuardada = null;
+        claveGuardada = "";
+        sinPared = true;
+        IMAGENES.clear();
     }
 
     private void ponerRed(int estado) {
@@ -360,6 +389,7 @@ public class Escritorio extends Activity {
         reloj.removeCallbacksAndMessages(null);
         hilo.shutdown();
         hiloTiempo.shutdown();
+        hiloPared.shutdown();
         super.onDestroy();
     }
 
@@ -389,17 +419,52 @@ public class Escritorio extends Activity {
             final boolean cerrados = Pin.ajustesCerrados(this), tele = Pin.teleCerrada(this);
             final String clave = s.toString();
             final boolean cambia = !clave.equals(pintado);
-            if (cambia) for (Apps.Ficha f : apps) Apps.ponerImagen(this, f);
+            // Lo ya cargado se reutiliza; lo que falte se pone después, uno a uno, con las apps ya en pantalla.
+            if (cambia) for (Apps.Ficha f : apps) {
+                Apps.Ficha antes = IMAGENES.get(f.paquete + "/" + f.clase);
+                if (antes != null) { f.imagen = antes.imagen; f.cartel = antes.cartel; }
+            }
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 avisos.setText(Idioma.t(nuevas == 0 ? "Tele al Día" : nuevas == 1 ? "1 actualización" : nuevas + " actualizaciones"));
                 ajustes.setCompoundDrawablesRelativeWithIntrinsicBounds(cerrados ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setCompoundDrawablesRelativeWithIntrinsicBounds(tele ? R.drawable.ic_candado : 0, 0, 0, 0);
                 avisos.setTextColor(nuevas == 0 ? Estilo.TEXTO : Estilo.ACENTO);
-                if (cambia) { pintado = clave; pintar(apps, entradas, enlaces, album); }
+                if (cambia) { pintado = clave; pintar(apps, entradas, enlaces, album); traerImagenes(apps); }
                 else cadaSegundo();
             });
         });
+    }
+
+    /** Los carteles de las apps, para no volver a leerlos cada vez que cambia algo. */
+    private static final Map<String, Apps.Ficha> IMAGENES = new ConcurrentHashMap<>();
+
+    private void traerImagenes(final List<Apps.Ficha> apps) {
+        final Set<String> estan = new HashSet<>();
+        hiloPared.execute(() -> {
+            for (final Apps.Ficha f : apps) {
+                if (isDestroyed()) return;
+                estan.add(f.paquete + "/" + f.clase);
+                if (f.imagen != null) continue;
+                Apps.ponerImagen(this, f);
+                if (f.imagen == null) continue;
+                IMAGENES.put(f.paquete + "/" + f.clase, f);
+                runOnUiThread(() -> {
+                    View v = rejilla.findViewWithTag(f.paquete);
+                    if (v instanceof FrameLayout) dibujar((FrameLayout) v, f);
+                });
+            }
+            if (!ninos) IMAGENES.keySet().retainAll(estan);
+        });
+    }
+
+    private void dibujar(FrameLayout caja, Apps.Ficha f) {
+        ImageView im = new ImageView(this);
+        im.setImageDrawable(f.imagen);
+        im.setScaleType(f.cartel ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);
+        int lado = f.cartel ? -1 : caja.getLayoutParams().height * 58 / 100;
+        // Debajo del candado, si lo hay.
+        caja.addView(im, 0, new FrameLayout.LayoutParams(lado, lado, Gravity.CENTER));
     }
 
     private void entrar(Apps.Ficha f) {
@@ -687,13 +752,6 @@ public class Escritorio extends Activity {
         caja.setContentDescription(f.protegida ? Idioma.t(Idioma.literal(f.nombre) + ", con PIN") : f.nombre);
         caja.setTag(f.paquete);
         if (primera == null) primera = caja;
-        if (f.imagen != null) {
-            ImageView im = new ImageView(this);
-            im.setImageDrawable(f.imagen);
-            im.setScaleType(f.cartel ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);
-            int lado = f.cartel ? -1 : dp(alto * 58 / 100);
-            caja.addView(im, new FrameLayout.LayoutParams(lado, lado, Gravity.CENTER));
-        }
         if (f.protegida) {
             ImageView c = new ImageView(this);
             c.setImageResource(R.drawable.ic_candado);
@@ -722,6 +780,7 @@ public class Escritorio extends Activity {
         caja.setOnClickListener(v -> { ultima = f.paquete; entrar(f); });
         caja.setOnLongClickListener(v -> { opciones(f); return true; });
         todo.addView(caja, new LinearLayout.LayoutParams(-1, dp(alto)));
+        if (f.imagen != null) dibujar(caja, f);
         todo.addView(nombre, new LinearLayout.LayoutParams(-1, -2));
         return todo;
     }

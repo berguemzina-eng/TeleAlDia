@@ -24,9 +24,24 @@ final class Traductor {
     private static final Pattern NOMBRE = Pattern.compile("\u0001([^\u0002]*)\u0002");
 
     private static final class Molde {
-        Pattern patron;
-        String destino;
+        String origen, destino;
+        /** El trozo fijo más largo: si no está en el texto, no hace falta probar el molde. */
+        String pista = "";
         int fijo;
+        private Pattern patron;
+
+        /** Los patrones se preparan la primera vez que hacen falta: todos juntos retrasaban el arranque. */
+        Pattern patron() {
+            if (patron != null) return patron;
+            StringBuilder s = new StringBuilder();
+            Matcher h = HUECO.matcher(origen);
+            int fin = 0;
+            while (h.find()) {
+                s.append(Pattern.quote(origen.substring(fin, h.start()))).append(h.group().equals("{n}") ? "(\\d+)" : "(.+?)");
+                fin = h.end();
+            }
+            return patron = Pattern.compile(s.append(Pattern.quote(origen.substring(fin))).toString());
+        }
     }
 
     private final Map<String, String> exactas = new HashMap<>();
@@ -43,16 +58,11 @@ final class Traductor {
             String de = l.substring(0, tab).replace("\\n", "\n"), a = l.substring(tab + 1).replace("\\n", "\n");
             if (!HUECO.matcher(de).find()) { exactas.put(de, a); continue; }
             Molde m = new Molde();
-            StringBuilder s = new StringBuilder();
-            Matcher h = HUECO.matcher(de);
-            int fin = 0;
-            while (h.find()) {
-                s.append(Pattern.quote(de.substring(fin, h.start()))).append(h.group().equals("{n}") ? "(\\d+)" : "(.+?)");
-                m.fijo += h.start() - fin;
-                fin = h.end();
+            m.origen = de;
+            for (String trozo : HUECO.split(de)) {
+                m.fijo += trozo.length();
+                if (trozo.length() > m.pista.length()) m.pista = trozo;
             }
-            m.fijo += de.length() - fin;
-            m.patron = Pattern.compile(s.append(Pattern.quote(de.substring(fin))).toString());
             m.destino = a;
             moldes.add(m);
         }
@@ -89,7 +99,8 @@ final class Traductor {
         if (e != null) return e;
         for (String corte : new String[] {"\n", "  ·  "}) if (t.contains(corte)) return porPartes(t, corte);
         for (Molde m : moldes) {
-            Matcher x = m.patron.matcher(t);
+            if (!t.contains(m.pista)) continue;
+            Matcher x = m.patron().matcher(t);
             if (!x.matches()) continue;
             StringBuilder s = new StringBuilder();
             Matcher h = HUECO.matcher(m.destino);
