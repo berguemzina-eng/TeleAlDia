@@ -12,14 +12,11 @@ final class Novedades {
     private Novedades() {}
 
     /** Sube uno cada vez que se cambia la lista. */
-    private static final int EDICION = 1;
+    private static final int EDICION = 2;
     private static final String[] LISTA = {
-            "Ventanas, letra y Mi pantalla renovadas.",
-            "Nueva fila con lo último que abriste.",
-            "Tiempo de uso para los niños: Mi pantalla, La familia, Modo niños.",
-            "De 22:00 a 7:00 los avisos salen sin sonido.",
-            "Cuatro relojes para el salvapantallas, en Diseño.",
-            "Una copia de tus ajustes cada semana, dentro de la tele."};
+            "Botón Cámara en Accesos: abre Mi Cámara y enseña la hora del último movimiento.",
+            "Si la cámara ve movimiento, sale una foto en la esquina sin parar lo que ves.",
+            "Se enlaza desde el móvil: Mando desde el móvil, Enviar, Cámara."};
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("novedades", Context.MODE_PRIVATE); }
 

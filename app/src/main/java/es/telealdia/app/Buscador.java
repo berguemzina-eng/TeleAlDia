@@ -62,7 +62,9 @@ final class Buscador {
             aviso.texto("Comprobando " + Idioma.literal(h.nombre) + "…");
             String repo = repoDe.get(h.paquete);
             boolean dePlay = PLAY.equals(instalador(h.paquete));
-            if (repo != null && (!dePlay || anadidos.contains(h.paquete))) {
+            if (Camara.PAQUETE.equals(h.paquete) && !dePlay) {
+                camara(h);
+            } else if (repo != null && (!dePlay || anadidos.contains(h.paquete))) {
                 pendientes.remove(repo);
                 github(h, repo, p.lastUpdateTime);
             } else if (dePlay) {
@@ -127,6 +129,22 @@ final class Buscador {
             h.nota = e.codigo == 404 ? "Repositorio privado o sin APK publicado en Releases"
                     : e.codigo == 403 || e.codigo == 429 ? "GitHub pide esperar; prueba dentro de una hora"
                     : "GitHub respondió con error " + e.codigo;
+        } catch (IOException | JSONException | RuntimeException e) {
+            h.estado = Hallazgo.Estado.ERROR;
+            h.nota = Red.motivo(e);
+        }
+    }
+
+    /** Mi Cámara se publica en su propia página, con un archivo que dice cuál es la última. */
+    void camara(Hallazgo h) {
+        try {
+            JSONObject v = new JSONObject(Red.texto(Camara.VERSION + "version.json"));
+            h.versionNueva = v.getString("nombre");
+            h.enlaces.add(Camara.VERSION + v.getString("archivo"));
+            h.marca = "camara:" + v.getLong("codigo");
+            h.estado = h.versionActual == null ? Hallazgo.Estado.NUEVA
+                    : v.getLong("codigo") > h.codigoActual ? Hallazgo.Estado.ACTUALIZAR : Hallazgo.Estado.AL_DIA;
+            aplicarDescarte(h);
         } catch (IOException | JSONException | RuntimeException e) {
             h.estado = Hallazgo.Estado.ERROR;
             h.nota = Red.motivo(e);
