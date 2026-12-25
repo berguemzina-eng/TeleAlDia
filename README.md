@@ -11,7 +11,7 @@ App para Android TV que busca actualizaciones de las apps instaladas, comprueba 
 - **Álbum**: hasta 30 fotos y vídeos enviados desde el móvil, con su nombre y con música.
 - **Para la casa**: cumpleaños, wifi para invitados con código QR, temporizador de cocina y de dormir.
 - **Citas y nota**: citas de la familia con fecha, con aviso la víspera, esa mañana y una hora antes, y una nota fija en Mi pantalla.
-- **Cámara**: botón que abre [Mi Cámara](https://github.com/berguemzina-eng/MiCamara-App) y, cuando el móvil que la vigila ve movimiento, una foto en la esquina durante 15 segundos. Solo se guarda la última, dentro de la tele.
+- **Cámara**: botón que abre [Mi Cámara](https://github.com/berguemzina-eng/MiCamara-App). También puede recibir de un móvil enlazado la foto de un movimiento y enseñarla en una esquina; falta publicar esa parte en Mi Cámara, y hasta entonces no se ofrece.
 - **Apps solas**: abre una app a su hora o al encender la tele, con una cuenta atrás que se puede parar.
 - **Tiempo de los niños**: minutos al día en el modo niños; al acabarse, la tele pide el PIN.
 - **Horas de silencio**: de noche los avisos salen sin sonido.

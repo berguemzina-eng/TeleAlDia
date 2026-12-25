@@ -25,21 +25,11 @@ ab(){ adb shell am start -n "$1" >/dev/null 2>&1; sleep 2; }
 adb logcat -G 8M; adb install anterior.apk; adb shell appops set $A SYSTEM_ALERT_WINDOW allow; hora Europe/Madrid; ab $A/.MainActivity; adb shell pm disable-user --user 0 $L; ir 3; toca corto "Usarla como"
 adb install -r TeleAlDia.apk; adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0; adb shell pm disable-user --user 0 $L; for v in 1 2 3 4; do ir 5; toca corto "العربية"; sleep 2; R=$(python3 tools/toca.py corto "حول التطبيق"); echo "arabe $R"; case "$R" in ok*) break;; esac; done; LADO=DPAD_LEFT; adb shell ping -c1 -W3 raw.githubusercontent.com | head -2; adb shell date
 ir 3; busca "عند تشغيل"; busca "الظهور دائم"; ir 3; busca "من الهاتف"; toca corto "التحكم من"; foto 01-qr 1; enlace; UM=$U; t BACK
-adb logcat -c; F=foto.jpg; M=com.berguemzina.micamara
-mueve(){ curl -s -m 15 -w ' [%{http_code}]\n' -X POST --data-binary @${2:-$F} "$UM/movimiento?n=$(q "$1")"; }
-t HOME; sleep 4; t BACK; c "$UM/datos"
-c -X POST "$UM/movimiento?prueba=1&n=x"; foto 02-prueba 1
-c -X POST "$UM/abrir?p=$YT"; sleep 6; quien "antes"; mueve "المدخل"; foto 03-sobre-otra 1; quien "despues"; echo "ventanas: $(adb shell dumpsys window windows | grep -c 'Window{.*es.telealdia.app}$')"; t DPAD_DOWN; quien "tecla"; mueve "Puerta de casa" f1.jpg; foto 04-segunda 1; sleep 16; foto 05-se-va 0
-mueve "malo" tools/toca.py; c "$UM/datos" | grep -o '"movimiento":"[^"]*"'
-t HOME; foto 06-inicio 3; toca largo "الكاميرا"; foto 07-menu 1; t DPAD_CENTER; sleep 2; foto 08-ultima 2; t BACK
-ir 3; busca "من الهاتف"; foto 09-fila 1; toca corto "الكاميرا"; foto 10-opciones 1; toca corto "تجربة التنبيه"; foto 11-probar 1
-adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; toca corto "الكاميرا"; toca corto "تثبيت Mi"; sleep 12; foto 12-instalar 1
-for b in "Install" "INSTALL" "Instalar"; do R=$(python3 tools/toca.py corto "$b"); case "$R" in ok*) echo "$R"; break;; esac; done; sleep 12; foto 13-instalada 1; adb shell pm list packages | grep $M; adb shell dumpsys package $M | grep -m1 versionName
-t HOME; foto 14-boton 4; toca corto "الكاميرا"; sleep 5; quien "abre"; foto 15-abierta 1; t HOME; sleep 2
-toca largo "Mi Cámara"; toca corto "طلب"; pin; pin; foto 19-con-pin 2; mueve "المدخل"; foto 20-aviso-con-pin 1; toca corto "الكاميرا"; foto 21-pide-pin 1; quien "sin pin"; pin; sleep 3; quien "con pin"; t HOME; sleep 2; toca largo "الكاميرا"; t DPAD_CENTER; foto 22-ver-con-pin 2; quien "ver ultima"; t BACK; t HOME
-adb shell settings put secure screensaver_enabled 1; adb shell settings put secure screensaver_components $A/.Salvapantallas; adb shell am start -n com.android.systemui/.Somnambulator >/dev/null; sleep 5; mueve "المدخل"; foto 16-salvapantallas 1; t BACK; sleep 2
-adb shell input keyevent SLEEP; sleep 3; mueve "de noche"; adb shell dumpsys power | grep -m1 mWakefulness=; adb shell input keyevent WAKEUP; sleep 3; foto 17-despierta 2
-ir 1; toca corto "البحث"; sleep 25; foto 18-buscar 1; adb logcat -d | grep -iE "UnknownHost|SSL|CertPath|telealdia.*Exception" | tail -5
+adb logcat -c; M=com.berguemzina.micamara
+t HOME; sleep 4; t BACK; foto 02-sin-app 2; ir 3; busca "من الهاتف"; foto 03-fila 1; adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; toca corto "الكاميرا"; sleep 12
+for b in "Install" "INSTALL"; do R=$(python3 tools/toca.py corto "$b"); case "$R" in ok*) echo "$R"; break;; esac; done; sleep 12; foto 04-instalada 1; adb shell dumpsys package $M | grep -m1 versionName; ir 3; busca "من الهاتف"; foto 05-fila-despues 1
+t HOME; foto 06-boton 4; toca corto "الكاميرا"; sleep 4; quien "abre"; t HOME; sleep 3; foto 07-vuelta 1; t DPAD_UP DPAD_UP DPAD_DOWN; t DPAD_CENTER; sleep 3; quien "con mando"
+c "$UM/datos"
 echo "SIN TRADUCIR:"; adb logcat -d | grep SinTraducir | sed 's/.*SinTraducir *: //' | sort | uniq -c | sort -rn | head -30
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | grep -v svc | grep -A12 -B2 telealdia | head -40
 exit 0

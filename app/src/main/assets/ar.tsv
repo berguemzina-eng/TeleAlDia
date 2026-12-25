@@ -480,7 +480,6 @@ Ver el último movimiento	عرض آخر حركة
 Movimiento en la cámara	حركة أمام الكاميرا
 Movimiento en {}	حركة: {}
 La cámara ya puede avisar aquí	الكاميرا مربوطة. ستظهر تنبيهاتها هنا
-Sin enlazar	غير مربوطة
 Avisos de movimiento: activados	تنبيهات الحركة: مفعّلة
 Avisos de movimiento: desactivados	تنبيهات الحركة: معطّلة
 Sonido del aviso: activado	صوت التنبيه: مفعّل
@@ -494,6 +493,6 @@ Activado. En las horas de silencio no suena.	مفعّل. لا صوت له في �
 Falta el permiso: activa «Salir siempre al encender la tele».	ينقص الإذن: فعّل «الظهور دائمًا عند تشغيل التلفاز».
 En el móvil: abre «Mando desde el móvil», toca Enviar, después Cámara, y enlázala. Los avisos de movimiento tienen que estar activados en Mi Cámara.	في الهاتف: افتح «التحكم من الهاتف»، ثم إرسال، ثم الكاميرا، واربطها. ويجب أن تكون تنبيهات الحركة مفعّلة في Mi Cámara.
 Mi Cámara instalada. La tienes en Accesos.	ثُبّت Mi Cámara. تجده في الاختصارات.
-Botón Cámara en Accesos: abre Mi Cámara y enseña la hora del último movimiento.	زر الكاميرا في الاختصارات: يفتح Mi Cámara ويعرض ساعة آخر حركة.
-Si la cámara ve movimiento, sale una foto en la esquina sin parar lo que ves.	عند الحركة أمام الكاميرا تظهر صورة في الزاوية دون إيقاف ما تشاهده.
-Se enlaza desde el móvil: Mando desde el móvil, Enviar, Cámara.	تربطها من الهاتف: التحكم من الهاتف، ثم إرسال، ثم الكاميرا.
+Instalar Mi Cámara	تثبيت Mi Cámara
+Botón Cámara en Accesos: abre Mi Cámara.	زر الكاميرا في الاختصارات: يفتح Mi Cámara.
+Si no la tienes en la tele, se instala desde Mi pantalla, Desde el móvil.	إن لم يكن التطبيق على التلفاز، تثبّته من شاشتي، ثم من الهاتف.
