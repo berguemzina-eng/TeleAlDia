@@ -461,7 +461,9 @@ public class MainActivity extends Activity {
     private void desdeElMovil() {
         fila("Mando desde el móvil", Mando.activo(this) ? "Activado" : "Desactivado", null, v -> mando());
         fila("Escribir desde el móvil", Teclado.elegido(this) ? "Activado" : "Desactivado", null, v -> teclado());
-        fila("Cámara", !Camara.enlazada(this) ? "Sin enlazar" : Camara.avisa(this) ? "Activado" : "Desactivado", null, v -> camara());
+        // Los avisos solo se ofrecen con un móvil ya enlazado: la versión de Mi Cámara que enlaza aún no está publicada.
+        if (Camara.enlazada(this)) fila("Cámara", Camara.avisa(this) ? "Activado" : "Desactivado", null, v -> camara());
+        else if (Camara.app(this) == null) fila("Cámara", "Instalar Mi Cámara", null, v -> instalarCamara());
         fila("Enlaces", String.valueOf(Enlaces.lista(this).size()), null, v -> enlaces());
         fila("Wifi para invitados", Invitados.hay(this) ? Idioma.literal(Invitados.red(this)) : "Desactivado", null, v -> invitados());
         fila("Copia de seguridad", "Guardar o recuperar", null, v -> copia());

@@ -33,7 +33,7 @@ li button{min-height:44px}li>span{flex:1;min-width:0;overflow-wrap:anywhere}li b
 <details name="e" data-i="fw"><summary><span data-t="teclear"></span><i></i></summary><form id="fw"><p data-t="teclears"></p><textarea id="wt" dir="auto"></textarea><div class="d"><button class="f" data-t="escribe"></button><button type="button" id="wb" data-t="borra"></button><button type="button" id="wo">OK</button></div></form></details>
 <details name="e" data-i="fn"><summary><span data-t="nota"></span><i></i></summary><form id="fn"><p data-t="notass"></p><textarea id="nt" maxlength="140" dir="auto"></textarea><div class="d"><button class="f" data-t="guarda"></button><button type="button" id="nb" data-t="quitar"></button></div></form></details>
 <details name="e" data-i="fe"><summary><span data-t="enlace"></span><i></i></summary><form id="fe"><p data-t="enlaces"></p><input id="eu" inputmode="url" autocapitalize="off" autocomplete="off" dir="ltr" placeholder="https://"><button class="f" data-t="abrir"></button><input id="en" maxlength="40" dir="auto"><button type="button" id="eg" data-t="guardar"></button></form><ul id="le"></ul></details>
-<details name="e" data-i="fv"><summary><span data-t="camara"></span><i></i></summary><form id="fv"><p data-t="camaras"></p><p id="vt"></p><a class="b f" id="ve" data-t="enlaza"></a><p data-t="camarap"></p></form></details>
+<details name="e" data-i="fv" hidden><summary><span data-t="camara"></span><i></i></summary><form id="fv"><p data-t="camaras"></p><p id="vt"></p><a class="b f" id="ve" data-t="enlaza"></a><p data-t="camarap"></p></form></details>
 <details name="e" data-i="fi"><summary><span data-t="wifi"></span><i></i></summary><form id="fi"><p data-t="wifis"></p><input id="ir" maxlength="32" autocapitalize="off" autocomplete="off" dir="auto"><input id="ip" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false" dir="ltr"><button class="f" data-t="ponwifi"></button></form><ul id="li"></ul></details></section>
 <section id="notas" hidden>
 <details name="n" data-i="fr"><summary><span data-t="nuevo"></span><i></i></summary><form id="fr"><p data-t="nuevos"></p><input id="rt" maxlength="200" dir="auto"><div class="d"><input type="time" id="rh"><label class="c"><input type="checkbox" id="rd"><span data-t="diario"></span></label></div><button class="f" data-t="poner"></button></form><ul id="lr"></ul></details>
@@ -92,6 +92,7 @@ const datos=async()=>{try{const d=await(await fetch(ruta+'/datos')).json();
  $('lt').replaceChildren(...d.citas.map(x=>fila(x.c,x.t,'',null,'/quitar?cita='+x.id)));
  $('la').replaceChildren(...d.aperturas.map(x=>fila(x.h,x.n,x.d?' · '+T.cada:'',null,'/quitar?apertura='+x.id)));
  if(document.activeElement!==$('nt'))$('nt').value=d.nota;
+ document.querySelector('[data-i=fv]').hidden=!d.camara;
  $('vt').textContent=d.camara?T.enlazada+(d.movimiento?' '+T.movi+d.movimiento:''):'';$('vt').hidden=!d.camara;
  $('li').replaceChildren(...(d.invitados?[fila('',d.invitados,'',null,'/quitar?invitados=1')]:[]));
  $('lk').replaceChildren(...d.cumples.map(x=>fila(x.d+'/'+x.m,x.n,'',null,'/quitar?cumple='+x.id)));

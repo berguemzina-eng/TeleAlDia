@@ -14,9 +14,8 @@ final class Novedades {
     /** Sube uno cada vez que se cambia la lista. */
     private static final int EDICION = 2;
     private static final String[] LISTA = {
-            "Botón Cámara en Accesos: abre Mi Cámara y enseña la hora del último movimiento.",
-            "Si la cámara ve movimiento, sale una foto en la esquina sin parar lo que ves.",
-            "Se enlaza desde el móvil: Mando desde el móvil, Enviar, Cámara."};
+            "Botón Cámara en Accesos: abre Mi Cámara.",
+            "Si no la tienes en la tele, se instala desde Mi pantalla, Desde el móvil."};
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("novedades", Context.MODE_PRIVATE); }
 
