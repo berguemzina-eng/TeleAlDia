@@ -68,5 +68,38 @@ public class NovedadesTest {
         assertArrayEquals(new long[] {ms("2026-12-28T09:00:00+01:00"), ms("2026-12-29T00:00:00+01:00")}, Citas.ventana(d, null, 1, z));
     }
 
+    @Test public void silencioPorLaNoche() {
+        assertTrue(Silencio.en(23, 22, 7));
+        assertTrue(Silencio.en(6, 22, 7));
+        assertFalse(Silencio.en(7, 22, 7));
+        assertFalse(Silencio.en(21, 22, 7));
+        assertTrue(Silencio.en(14, 13, 16));
+        assertFalse(Silencio.en(16, 13, 16));
+    }
+
+    @Test public void tiempoDeLosNinos() {
+        assertEquals(60000, Ninos.gastado(1000000, 1060000));
+        assertEquals(0, Ninos.gastado(0, 1060000));
+        assertEquals(0, Ninos.gastado(1060000, 1000000));
+        assertEquals(0, Ninos.gastado(1000000, 1000000 + 3600000));
+    }
+
+    @Test public void difuminadoNoCambiaUnColorLiso() {
+        int[] a = new int[12], b = new int[12];
+        java.util.Arrays.fill(a, 0xFF336699);
+        Fondos.promediar(a, b, 4, 3, 5);
+        assertArrayEquals(a, b);
+        a = new int[] {0xFF000000, 0xFF000000, 0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFF000000};
+        b = new int[6];
+        Fondos.promediar(a, b, 3, 2, 1);
+        // Girado: columna 0 de la fila 1 queda en la posición 1.
+        assertEquals(0xFFAAAAAA, b[1]);
+    }
+
+    @Test public void fallosGuardaLosUltimos() {
+        String t = Fallos.juntar("nuevo", new String[] {"1", "2", "3", "4", "5"});
+        assertTrue(t.startsWith("nuevo") && t.endsWith("4"));
+    }
+
     private static long ms(String s) { return OffsetDateTime.parse(s).toInstant().toEpochMilli(); }
 }

@@ -51,6 +51,10 @@ final class Mando {
     private static Web.Respuesta atender(Context c, Web.Peticion p) throws IOException {
         boolean leer = p.metodo.equals("GET"), hacer = p.metodo.equals("POST");
         if (leer && (p.ruta.isEmpty() || p.ruta.equals("/"))) return Web.pagina(c, "mando.html");
+        if (leer && p.ruta.equals("/icono.png")) return icono(c);
+        if (leer && p.ruta.equals("/app.json")) return Web.Respuesta.datos("application/manifest+json", ("{\"name\":\"Tele al Día\",\"short_name\":\"Tele\","
+                + "\"start_url\":\"./\",\"display\":\"standalone\",\"background_color\":\"#0d191e\",\"theme_color\":\"#0d191e\","
+                + "\"icons\":[{\"src\":\"icono.png\",\"sizes\":\"192x192\",\"type\":\"image/png\"}]}").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (leer && p.ruta.equals("/apps")) return apps(c);
         if (leer && p.ruta.equals("/cartel")) return cartel(c, p.datos.get("p"));
         if (hacer && p.ruta.equals("/abrir")) return abrir(c, p.datos.get("p"), p.datos.get("pin"));
@@ -201,11 +205,25 @@ final class Mando {
         return Web.Respuesta.datos("image/png", b);
     }
 
+    /** El icono de la app, para el acceso en la pantalla de inicio del móvil. */
+    private static Web.Respuesta icono(Context c) {
+        android.graphics.drawable.Drawable d = c.getDrawable(R.mipmap.ic_launcher);
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(192, 192, android.graphics.Bitmap.Config.ARGB_8888);
+        d.setBounds(0, 0, 192, 192);
+        d.draw(new android.graphics.Canvas(b));
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+        return Web.Respuesta.datos("image/png", o.toByteArray());
+    }
+
     private static Web.Respuesta abrir(Context c, String paquete, String pin) {
         Apps.Ficha f = Apps.buscar(c, paquete);
         if (f == null) return Web.Respuesta.error("no");
         Web.Respuesta no = Apps.cerrada(c, f) ? pedirPin(c, pin) : null;
-        return no != null ? no : lanzar(c, f.abrir);
+        if (no != null) return no;
+        Web.Respuesta r = lanzar(c, f.abrir);
+        if (r.estado.startsWith("200")) Apps.abierta(c, f.paquete);
+        return r;
     }
 
     /** Android 10 solo deja abrir algo si Mi pantalla está a la vista o con el permiso de «Salir siempre al encender». */

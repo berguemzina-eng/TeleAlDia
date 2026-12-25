@@ -4,8 +4,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.view.View;
+import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
 import java.io.File;
 import java.util.Calendar;
 import java.util.Objects;
@@ -104,11 +108,43 @@ final class Estilo {
         ACENTO = t[4];
     }
 
+    private static Typeface normal, fuerte;
+
+    /** La letra de la app. Si no se puede leer, la de Android. */
+    static Typeface letra(Context c, boolean negrita) {
+        if (normal == null) try {
+            Typeface t = c.getResources().getFont(R.font.letra);
+            fuerte = Typeface.create(t, Typeface.BOLD);
+            normal = t;
+        } catch (RuntimeException e) { normal = Typeface.DEFAULT; fuerte = Typeface.DEFAULT_BOLD; }
+        return negrita ? fuerte : normal;
+    }
+
+    static Button boton(Context c, String texto) {
+        Button v = new Button(c);
+        v.setText(Idioma.t(texto));
+        v.setAllCaps(false);
+        v.setTextSize(18);
+        v.setTextColor(TEXTO);
+        v.setTypeface(letra(c, false));
+        v.setStateListAnimator(null);
+        v.setPadding(dp(c, 28), dp(c, 7), dp(c, 28), dp(c, 7));
+        v.setBackground(fondo(c, FILA, FOCO, ACENTO));
+        return v;
+    }
+
+    /** Lo elegido crece un poco y se levanta, sin tirones. */
+    static void crecer(View v, boolean si, float cuanto) {
+        float t = si ? cuanto : 1f;
+        v.animate().scaleX(t).scaleY(t).translationZ(si ? dp(v.getContext(), 10) : 0).setDuration(si ? 170 : 130)
+                .setInterpolator(new DecelerateInterpolator(1.8f)).start();
+    }
+
     static int dp(Context c, int n) { return Math.round(n * c.getResources().getDisplayMetrics().density); }
 
     static GradientDrawable caja(Context c, int color) {
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(c, 8));
+        g.setCornerRadius(dp(c, 11));
         g.setColor(color);
         return g;
     }

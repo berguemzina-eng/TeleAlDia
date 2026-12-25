@@ -51,8 +51,9 @@ final class Encendido {
         f.addAction(Intent.ACTION_SCREEN_ON);
         c.registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context x, Intent i) {
-                if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { apuntar("Pantalla encendida"); empezar(); recordar(); return; }
+                if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { apuntar("Pantalla encendida"); empezar(); Ninos.latir(app); recordar(); return; }
                 apuntar("Pantalla apagada");
+                Ninos.latir(app);
                 parar();
                 ir("al apagar");
             }
@@ -73,6 +74,8 @@ final class Encendido {
     /** Lo que tocaba con la tele apagada sale al encenderla, cuando ya se ve la pantalla. */
     private static void recordar() {
         new Handler(Looper.getMainLooper()).postDelayed(() -> Timbre.revisar(app), 12000);
+        // La copia semanal, cuando la tele ya está tranquila.
+        new Handler(Looper.getMainLooper()).postDelayed(() -> new Thread(() -> Copia.automatica(app)).start(), 90000);
     }
 
     private static void parar() {

@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < SECCIONES.length; i++) {
             final int n = i;
             TextView t = texto(SECCIONES[i], 17, TEXTO, false);
-            t.setPadding(dp(12), dp(11), dp(12), dp(11));
+            t.setPadding(dp(12), dp(7), dp(12), dp(7));
             t.setGravity(Gravity.CENTER_VERTICAL);
             t.setCompoundDrawablesRelativeWithIntrinsicBounds(ICONOS[i], 0, 0, 0);
             t.setCompoundDrawablePadding(dp(12));
@@ -259,7 +259,7 @@ public class MainActivity extends Activity {
             boolean es = i == Math.min(n, ACERCA);
             t.setTextColor(es ? ACENTO : TEXTO);
             t.setCompoundDrawableTintList(ColorStateList.valueOf(es ? ACENTO : SUAVE));
-            t.setTypeface(null, es ? Typeface.BOLD : Typeface.NORMAL);
+            t.setTypeface(Estilo.letra(this, es));
         }
         switch (n) {
             case INICIO: inicio(); break;
@@ -435,6 +435,12 @@ public class MainActivity extends Activity {
         fila("El tiempo", ciudad == null ? "Elegir ciudad" : Idioma.literal(ciudad), null, v -> elegirCiudad());
         fila("Fecha hijri", Hijri.visible(this) ? Hijri.texto(this) : "Desactivado", null, v -> hijri());
         fila("Orden de las secciones", "Cambiar", null, v -> ordenar());
+        final boolean ver = Apps.verRecientes(this);
+        fila("Últimas apps abiertas", ver ? "Activado" : "Desactivado", null, v -> {
+            // Al quitarla se olvida también lo apuntado.
+            Escritorio.prefs(this).edit().putBoolean("verRecientes", !ver).remove("recientes").apply();
+            volverAPantalla(ver ? "Desactivado. La lista se ha borrado." : "Activado. Sale cuando hayas abierto dos apps.");
+        });
         fila("Salvapantallas con reloj", "Elegir en Ajustes", null, v -> {
             decir("En Ajustes: Preferencias del dispositivo > Salvapantallas > elige «Reloj de Tele al Día».", ACENTO);
             abrir(new Intent(Settings.ACTION_DREAM_SETTINGS),
@@ -463,6 +469,7 @@ public class MainActivity extends Activity {
         fila("Nota en la pantalla", Escritorio.nota(this).isEmpty() ? "Escribir" : "Cambiar", null, v -> nota());
         fila("Recordatorios", String.valueOf(Recordatorios.lista(this).size()), null, v -> recordatorios());
         fila("Cumpleaños", String.valueOf(Cumples.lista(this).size()), null, v -> cumples());
+        fila("Horas de silencio", Silencio.activo(this) ? Idioma.cifras(Silencio.texto(this)) : "Desactivado", null, v -> silencio());
         fila("Modo niños", Ninos.activo(this) ? "Activado" : "Desactivado", null, v -> ninos());
         fila("PIN para niños", Pin.activo(this) ? "Activado" : "Desactivado", null, v -> ajustarPin());
     }
@@ -568,9 +575,8 @@ public class MainActivity extends Activity {
     }
 
     private void elegirHora(final Apps.Ficha f) {
-        String[] horas = new String[24], minutos = new String[12];
-        for (int i = 0; i < 24; i++) horas[i] = Idioma.cifras(String.format(Locale.ROOT, "%02d:00", i));
-        new Dialogo(this).setTitle("¿A qué hora?").setItems(horas, (d, h) -> {
+        String[] minutos = new String[12];
+        horas(h -> {
             for (int i = 0; i < 12; i++) minutos[i] = Idioma.cifras(String.format(Locale.ROOT, "%02d:%02d", h, i * 5));
             new Dialogo(this).setTitle("¿A qué hora?").setItems(minutos, (x, m) ->
                 new Dialogo(this).setTitle("¿Cuándo?").setItems(new String[] {"Cada día", "Solo una vez"}, (y, n) -> {
@@ -578,7 +584,7 @@ public class MainActivity extends Activity {
                     volverAPantalla(Encendido.permitido(this) ? "Listo. La tele tiene que estar encendida a esa hora."
                             : "Para que funcione con otra app abierta, activa «Salir siempre al encender la tele».");
                 }).show()).show();
-        }).setNegativeButton("Cancelar", null).show();
+        });
     }
 
     private void recordatorios() {
@@ -602,6 +608,27 @@ public class MainActivity extends Activity {
             Apps.guardar(Escritorio.prefs(this), "secciones", l);
             ordenar();
         }).setNegativeButton("Listo", null).show();
+    }
+
+    private void silencio() {
+        final boolean si = Silencio.activo(this);
+        final int de = Silencio.desde(this), a = Silencio.hasta(this);
+        String[] t = si ? new String[] {"Desactivarlas", "Empiezan a las " + Idioma.cifras(de + ":00"), "Acaban a las " + Idioma.cifras(a + ":00")} : new String[] {"Activarlas"};
+        new Dialogo(this).setTitle("Horas de silencio").setItems(t, (d, n) -> {
+            if (n == 0) {
+                Silencio.poner(this, !si, de, a);
+                volverAPantalla(si ? "Desactivado." : "Activado. Los avisos saldrán sin sonido. El temporizador de cocina sí suena.");
+            } else horas(h -> {
+                Silencio.poner(this, true, n == 1 ? h : de, n == 1 ? a : h);
+                volverAPantalla("Guardado.");
+            });
+        }).show();
+    }
+
+    private void horas(Consumer<Integer> listo) {
+        String[] t = new String[24];
+        for (int i = 0; i < 24; i++) t[i] = Idioma.cifras(String.format(Locale.ROOT, "%02d:00", i));
+        new Dialogo(this).setTitle("¿A qué hora?").setItems(t, (d, h) -> listo.accept(h)).setNegativeButton("Cancelar", null).show();
     }
 
     private void cumples() {
@@ -647,13 +674,28 @@ public class MainActivity extends Activity {
         if (!Pin.activo(this)) { Pin.crear(this, this::ninos); return; }
         final Set<String> suyas = Ninos.apps(this);
         final boolean si = Ninos.activo(this);
-        new Dialogo(this).setTitle("Modo niños").setItems(new String[] {"Elegir sus apps (" + suyas.size() + ")", si ? "Desactivarlo" : "Activarlo"}, (d, n) -> {
+        new Dialogo(this).setTitle("Modo niños").setItems(new String[] {"Elegir sus apps (" + suyas.size() + ")", "Tiempo al día: " + cuantoTiempo(Ninos.limite(this)), si ? "Desactivarlo" : "Activarlo"}, (d, n) -> {
             if (n == 0) { elegirNinos(suyas); return; }
+            if (n == 1) { tiempoNinos(); return; }
             if (!si && suyas.isEmpty()) { decir("Primero elige sus apps.", ACENTO); return; }
             Ninos.poner(this, !si);
             if (si) volverAPantalla("Modo niños desactivado.");
             else startActivity(new Intent(this, Escritorio.class));
         }).show();
+    }
+
+    private static String cuantoTiempo(int minutos) {
+        return minutos == 0 ? "sin límite" : minutos == 60 ? "1 hora" : minutos == 90 ? "1 hora y media" : minutos % 60 == 0 ? minutos / 60 + " horas" : minutos + " minutos";
+    }
+
+    private void tiempoNinos() {
+        String[] t = new String[Ninos.TIEMPOS.length];
+        for (int i = 0; i < t.length; i++) t[i] = cuantoTiempo(Ninos.TIEMPOS[i]);
+        new Dialogo(this).setTitle("Tiempo al día").setItems(t, (d, n) -> {
+            Ninos.limitar(this, Ninos.TIEMPOS[n]);
+            volverAPantalla(n == 0 ? "Guardado." : !Encendido.permitido(this) ? "Para que funcione con otra app abierta, activa «Salir siempre al encender la tele»."
+                    : "Guardado. Cuenta solo con el modo niños activado. Al acabarse, la tele pide el PIN.");
+        }).setNegativeButton("Cancelar", null).show();
     }
 
     private void elegirNinos(final Set<String> suyas) {
@@ -682,6 +724,19 @@ public class MainActivity extends Activity {
         ScrollView s = new ScrollView(this);
         s.addView(v);
         new Dialogo(this).setTitle("Registro de encendido").setView(s).setPositiveButton("Cerrar", null).show();
+    }
+
+    private void verFallos(String[] fallos) {
+        TextView v = textoTal(TextUtils.join("\n\n", fallos), 12, TEXTO, false);
+        v.setTypeface(Typeface.MONOSPACE);
+        v.setTextDirection(View.TEXT_DIRECTION_LTR);
+        v.setPadding(dp(24), dp(8), dp(24), dp(8));
+        ScrollView s = new ScrollView(this);
+        s.addView(v);
+        AlertDialog d = new Dialogo(this).setTitle("Registro de fallos").setView(s).setPositiveButton("Cerrar", null)
+                .setNegativeButton("Borrar", (x, n) -> { Fallos.borrar(this); mostrar(ACERCA); principal.requestFocus(); }).create();
+        d.getWindow().setLayout(dp(820), -2);
+        d.show();
     }
 
     private void elegirCiudad() {
@@ -866,6 +921,10 @@ public class MainActivity extends Activity {
         if (enfocar.equals("letra")) principal = letra;
         if (enfocar.equals("iconos")) principal = tamano;
         if (enfocar.equals("fiestas")) principal = fiestas;
+        subtitulo("Reloj del salvapantallas");
+        f = hilera();
+        for (int i = 0; i < RelojVista.NOMBRES.length; i++)
+            muestra(f, RelojVista.NOMBRES[i], RelojVista.muestra(this, i, dp(100), dp(56)), RelojVista.elegido(this) == i, "reloj", i);
         subtitulo("Fondo de Mi pantalla");
         f = hilera();
         int fondos = Fotos.hay(this) ? Fondos.NOMBRES.length : Fondos.NOMBRES.length - 1;
@@ -959,7 +1018,7 @@ public class MainActivity extends Activity {
         boolean elegido = Idioma.CODIGOS[n].equals(Idioma.elegido(this));
         TextView t = textoTal((elegido ? "✓ " : "") + Idioma.NOMBRES[n], 17, elegido ? ACENTO : TEXTO, elegido);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(dp(20), dp(9), dp(20), dp(9));
+        t.setPadding(dp(20), dp(6), dp(20), dp(6));
         t.setFocusable(true);
         t.setBackground(fondo(FILA, FOCO, ACENTO));
         t.setOnClickListener(v -> cambiarDiseno("idioma", e -> e.putString("idioma", Idioma.CODIGOS[n])));
@@ -1099,6 +1158,33 @@ public class MainActivity extends Activity {
     }
 
     private void copia() {
+        final File[] l = Copia.automaticas(this);
+        String[] t = new String[l.length + 1];
+        t[0] = "Guardar o recuperar desde el móvil";
+        for (int i = 0; i < l.length; i++) t[i + 1] = "Volver a la copia del " + Idioma.cifras(new java.text.SimpleDateFormat("d/M/yyyy", Locale.ROOT).format(new java.util.Date(Copia.cuando(l[i]))));
+        new Dialogo(this).setTitle("Copia de seguridad").setItems(t, (d, n) -> {
+            if (n == 0) copiaDesdeElMovil(); else volverA(l[n - 1], t[n]);
+        }).setNegativeButton("Cerrar", null).show();
+    }
+
+    private void volverA(final File copia, String cual) {
+        TextView t = texto("Se cambian los ajustes y las fotos de ahora por los de esa copia.", 17, TEXTO, false);
+        t.setPadding(dp(26), dp(8), dp(26), dp(8));
+        new Dialogo(this).setTitle(cual).setView(t).setPositiveButton("Recuperar", (d, n) -> {
+            decir("Recuperando…", SUAVE);
+            hilo.execute(() -> {
+                final boolean bien = Copia.recuperar(this, copia);
+                enPantalla(() -> { if (bien) copiaRecuperada(); else decir("Esa copia no se puede leer. No se ha cambiado nada.", ROJO); });
+            });
+        }).setNegativeButton("Cancelar", null).show();
+    }
+
+    private void copiaRecuperada() {
+        getIntent().putExtra(SECCION, PANTALLA).putExtra(GRUPO, 1).putExtra(MENSAJE, "Copia recuperada. El PIN no va en la copia: sigue como estaba.");
+        recreate();
+    }
+
+    private void copiaDesdeElMovil() {
         if (sinWifi()) return;
         final AlertDialog[] ventana = new AlertDialog[1];
         final Web web;
@@ -1119,8 +1205,7 @@ public class MainActivity extends Activity {
                 } finally { f.delete(); }
                 enPantalla(() -> {
                     if (ventana[0] != null) ventana[0].dismiss();
-                    getIntent().putExtra(SECCION, PANTALLA).putExtra(GRUPO, 1).putExtra(MENSAJE, "Copia recuperada. El PIN no va en la copia: sigue como estaba.");
-                    recreate();
+                    copiaRecuperada();
                 });
                 return Web.Respuesta.texto("bien");
             });
@@ -1213,6 +1298,7 @@ public class MainActivity extends Activity {
             principal.requestFocus();
             buscar(false);
         });
+        boton("Qué hay de nuevo", false, v -> Novedades.mostrar(this));
         subtitulo("El Android de la tele");
         parrafo("Tienes Android " + Build.VERSION.RELEASE + ", con parche de seguridad " + parche() + ". Solo lo puede actualizar Xiaomi, porque va firmado con su clave. Si hay una versión nueva para tu modelo, saldrá en su buscador.");
         boton("Buscar en Xiaomi", false, v -> abrir(
@@ -1225,6 +1311,13 @@ public class MainActivity extends Activity {
         parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.");
         subtitulo("Privacidad");
         parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Lo que envías desde el móvil llega a la tele por tu wifi, sin salir a internet. El teclado no guarda lo que escribes.");
+        final String[] fallos = Fallos.leer(this);
+        subtitulo("Registro de fallos");
+        parrafo(fallos.length == 0 ? "Ninguno. Si la app se cierra por un error, aquí quedará el motivo. No se envía a nadie."
+                : "Si vuelve a pasar, haz una foto de esta lista. No se envía a nadie.");
+        if (fallos.length > 0) boton("Ver los fallos (" + fallos.length + ")", false, v -> verFallos(fallos));
+        subtitulo("Letra");
+        parrafo("IBM Plex Sans Arabic, con licencia SIL Open Font 1.1.");
         subtitulo("Datos del tiempo");
         parrafo("Open-Meteo.com, con licencia CC BY 4.0.");
         subtitulo("Fuentes de las actualizaciones");
@@ -1597,9 +1690,9 @@ public class MainActivity extends Activity {
         b.setAllCaps(false);
         b.setTextSize(17);
         b.setTextColor(fuerte ? FONDO : TEXTO);
-        b.setTypeface(null, fuerte ? Typeface.BOLD : Typeface.NORMAL);
+        b.setTypeface(Estilo.letra(this, fuerte));
         b.setStateListAnimator(null);
-        b.setPadding(dp(20), dp(10), dp(20), dp(10));
+        b.setPadding(dp(20), dp(6), dp(20), dp(6));
         b.setBackground(fuerte ? fondo(ACENTO, ACENTO, Color.WHITE) : fondo(FILA, FOCO, ACENTO));
         b.setOnClickListener(accion);
         contenido.addView(b, margen(-2, -2, 8));
@@ -1610,7 +1703,7 @@ public class MainActivity extends Activity {
         LinearLayout f = new LinearLayout(this);
         f.setGravity(Gravity.CENTER_VERTICAL);
         f.setFocusable(true);
-        f.setPadding(dp(16), dp(10), dp(16), dp(10));
+        f.setPadding(dp(16), dp(7), dp(16), dp(7));
         f.setBackground(fondo(FILA, FOCO, ACENTO));
         f.setTag(nombre);
         f.setOnClickListener(v -> { ultimaFila = nombre; accion.onClick(v); });
@@ -1648,7 +1741,7 @@ public class MainActivity extends Activity {
         v.setText(t);
         v.setTextSize(sp);
         v.setTextColor(color);
-        if (negrita) v.setTypeface(null, Typeface.BOLD);
+        if (negrita) v.setTypeface(Estilo.letra(this, true));
         return v;
     }
 

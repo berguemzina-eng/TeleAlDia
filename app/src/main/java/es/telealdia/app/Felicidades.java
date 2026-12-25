@@ -6,7 +6,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -57,7 +56,7 @@ public class Felicidades extends Activity {
         t.setPadding(0, dp(22), 0, 0);
         caja.addView(t);
         nombre = texto(46, Estilo.ACENTO);
-        nombre.setTypeface(null, Typeface.BOLD);
+        nombre.setTypeface(Estilo.letra(this, true));
         caja.addView(nombre);
         raiz.addView(caja, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
         setContentView(raiz);

@@ -84,7 +84,18 @@ final class Apps {
 
     /** En el modo niños, lo que no está en su lista también pide el PIN. */
     static boolean cerrada(Context c, Ficha f) {
-        return f.protegida || (Ninos.activo(c) && !Ninos.apps(c).contains(f.paquete));
+        return f.protegida || Ninos.agotado(c) || (Ninos.activo(c) && !Ninos.apps(c).contains(f.paquete));
+    }
+
+    static boolean verRecientes(Context c) { return Escritorio.prefs(c).getBoolean("verRecientes", true); }
+
+    /** Apunta la app como la última abierta. Lo de los niños no se mezcla con lo de los demás. */
+    static void abierta(Context c, String paquete) {
+        if (Ninos.activo(c) || !verRecientes(c)) return;
+        List<String> l = lista(Escritorio.prefs(c), "recientes");
+        l.remove(paquete);
+        l.add(0, paquete);
+        guardar(Escritorio.prefs(c), "recientes", l.subList(0, Math.min(6, l.size())));
     }
 
     static void ponerImagen(Context c, Ficha f) {

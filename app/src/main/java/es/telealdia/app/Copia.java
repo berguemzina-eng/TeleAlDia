@@ -38,8 +38,38 @@ final class Copia {
             {"cumples", "lista", "t"},
             {"diseno", "hijri", "b"}, {"diseno", "hijriDias", "n"}, {"diseno", "fiestas", "b"},
             {"enlaces", "lista", "t"}, {"recordatorios", "lista", "t"}, {"citas", "lista", "t"}, {"escritorio", "nota", "t"},
-            {"aperturas", "lista", "t"}, {"aperturas", "alEncender", "t"}, {"ninos", "apps", "l"},
+            {"aperturas", "lista", "t"}, {"aperturas", "alEncender", "t"}, {"ninos", "apps", "l"}, {"ninos", "limite", "n"},
+            {"escritorio", "verRecientes", "b"}, {"diseno", "reloj", "n"}, {"silencio", "activo", "b"}, {"silencio", "desde", "n"}, {"silencio", "hasta", "n"},
             {"tiempo", "ciudad", "t"}, {"tiempo", "lat", "t"}, {"tiempo", "lon", "t"}, {"fuentes", "repos", "l"}};
+
+    private static final int AUTOMATICAS = 3;
+    private static final long SEMANA = 7L * 24 * 3600000;
+
+    /** Las que hace la tele sola, primero la más nueva. */
+    static File[] automaticas(Context c) {
+        File[] f = new File(c.getFilesDir(), "copias").listFiles((d, n) -> n.matches("\\d+\\.zip"));
+        if (f == null) return new File[0];
+        java.util.Arrays.sort(f, (a, b) -> Long.compare(cuando(b), cuando(a)));
+        return f;
+    }
+
+    static long cuando(File f) { return Long.parseLong(f.getName().replace(".zip", "")); }
+
+    /** Una por semana. Se quedan las tres últimas. */
+    static synchronized void automatica(Context c) {
+        File[] hay = automaticas(c);
+        long ahora = System.currentTimeMillis();
+        if (hay.length > 0 && Math.abs(ahora - cuando(hay[0])) < SEMANA) return;
+        File carpeta = new File(c.getFilesDir(), "copias"), t = new File(c.getCacheDir(), "semanal.tmp");
+        carpeta.mkdirs();
+        if (carpeta.getUsableSpace() < 300L << 20) return;
+        try {
+            guardar(c, t);
+            if (!t.renameTo(new File(carpeta, ahora + ".zip"))) return;
+            for (int i = AUTOMATICAS - 1; i < hay.length; i++) hay[i].delete();
+        } catch (IOException | RuntimeException e) { /* se prueba otra vez al volver a encender */ }
+        finally { t.delete(); }
+    }
 
     static void guardar(Context c, File destino) throws IOException {
         JSONObject todo = new JSONObject();

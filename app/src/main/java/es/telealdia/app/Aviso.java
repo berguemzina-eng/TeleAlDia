@@ -3,7 +3,6 @@ package es.telealdia.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.os.Bundle;
@@ -67,7 +66,7 @@ public class Aviso extends Activity {
         t.setText(Idioma.t(paquete != null ? "Se abre en " + CUENTA : getIntent().getStringExtra("titulo")));
         t.setTextSize(17);
         t.setTextColor(Estilo.ACENTO);
-        t.setTypeface(null, Typeface.BOLD);
+        t.setTypeface(Estilo.letra(this, true));
         caja.addView(t);
         TextView m = new TextView(this);
         m.setText(getIntent().getStringExtra("texto"));
@@ -90,22 +89,16 @@ public class Aviso extends Activity {
         v.requestFocus();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (paquete != null) reloj.postDelayed(this::contar, 1000);
-        if (!getIntent().getBooleanExtra("callado", false)) try {
+        boolean insiste = getIntent().getBooleanExtra("insiste", false);
+        if (!getIntent().getBooleanExtra("callado", false) && (insiste || !Silencio.ahora(this))) try {
             tono = new ToneGenerator(AudioManager.STREAM_MUSIC, 80);
-            for (int i = 0; i < (getIntent().getBooleanExtra("insiste", false) ? 14 : 3); i++) reloj.postDelayed(() -> { if (tono != null) tono.startTone(ToneGenerator.TONE_PROP_BEEP2, 300); }, 200 + i * 900);
+            for (int i = 0; i < (insiste ? 14 : 3); i++) reloj.postDelayed(() -> { if (tono != null) tono.startTone(ToneGenerator.TONE_PROP_BEEP2, 300); }, 200 + i * 900);
         } catch (RuntimeException e) { /* la tele no da sonido: queda el mensaje */ }
         reloj.postDelayed(this::finish, MENSAJE_DURA);
     }
 
     private Button boton(String texto, Runnable accion) {
-        Button v = new Button(this);
-        v.setText(Idioma.t(texto));
-        v.setAllCaps(false);
-        v.setTextSize(18);
-        v.setTextColor(Estilo.TEXTO);
-        v.setStateListAnimator(null);
-        v.setPadding(dp(30), dp(10), dp(30), dp(10));
-        v.setBackground(Estilo.fondo(this, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
+        Button v = Estilo.boton(this, texto);
         v.setOnClickListener(x -> accion.run());
         return v;
     }
@@ -124,6 +117,7 @@ public class Aviso extends Activity {
         if (f != null && !Apps.cerrada(this, f)) try {
             Encendido.elegido = true;
             startActivity(f.abrir);
+            Apps.abierta(this, f.paquete);
         } catch (RuntimeException e) { Idioma.aviso(this, "No se puede abrir", android.widget.Toast.LENGTH_SHORT); }
         finish();
     }

@@ -54,7 +54,7 @@ final class Fondos {
 
     /** Para el álbum: la foto entera y, para los lados, la misma muy borrosa y oscura. Null si no se puede abrir. */
     static Bitmap[] album(File f, int w, int h) {
-        Bitmap detras = foto(f, new int[] {0xFF000000}, 32, 18, 90);
+        Bitmap detras = foto(f, new int[] {0xFF000000}, 192, 108, 90);
         if (detras == null) return null;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
@@ -64,10 +64,40 @@ final class Fondos {
         o.inJustDecodeBounds = false;
         Bitmap entera = BitmapFactory.decodeFile(f.getPath(), o);
         if (entera == null) return null;
-        // Agrandada en dos pasos queda suave, sin escalones.
-        Bitmap suave = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888);
-        new Canvas(suave).drawBitmap(detras, null, new RectF(0, 0, 320, 180), new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG));
-        return new Bitmap[] {suave, entera};
+        return new Bitmap[] {borrosa(detras), entera};
+    }
+
+    /** Muy borrosa y sin escalones: se reduce por mitades, se promedia tres veces y se agranda poco a poco. */
+    static Bitmap borrosa(Bitmap b) {
+        Bitmap m = b;
+        while (m.getWidth() > 192) m = Bitmap.createScaledBitmap(m, m.getWidth() / 2, Math.max(1, m.getHeight() / 2), true);
+        int w = 96, h = 54;
+        m = Bitmap.createScaledBitmap(m, w, h, true);
+        int[] px = new int[w * h], otro = new int[w * h];
+        m.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < 3; i++) { promediar(px, otro, w, h, 5); promediar(otro, px, h, w, 5); }
+        m = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+        for (int i = 0; i < 3; i++) m = Bitmap.createScaledBitmap(m, m.getWidth() * 2, m.getHeight() * 2, true);
+        return m;
+    }
+
+    /** Media de cada píxel con sus vecinos de fila. Deja el resultado girado, para que la segunda pasada haga las columnas. */
+    static void promediar(int[] de, int[] a, int w, int h, int r) {
+        int n = 2 * r + 1;
+        for (int y = 0; y < h; y++) {
+            int fila = y * w, rojo = 0, verde = 0, azul = 0;
+            for (int x = -r; x <= r; x++) {
+                int c = de[fila + Math.max(0, Math.min(w - 1, x))];
+                rojo += c >> 16 & 255; verde += c >> 8 & 255; azul += c & 255;
+            }
+            for (int x = 0; x < w; x++) {
+                a[x * h + y] = 0xFF000000 | rojo / n << 16 | verde / n << 8 | azul / n;
+                int sale = de[fila + Math.max(0, x - r)], entra = de[fila + Math.min(w - 1, x + r + 1)];
+                rojo += (entra >> 16 & 255) - (sale >> 16 & 255);
+                verde += (entra >> 8 & 255) - (sale >> 8 & 255);
+                azul += (entra & 255) - (sale & 255);
+            }
+        }
     }
 
     /** La foto, recortada para llenar w × h y oscurecida arriba para que se lea la hora. Null si no se puede abrir. */
@@ -89,10 +119,7 @@ final class Fondos {
         c.drawBitmap(original, null, new RectF(x, y, w - x, h - y), p);
         if (w > 200 && original.getWidth() < original.getHeight() * 1.25f) {
             // Una foto vertical llenando la tele saldría muy ampliada: se ve entera, con ella misma borrosa a los lados.
-            Bitmap poca = Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888), media = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888);
-            new Canvas(poca).drawBitmap(b, null, new RectF(0, 0, 32, 18), p);
-            new Canvas(media).drawBitmap(poca, null, new RectF(0, 0, 320, 180), p);
-            c.drawBitmap(media, null, new RectF(0, 0, w, h), p);
+            c.drawBitmap(borrosa(b), null, new RectF(0, 0, w, h), p);
             c.drawColor(0x66000000);
             float ancho = original.getWidth() * h / (float) original.getHeight();
             c.drawBitmap(original, null, new RectF((w - ancho) / 2, 0, (w + ancho) / 2, h), p);

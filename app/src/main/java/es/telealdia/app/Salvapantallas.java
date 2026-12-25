@@ -3,7 +3,6 @@ package es.telealdia.app;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
-import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.dreams.DreamService;
@@ -45,7 +44,19 @@ public class Salvapantallas extends DreamService {
         raiz.addView(fondo, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         bloque = new LinearLayout(this);
         bloque.setOrientation(LinearLayout.VERTICAL);
-        bloque.addView(texto("HH:mm", 92, Estilo.TEXTO, true));
+        int cual = RelojVista.elegido(this);
+        if (cual == RelojVista.AGUJAS || cual == RelojVista.ZELLIGE) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Estilo.dp(this, 300), Estilo.dp(this, 300));
+            p.gravity = Gravity.CENTER_HORIZONTAL;
+            p.bottomMargin = Estilo.dp(this, 10);
+            bloque.addView(new RelojVista(this, cual), p);
+        } else if (cual == RelojVista.GIGANTE) {
+            bloque.addView(texto("HH", 128, Estilo.TEXTO, true));
+            TextClock m = texto("mm", 128, Estilo.ACENTO, true);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.topMargin = -Estilo.dp(this, 62);
+            bloque.addView(m, p);
+        } else bloque.addView(texto("HH:mm", 92, Estilo.TEXTO, true));
         bloque.addView(texto(Escritorio.fecha(), 24, Estilo.TEXTO, false));
         hijri = new TextView(this);
         hijri.setTextSize(19);
@@ -110,7 +121,8 @@ public class Salvapantallas extends DreamService {
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setIncludeFontPadding(false);
-        if (fino) t.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        if (fino) t.setLineSpacing(0, .82f);
+        t.setTypeface(Estilo.letra(this, false));
         return t;
     }
 }
