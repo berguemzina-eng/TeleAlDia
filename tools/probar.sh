@@ -29,17 +29,15 @@ echo "== datos desde el movil"; reloj "2026-12-27 17:58:00 +0100"
 c -X POST --data-urlencode "t=المفاتيح عند الجارة" $UM/nota
 c -X POST --data-urlencode "t=طبيب سارة" -d "f=2026-12-28" -d "h=11:30" $UM/cita; c -X POST --data-urlencode "t=سفر إلى وجدة" -d "f=2027-01-02" $UM/cita; c -X POST --data-urlencode "t=قديم" -d "f=2026-12-01" $UM/cita; c -X POST --data-urlencode "t=mal" -d "f=2026-13-41" $UM/cita
 c -X POST $UM/inicio; foto 1-home-nota 5; c $UM/datos | cut -c1-600
-echo "== foto al momento"; c -X POST --data-binary @f1.jpg $UM/foto; foto 2-vistazo 3; c -X POST --data-binary @f3.jpg $UM/foto; foto 3-vistazo-otra 3; quien "foto"; echo "restos: $(adb shell run-as $A ls cache 2>&1 | head -3)"; t DPAD_CENTER; sleep 1; quien "tras OK"; c -X POST --data-binary @tools/toca.py $UM/foto
-echo "== visperas 19:00"; reloj "2026-12-27 18:59:50 +0100"; foto 4-vispera 14; t DPAD_CENTER; sleep 1; quien "tras vale"
-echo "== apertura a su hora, con otra app delante"; c -X POST "$UM/apertura?p=$YT&h=20&m=0&d=1"; c -X POST "$UM/apertura?p=no.existe&h=20&m=0&d=1"; adb shell am start -n com.android.tv.settings/.MainSettings >/dev/null 2>&1; sleep 2; reloj "2026-12-27 19:59:52 +0100"; foto 5-cuenta 11; quien "contando"; sleep 14; quien "abierta"; foto 6-abierta 1
-echo "== se para con OK"; c -X POST "$UM/apertura?p=$YT&h=20&m=30&d=0"; c -X POST $UM/inicio; sleep 3; reloj "2026-12-27 20:29:54 +0100"; sleep 9; quien "contando"; t DPAD_CENTER; sleep 14; quien "parada"; c $UM/datos | grep -o '"aperturas":[^]]*'
-echo "== una hora antes y aviso con apertura a la vez"; c -X POST "$UM/apertura?p=$YT&h=10&m=30&d=0"; reloj "2026-12-28 08:59:54 +0100"; foto 7-manana 10; t DPAD_CENTER; sleep 1; reloj "2026-12-28 10:29:54 +0100"; foto 8-aviso-y-app 12; sleep 12; foto 9-sigue-aviso 0; t DPAD_CENTER; foto 10-cuenta-detras 1; sleep 14; quien "abierta al final"
-echo "== ajustes"; ir 3; busca "العائلة"; foto 11-familia 1; toca corto "مواعيد"; foto 12-citas 1; t BACK; toca corto "ملاحظة"; foto 13-nota 1; t BACK BACK
-ir 3; busca "عند تشغيل"; foto 14-encender 1; toca corto "فتح التطبيقات في"; foto 15-aperturas 1; t DPAD_CENTER; foto 16-elige 1; t DPAD_CENTER; foto 17-hora 1; t DPAD_DOWN DPAD_CENTER; foto 18-minuto 1; t DPAD_DOWN DPAD_CENTER; foto 19-cuando 1; t DPAD_CENTER; foto 20-hecho 1; c $UM/datos | grep -o '"aperturas":[^]]*'
-toca corto "فتح تطبيق عند"; foto 21-al-encender 1; toca corto "YouTube"; foto 22-elegida 1
-echo "== copia"; ir 3; busca "من الهاتف"; toca corto "نسخة"; foto 23-copia 1; t BACK
-echo "== encender: la app elegida se abre sola"; c -X POST $UM/inicio; sleep 3; adb shell am force-stop com.google.android.youtube.tv; timeout 40 "$(which adb)" reboot; timeout 200 "$(which adb)" wait-for-device; for k in $(seq 60); do [ "$(timeout 10 "$(which adb)" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; for k in 1 2 3 4 5 6 7 8 9 10; do quien "+$((k*4))"; [ $k = 4 ] && foto 24-encendida 0; sleep 3; done; foto 25-tras-encender 1
-adb logcat -d | grep -oE "FATAL.*" | head
+echo "== foto al momento"; c -X POST --data-binary @f1.jpg $UM/foto; sleep 3; quien "foto"; t DPAD_CENTER; sleep 3; quien "tras OK"; c -X POST --data-binary @f3.jpg $UM/foto; sleep 3; t DPAD_CENTER; sleep 3; quien "tras OK, otra vez"
+echo "== programar con el mando"; ir 3; busca "عند تشغيل"; toca corto "فتح التطبيقات في"; t DPAD_UP DPAD_CENTER; foto 1-app 1; t DPAD_CENTER; foto 2-hora 1; t DPAD_DOWN DPAD_CENTER; t DPAD_DOWN DPAD_CENTER; foto 3-cuando 1; t DPAD_CENTER; foto 4-hecho 1; c $UM/datos | grep -o '"aperturas":[^]]*'
+toca corto "فتح تطبيق عند"; foto 5-elegir 1; toca corto "YouTube"; foto 6-elegida 1
+encender(){ adb shell am force-stop $YT; timeout 40 "$(which adb)" reboot; sleep 5; timeout 200 "$(which adb)" wait-for-device; for k in $(seq 90); do [ "$(timeout 10 "$(which adb)" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 1; done; }
+mira(){ for k in $(seq $1); do quien "$(adb shell cut -d. -f1 /proc/uptime | tr -d '\r') s"; sleep 1.5; done; }
+echo "== encender 1: se abre sola"; c -X POST $UM/inicio; sleep 3; encender; mira 5; foto 7-encendida 0; mira 9; foto 8-tras-encender 1
+echo "== encender 2: otra app la tapa a los segundos"; encender; for k in $(seq 30); do case "$(pkg)" in *telealdia*) break;; esac; sleep 1; done; quien "antes"; sleep 3; adb shell am start -n com.android.tv.settings/.MainSettings >/dev/null 2>&1; mira 14; foto 9-tras-tapar 1
+echo "== encender 3: se toca el mando"; encender; for k in $(seq 30); do case "$(pkg)" in *telealdia*) break;; esac; sleep 1; done; t DPAD_DOWN; mira 14; foto 10-tocado 1
+echo "== copia y recuperar"; ir 3; busca "من الهاتف"; toca corto "نسخة"; foto 11-copia 1; enlace; curl -s -m 15 $U/copia.zip -o copia.zip; ls -la copia.zip; unzip -p copia.zip ajustes.json | cut -c1-1200; UC=$U; UM2=$UM; c -X POST --data 't=' $UM/nota; c -X POST "$UM/quitar?cita=0"; c -X POST "$UM/quitar?apertura=0"; c $UM/datos | cut -c1-200; c -X POST --data-binary @copia.zip $UC/recuperar; sleep 3; c $UM/datos | cut -c1-400
 echo "SIN TRADUCIR:"; adb logcat -d | grep SinTraducir | sed 's/.*SinTraducir *: //' | sort | uniq -c | sort -rn | head -30
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | grep -v svc | grep -A12 -B2 telealdia | head -40
 exit 0
