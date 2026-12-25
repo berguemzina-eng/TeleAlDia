@@ -140,6 +140,9 @@ public class MainActivity extends Activity {
         derecha.setPaddingRelative(dp(32), dp(32), dp(48), 0);
         desplaza = new ScrollView(this);
         desplaza.setFillViewport(false);
+        desplaza.setVerticalFadingEdgeEnabled(true);
+        desplaza.setFadingEdgeLength(dp(18));
+        desplaza.setVerticalScrollBarEnabled(false);
         desplaza.setClipToPadding(false);
         desplaza.setPadding(0, 0, 0, dp(20));
         contenido = columna();

@@ -76,7 +76,7 @@ final class Dialogo {
         d.getWindow().setBackgroundDrawable(caja);
         d.getWindow().setDimAmount(.72f);
         d.getWindow().setLayout(dp(480), -2);
-        ListView l = d.getListView();
+        final ListView l = d.getListView();
         if (l != null) {
             l.setDivider(null);
             l.setPadding(dp(14), dp(8), dp(14), dp(12));
@@ -101,15 +101,29 @@ final class Dialogo {
             v.setTypeface(Estilo.letra(c, cual == AlertDialog.BUTTON_POSITIVE));
             v.setTextColor(Estilo.TEXTO);
             v.setStateListAnimator(null);
-            v.setPadding(dp(20), dp(5), dp(20), dp(5));
+            v.setPadding(dp(20), 0, dp(20), 0);
+            v.setMinHeight(0);
+            v.setMinimumHeight(0);
             v.setBackground(Estilo.fondo(c, Estilo.FILA, Estilo.FOCO, Estilo.ACENTO));
             ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+            p.height = dp(40);
+            p.topMargin = p.bottomMargin = 0;
             p.setMarginStart(dp(6));
             p.setMarginEnd(dp(6));
-            p.topMargin = p.bottomMargin = dp(6);
             v.setLayoutParams(p);
+            // Android solo reserva para los botones el alto mínimo de su barra: si no llega, los corta.
+            View barra = (View) v.getParent();
+            barra.setPadding(dp(14), dp(6), dp(14), dp(14));
+            barra.setMinimumHeight(dp(60));
         }
-        campos(d.getWindow().getDecorView());
+        final View todo = d.getWindow().getDecorView();
+        campos(todo);
+        // Siempre hay algo elegido al abrirse, también si alguien usó antes un ratón o un mando con puntero.
+        todo.post(() -> {
+            if (todo.findFocus() != null && !todo.isInTouchMode()) return;
+            View v = l != null ? l : primero(todo);
+            if (v != null) v.requestFocusFromTouch();
+        });
         return d;
     }
 
@@ -117,6 +131,16 @@ final class Dialogo {
         AlertDialog d = create();
         d.show();
         return d;
+    }
+
+    private static View primero(View v) {
+        if (v.getVisibility() != View.VISIBLE) return null;
+        if (v instanceof EditText || v instanceof Button) return v;
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            View x = primero(((ViewGroup) v).getChildAt(i));
+            if (x != null) return x;
+        }
+        return null;
     }
 
     /** Los cuadros de texto, con caja en vez de la raya de Android. */

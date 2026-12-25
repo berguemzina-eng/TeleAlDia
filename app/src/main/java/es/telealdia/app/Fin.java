@@ -20,6 +20,7 @@ public class Fin extends Activity {
     private static boolean aLaVista;
     private final Handler reloj = new Handler(Looper.getMainLooper());
     private boolean pidiendo;
+    private Button mas;
 
     static void mostrar(Context c) {
         if (aLaVista) return;
@@ -52,7 +53,7 @@ public class Fin extends Activity {
         raiz.addView(texto("Mañana hay más.", 20, Estilo.SUAVE, false));
         LinearLayout botones = new LinearLayout(this);
         botones.setPadding(0, dp(28), 0, 0);
-        Button mas = boton("Más tiempo", () -> new Dialogo(this).setTitle("Más tiempo").setItems(
+        mas = boton("Más tiempo", () -> new Dialogo(this).setTitle("Más tiempo").setItems(
                 new String[] {"15 minutos", "30 minutos", "60 minutos"}, (d, n) -> {
                     Ninos.masTiempo(this, n == 0 ? 15 : n == 1 ? 30 : 60);
                     finish();
@@ -68,7 +69,6 @@ public class Fin extends Activity {
         LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-2, -2);
         raiz.addView(botones, q);
         setContentView(raiz);
-        mas.requestFocus();
     }
 
     private TextView texto(String t, int sp, int color, boolean fuerte) {
@@ -96,9 +96,20 @@ public class Fin extends Activity {
     @SuppressWarnings("deprecation")
     @Override protected void onStart() {
         super.onStart();
-        aLaVista = true;
         getSystemService(AudioManager.class).requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
         mirar();
+    }
+
+    // Entre onResume y onPause: al pulsar Inicio, Mi pantalla se muestra antes de que esta llegue a onStop.
+    @Override protected void onResume() {
+        super.onResume();
+        aLaVista = true;
+        mas.requestFocusFromTouch();
+    }
+
+    @Override protected void onPause() {
+        aLaVista = false;
+        super.onPause();
     }
 
     /** Al empezar otro día, o si lo quitan desde otro sitio, se va sola. */
@@ -108,7 +119,6 @@ public class Fin extends Activity {
     }
 
     @Override protected void onStop() {
-        aLaVista = false;
         reloj.removeCallbacksAndMessages(null);
         super.onStop();
     }

@@ -138,6 +138,8 @@ public class Escritorio extends Activity {
 
         LinearLayout cabecera = new LinearLayout(this);
         cabecera.setGravity(Gravity.CENTER_VERTICAL);
+        cabecera.setClipChildren(false);
+        cabecera.setClipToPadding(false);
         cabecera.setPadding(dp(48), dp(20), dp(48), dp(4));
         cabecera.addView(reloj("HH:mm", 44, Estilo.TEXTO));
         LinearLayout lado = new LinearLayout(this);
