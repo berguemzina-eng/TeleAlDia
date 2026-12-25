@@ -461,6 +461,7 @@ public class MainActivity extends Activity {
     private void desdeElMovil() {
         fila("Mando desde el móvil", Mando.activo(this) ? "Activado" : "Desactivado", null, v -> mando());
         fila("Escribir desde el móvil", Teclado.elegido(this) ? "Activado" : "Desactivado", null, v -> teclado());
+        fila("Cámara", !Camara.enlazada(this) ? "Sin enlazar" : Camara.avisa(this) ? "Activado" : "Desactivado", null, v -> camara());
         fila("Enlaces", String.valueOf(Enlaces.lista(this).size()), null, v -> enlaces());
         fila("Wifi para invitados", Invitados.hay(this) ? Idioma.literal(Invitados.red(this)) : "Desactivado", null, v -> invitados());
         fila("Copia de seguridad", "Guardar o recuperar", null, v -> copia());
@@ -610,6 +611,52 @@ public class MainActivity extends Activity {
             Apps.guardar(Escritorio.prefs(this), "secciones", l);
             ordenar();
         }).setNegativeButton("Listo", null).show();
+    }
+
+    private void camara() {
+        final boolean si = Camara.avisa(this), suena = Camara.suena(this), falta = Camara.app(this) == null;
+        List<String> t = new ArrayList<>(java.util.Arrays.asList(si ? "Avisos de movimiento: activados" : "Avisos de movimiento: desactivados",
+                suena ? "Sonido del aviso: activado" : "Sonido del aviso: desactivado", "Probar el aviso", "Cómo enlazarla"));
+        if (falta) t.add("Instalar Mi Cámara en la tele");
+        new Dialogo(this).setTitle("Cámara").setItems(t.toArray(new String[0]), (d, n) -> {
+            switch (n) {
+                case 0:
+                    Camara.avisar(this, !si);
+                    volverAPantalla(si ? "Desactivado. La última foto se sigue guardando." : "Activado.");
+                    break;
+                case 1:
+                    Camara.sonar(this, !suena);
+                    volverAPantalla(suena ? "Desactivado." : "Activado. En las horas de silencio no suena.");
+                    break;
+                case 2:
+                    if (!Camara.mostrar(getApplicationContext(), "Movimiento en la cámara", Camara.foto(this).exists() ? Camara.foto(this) : null))
+                        decir("Falta el permiso: activa «Salir siempre al encender la tele».", ROJO);
+                    break;
+                case 3:
+                    decir("En el móvil: abre «Mando desde el móvil», toca Enviar, después Cámara, y enlázala. Mi Cámara tiene que tener activado «Avisarme si hay movimiento».", ACENTO);
+                    break;
+                default: instalarCamara();
+            }
+        }).show();
+    }
+
+    private void instalarCamara() {
+        if (ocupado) { decir("Espera a que termine, o pulsa Parar.", SUAVE); return; }
+        if (sinPermisoDeInstalar()) return;
+        empezar();
+        decir("Comprobando " + Idioma.literal(Camara.NOMBRE) + "…", SUAVE);
+        hilo.execute(() -> {
+            final Hallazgo h = new Hallazgo();
+            h.nombre = Camara.NOMBRE;
+            h.paquete = Camara.PAQUETE;
+            new Buscador(this, fuentes).camara(h);
+            final boolean bien = h.instalable() && una(h);
+            enPantalla(() -> {
+                terminar();
+                if (bien) volverAPantalla("Mi Cámara instalada. La tienes en Accesos.");
+                else decir(h.nota, ROJO);
+            });
+        });
     }
 
     private void silencio() {
@@ -1310,7 +1357,7 @@ public class MainActivity extends Activity {
         boton("Abrir Ajustes", false, v -> abrir(new Intent(Settings.ACTION_SETTINGS)));
         parrafo("Compilación: " + Build.DISPLAY);
         subtitulo("Qué permisos usa");
-        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.");
+        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps y para enseñar en una esquina el aviso de la cámara.");
         subtitulo("Privacidad");
         parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Lo que envías desde el móvil llega a la tele por tu wifi, sin salir a internet. El teclado no guarda lo que escribes.");
         final String[] fallos = Fallos.leer(this);

@@ -118,6 +118,7 @@ final class Mando {
                 return r;
             } finally { if (!puesta) f.delete(); }
         }
+        if (hacer && p.ruta.equals("/movimiento")) return movimiento(c, p);
         if (hacer && p.ruta.equals("/nota")) {
             p.formulario();
             Escritorio.nota(c, p.datos.get("t"));
@@ -152,6 +153,25 @@ final class Mando {
         return Web.Respuesta.error("no");
     }
 
+    /** Lo envía la app Mi Cámara del móvil: la foto del movimiento, o nada para probar el enlace. */
+    private static Web.Respuesta movimiento(Context c, Web.Peticion p) throws IOException {
+        String n = p.datos.get("n");
+        n = n == null ? "" : n.trim().substring(0, Math.min(40, n.trim().length()));
+        if (p.datos.containsKey("prueba")) {
+            Camara.enlazar(c);
+            return Web.Respuesta.texto(!Camara.avisa(c) ? "apagados" : Camara.mostrar(c, "La cámara ya puede avisar aquí", null) ? "bien" : "permiso");
+        }
+        File f = File.createTempFile("movimiento", ".tmp", c.getFilesDir());
+        try {
+            if (!p.guardar(f, 5 << 20) || !Fotos.esImagen(f)) return Web.Respuesta.error("no");
+            Camara.guardar(c, f);
+        } finally { f.delete(); }
+        Escritorio.refrescar();
+        boolean sale = Camara.avisa(c) && Camara.encendida(c)
+                && Camara.mostrar(c, n.isEmpty() ? "Movimiento en la cámara" : "Movimiento en " + Idioma.literal(n), Camara.foto(c));
+        return Web.Respuesta.texto(sale ? "bien" : "guardado");
+    }
+
     private static int numero(String s) {
         try { return Integer.parseInt(s); } catch (NumberFormatException e) { return -1; }
     }
@@ -171,7 +191,7 @@ final class Mando {
                 a.put(new JSONObject().put("id", x.id).put("h", x.hhmm()).put("n", f == null ? x.paquete : f.nombre).put("d", x.diaria));
             }
             return Web.Respuesta.datos("application/json; charset=utf-8",
-                    new JSONObject().put("citas", t).put("aperturas", a).put("nota", Escritorio.nota(c)).put("enlaces", e).put("recordatorios", r).put("cumples", k).put("invitados", Invitados.red(c))
+                    new JSONObject().put("camara", Camara.enlazada(c)).put("movimiento", Camara.ultima(c) == null ? "" : Camara.ultima(c)).put("citas", t).put("aperturas", a).put("nota", Escritorio.nota(c)).put("enlaces", e).put("recordatorios", r).put("cumples", k).put("invitados", Invitados.red(c))
                             .put("cocina", Cuenta.queda(c, Cuenta.COCINA)).put("dormir", Cuenta.queda(c, Cuenta.DORMIR)).toString().getBytes(StandardCharsets.UTF_8));
         } catch (JSONException x) { throw new IOException(x); }
     }

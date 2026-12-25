@@ -111,6 +111,8 @@ public class Escritorio extends Activity {
     private View primera;
     private int diseno;
     private TextView hijri, saludo, nota, citas, espacio;
+    private Apps.Ficha camara;
+    private String movimiento;
     private static final long POCO = 600L << 20;
     private boolean ninos;
     private View salidaNinos;
@@ -483,8 +485,11 @@ public class Escritorio extends Activity {
             final boolean album = !ninos && Fotos.todo(this).length > 0;
             if (ninos) { Set<String> suyas = Ninos.apps(this); apps.removeIf(f -> !suyas.contains(f.paquete)); }
             final List<String> ultimas = Apps.verRecientes(this) ? Apps.lista(prefs, "recientes") : new ArrayList<>();
+            final Apps.Ficha camaraYa = ninos ? null : Camara.app(this);
+            final String movimientoYa = ninos ? null : Camara.ultima(this);
             final long libre = getFilesDir().getUsableSpace();
-            StringBuilder s = new StringBuilder().append(ultimas).append(album).append(Invitados.red(this)).append(Estilo.iconos(this)).append(orden(this)).append(ocultas(prefs)).append('|');
+            StringBuilder s = new StringBuilder().append(ultimas).append(album).append(Invitados.red(this)).append(Estilo.iconos(this)).append(orden(this)).append(ocultas(prefs)).append(movimientoYa)
+                    .append(camaraYa == null ? "" : "camara" + camaraYa.protegida).append('|');
             for (Enlaces.Enlace e : enlaces) s.append(e.nombre).append(e.url).append('|');
             for (Apps.Ficha f : apps) s.append(f.paquete).append('/').append(f.clase).append(f.favorita).append(f.protegida).append('|');
             final List<Entrada> entradas = ninos ? new ArrayList<>() : entradas();
@@ -505,7 +510,7 @@ public class Escritorio extends Activity {
                 espacio.setVisibility(!ninos && libre < POCO ? View.VISIBLE : View.GONE);
                 espacio.setText(Idioma.t("Queda poco espacio en la tele: " + Logica.tamano(libre)));
                 avisos.setTextColor(nuevas == 0 ? Estilo.TEXTO : Estilo.ACENTO);
-                if (cambia) { pintado = clave; pintar(apps, entradas, enlaces, album, ultimas); traerImagenes(apps); }
+                if (cambia) { pintado = clave; camara = camaraYa; movimiento = movimientoYa; pintar(apps, entradas, enlaces, album, ultimas); traerImagenes(apps); }
                 else cadaSegundo();
             });
         });
@@ -689,6 +694,7 @@ public class Escritorio extends Activity {
                     if (vistas.size() > 1) seccion(cual, vistas, 6, 130);
                     break;
                 case "Accesos":
+                    if (muestra("camara") && (camara != null || movimiento != null)) vistas.add(botonCamara(camara, movimiento));
                     if (album && muestra("album")) vistas.add(acceso("Álbum de fotos", R.drawable.ic_foto, v -> abrir(new Intent(this, Album.class)), oculta("album")));
                     if (Invitados.hay(this) && muestra("invitados")) vistas.add(acceso("Wifi para invitados", R.drawable.ic_wifi, v -> invitados(), oculta("invitados")));
                     if (muestra("cocina")) vistas.add(cocina = (TextView) acceso("Temporizador", R.drawable.ic_reloj, v -> cuenta(Cuenta.COCINA), oculta("cocina")));
@@ -722,15 +728,38 @@ public class Escritorio extends Activity {
 
     private View.OnLongClickListener oculta(final String acceso) {
         return v -> {
-            new Dialogo(this).setTitle(null).setItems(new String[] {"Ocultar este botón"}, (d, n) -> {
-                Set<String> s = ocultas(prefs);
-                s.add(ACCESO + acceso);
-                prefs.edit().putStringSet("ocultas", s).apply();
-                Idioma.aviso(this, "Para recuperarlo: Tele al Día, Mi pantalla", Toast.LENGTH_LONG);
-                cargar();
-            }).show();
+            new Dialogo(this).setTitle(null).setItems(new String[] {"Ocultar este botón"}, (d, n) -> ocultar(acceso)).show();
             return true;
         };
+    }
+
+    private void ocultar(String acceso) {
+        Set<String> s = ocultas(prefs);
+        s.add(ACCESO + acceso);
+        prefs.edit().putStringSet("ocultas", s).apply();
+        Idioma.aviso(this, "Para recuperarlo: Tele al Día, Mi pantalla", Toast.LENGTH_LONG);
+        cargar();
+    }
+
+    /** Abre la cámara, con la hora del último movimiento. Sin la app en la tele, enseña la última foto. */
+    private View botonCamara(final Apps.Ficha f, final String hora) {
+        View v = acceso("Cámara", R.drawable.ic_camara, x -> { if (f != null) entrar(f); else ultimaFoto(); }, x -> {
+            final boolean hay = hora != null && Camara.foto(this).exists();
+            new Dialogo(this).setTitle("Cámara").setItems(hay ? new String[] {"Ver el último movimiento", "Ocultar este botón"} : new String[] {"Ocultar este botón"}, (d, n) -> {
+                if (!hay || n == 1) ocultar("camara");
+                else if (f != null && f.protegida) Pin.verificar(this, "PIN para abrir " + Idioma.literal(f.nombre), this::ultimaFoto);
+                else ultimaFoto();
+            }).show();
+            return true;
+        });
+        if (hora != null) ((TextView) v).setText(Idioma.t("Cámara") + "  ·  " + Idioma.cifras(hora));
+        if (hora != null) v.setContentDescription(Idioma.t("Cámara") + ". " + Idioma.t("Último movimiento") + " " + hora);
+        return v;
+    }
+
+    private void ultimaFoto() {
+        try { startActivity(Camara.verUltima(this)); }
+        catch (java.io.IOException | RuntimeException e) { Idioma.aviso(this, "No se puede abrir", Toast.LENGTH_SHORT); }
     }
 
     // ---------- Temporizadores y wifi ----------

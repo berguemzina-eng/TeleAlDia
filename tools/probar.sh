@@ -25,13 +25,20 @@ ab(){ adb shell am start -n "$1" >/dev/null 2>&1; sleep 2; }
 adb logcat -G 8M; adb install anterior.apk; adb shell appops set $A SYSTEM_ALERT_WINDOW allow; hora Europe/Madrid; ab $A/.MainActivity; adb shell pm disable-user --user 0 $L; ir 3; toca corto "Usarla como"
 adb install -r TeleAlDia.apk; adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0; adb shell pm disable-user --user 0 $L; ir 5; toca corto "العربية"; LADO=DPAD_LEFT; sleep 2
 ir 3; busca "عند تشغيل"; busca "الظهور دائم"; ir 3; busca "من الهاتف"; toca corto "التحكم من"; foto 01-qr 1; enlace; UM=$U; t BACK
-hora Europe/Madrid; adb logcat -c; reloj "2026-12-27 17:58:00 +0100"
-t HOME; sleep 5; t BACK; sleep 1
-c -X POST --data-urlencode "t=المفاتيح عند الجارة" $UM/nota; c -X POST --data-urlencode "t=طبيب سارة" -d "f=2026-12-28" -d "h=11:30" $UM/cita
-for p in $YT com.google.android.music; do c -X POST "$UM/abrir?p=$p"; sleep 6; c -X POST $UM/inicio; sleep 2; done; quien "inicio"; foto 03-inicio 2; t DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN; foto 06-abajo 1
-adb shell input keyevent DPAD_UP; t DPAD_UP DPAD_UP; foto 07-primera 2; t DPAD_DOWN DPAD_DOWN DPAD_DOWN; foto 08-abajo 1; t DPAD_UP DPAD_UP DPAD_UP DPAD_UP; foto 09-cabecera 2; t HOME; foto 10-inicio 2
-for k in $(seq 3); do t DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_DOWN DPAD_LEFT DPAD_UP DPAD_UP DPAD_UP; done; quien "sigue"
-adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | grep -c telealdia
+adb logcat -c; F=foto.jpg; M=com.berguemzina.micamara
+mueve(){ curl -s -m 15 -w ' [%{http_code}]\n' -X POST --data-binary @${2:-$F} "$UM/movimiento?n=$(q "$1")"; }
+t HOME; sleep 4; t BACK; c "$UM/datos"
+c -X POST "$UM/movimiento?prueba=1&n=x"; foto 02-prueba 1
+c -X POST "$UM/abrir?p=$YT"; sleep 6; quien "antes"; mueve "المدخل"; foto 03-sobre-otra 1; quien "despues"; echo "ventanas: $(adb shell dumpsys window windows | grep -c 'Window{.*es.telealdia.app}$')"; t DPAD_DOWN; quien "tecla"; mueve "Puerta de casa" f1.jpg; foto 04-segunda 1; sleep 16; foto 05-se-va 0
+mueve "malo" tools/toca.py; c "$UM/datos" | grep -o '"movimiento":"[^"]*"'
+t HOME; foto 06-inicio 3; toca largo "الكاميرا"; foto 07-menu 1; t DPAD_CENTER; sleep 2; foto 08-ultima 2; t BACK
+ir 3; busca "من الهاتف"; foto 09-fila 1; toca corto "الكاميرا"; foto 10-opciones 1; toca corto "تجربة التنبيه"; foto 11-probar 1
+adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; toca corto "الكاميرا"; toca corto "تثبيت Mi"; sleep 12; foto 12-instalar 1
+for b in "Install" "INSTALL" "Instalar"; do R=$(python3 tools/toca.py corto "$b"); case "$R" in ok*) echo "$R"; break;; esac; done; sleep 12; foto 13-instalada 1; adb shell pm list packages | grep $M; adb shell dumpsys package $M | grep -m1 versionName
+t HOME; foto 14-boton 4; toca corto "الكاميرا"; sleep 5; quien "abre"; foto 15-abierta 1; t HOME; sleep 2
+adb shell settings put secure screensaver_enabled 1; adb shell settings put secure screensaver_components $A/.Salvapantallas; adb shell am start -n com.android.systemui/.Somnambulator >/dev/null; sleep 5; mueve "المدخل"; foto 16-salvapantallas 1; t BACK; sleep 2
+adb shell input keyevent SLEEP; sleep 3; mueve "de noche"; adb shell dumpsys power | grep -m1 mWakefulness=; adb shell input keyevent WAKEUP; sleep 3; foto 17-despierta 2
+ir 1; toca corto "البحث"; sleep 25; foto 18-buscar 1
 echo "SIN TRADUCIR:"; adb logcat -d | grep SinTraducir | sed 's/.*SinTraducir *: //' | sort | uniq -c | sort -rn | head -30
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | grep -v svc | grep -A12 -B2 telealdia | head -40
 exit 0

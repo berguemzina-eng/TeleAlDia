@@ -160,7 +160,7 @@ Compilación: {}	رقم الإصدار: {}
 Qué permisos usa	الأذونات المستعملة
 Internet y estado de la red: para buscar y descargar actualizaciones.	الإنترنت وحالة الشبكة: للبحث عن التحديثات وتنزيلها.
 Instalar apps: para actualizar. Android te pide confirmar cada una.	تثبيت التطبيقات: للتحديث. يطلب أندرويد تأكيدك في كل مرة.
-Mostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.	الظهور فوق التطبيقات الأخرى: اختياري، فقط لتظهر شاشتي عند التشغيل وليفتح الهاتف التطبيقات. لا يرسم شيئًا فوق التطبيقات الأخرى.
+Mostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender, para que el móvil abra apps y para enseñar en una esquina el aviso de la cámara.	الظهور فوق التطبيقات الأخرى: اختياري، فقط لتظهر شاشتي عند التشغيل، وليفتح الهاتف التطبيقات، ولإظهار تنبيه الكاميرا في زاوية الشاشة.
 Privacidad	الخصوصية
 Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.	بلا حسابات ولا إعلانات ولا إحصاءات. لمعرفة النسخ الجديدة يسأل GitHub وF-Droid عن التطبيقات التي ليست من Google Play، ويصل اسم كل تطبيق منها إلى F-Droid.
 Datos del tiempo	بيانات الطقس
@@ -438,12 +438,6 @@ Activado. Sale cuando hayas abierto dos apps.	مفعّل. يظهر الصف بع
 Desactivado. La lista se ha borrado.	معطّل. مُسحت القائمة.
 Queda poco espacio en la tele: {}	ذاكرة التلفاز شبه ممتلئة. المتبقي: {}
 Qué hay de nuevo	ما الجديد
-Ventanas, letra y Mi pantalla renovadas.	نوافذ وخط وشاشة رئيسية بشكل جديد.
-Nueva fila con lo último que abriste.	صف جديد فيه آخر ما فتحت.
-Tiempo de uso para los niños: Mi pantalla, La familia, Modo niños.	وقت محدد للأطفال: شاشتي، ثم العائلة، ثم وضع الأطفال.
-De 22:00 a 7:00 los avisos salen sin sonido.	من 22:00 إلى 7:00 تظهر التنبيهات بلا صوت.
-Cuatro relojes para el salvapantallas, en Diseño.	أربعة أشكال لساعة شاشة التوقف، من التصميم.
-Una copia de tus ajustes cada semana, dentro de la tele.	نسخة من إعداداتك كل أسبوع داخل التلفاز.
 Horas de silencio	ساعات الهدوء
 Desactivarlas	إيقافها
 Activarlas	تفعيلها
@@ -480,3 +474,26 @@ Si vuelve a pasar, haz una foto de esta lista. No se envía a nadie.	إذا تك
 Ver los fallos ({n})	عرض الأعطال ({n})
 Letra	الخط
 IBM Plex Sans Arabic, con licencia SIL Open Font 1.1.	IBM Plex Sans Arabic، برخصة SIL Open Font 1.1.
+Cámara	الكاميرا
+Último movimiento	آخر حركة
+Ver el último movimiento	عرض آخر حركة
+Movimiento en la cámara	حركة أمام الكاميرا
+Movimiento en {}	حركة: {}
+La cámara ya puede avisar aquí	الكاميرا مربوطة. ستظهر تنبيهاتها هنا
+Sin enlazar	غير مربوطة
+Avisos de movimiento: activados	تنبيهات الحركة: مفعّلة
+Avisos de movimiento: desactivados	تنبيهات الحركة: معطّلة
+Sonido del aviso: activado	صوت التنبيه: مفعّل
+Sonido del aviso: desactivado	صوت التنبيه: معطّل
+Probar el aviso	تجربة التنبيه
+Cómo enlazarla	كيف أربطها؟
+Instalar Mi Cámara en la tele	تثبيت Mi Cámara على التلفاز
+Activado.	مفعّل.
+Desactivado. La última foto se sigue guardando.	معطّل. تبقى آخر صورة محفوظة.
+Activado. En las horas de silencio no suena.	مفعّل. لا صوت له في ساعات الهدوء.
+Falta el permiso: activa «Salir siempre al encender la tele».	ينقص الإذن: فعّل «الظهور دائمًا عند تشغيل التلفاز».
+En el móvil: abre «Mando desde el móvil», toca Enviar, después Cámara, y enlázala. Mi Cámara tiene que tener activado «Avisarme si hay movimiento».	في الهاتف: افتح «التحكم من الهاتف»، ثم إرسال، ثم الكاميرا، واربطها. ويجب أن يكون خيار «Avisarme si hay movimiento» مفعّلًا في Mi Cámara.
+Mi Cámara instalada. La tienes en Accesos.	ثُبّت Mi Cámara. تجده في الاختصارات.
+Botón Cámara en Accesos: abre Mi Cámara y enseña la hora del último movimiento.	زر الكاميرا في الاختصارات: يفتح Mi Cámara ويعرض ساعة آخر حركة.
+Si la cámara ve movimiento, sale una foto en la esquina sin parar lo que ves.	عند الحركة أمام الكاميرا تظهر صورة في الزاوية دون إيقاف ما تشاهده.
+Se enlaza desde el móvil: Mando desde el móvil, Enviar, Cámara.	تربطها من الهاتف: التحكم من الهاتف، ثم إرسال، ثم الكاميرا.

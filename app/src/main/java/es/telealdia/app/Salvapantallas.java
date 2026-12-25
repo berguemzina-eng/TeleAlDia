@@ -27,6 +27,8 @@ public class Salvapantallas extends DreamService {
     private LinearLayout bloque;
     private TextView tiempo, hijri;
     private int vuelta;
+    /** El salvapantallas que se está viendo, para poner encima el aviso de la cámara. */
+    static volatile FrameLayout aLaVista;
 
     @Override protected void attachBaseContext(Context c) { super.attachBaseContext(Idioma.envolver(c)); }
 
@@ -73,11 +75,17 @@ public class Salvapantallas extends DreamService {
         // Cada línea con su propio ancho: si no, la más estrecha recortaría a las demás.
         for (int i = 0; i < bloque.getChildCount(); i++) bloque.getChildAt(i).getLayoutParams().width = bloque.getChildAt(i) instanceof RelojVista ? Estilo.dp(this, 300) : -2;
         raiz.addView(bloque, new FrameLayout.LayoutParams(-2, -2, SITIOS[0]));
-        setContentView(raiz);
+        // El fundido de cada minuto mueve «raiz»; el aviso va en una capa que no se apaga con ella.
+        FrameLayout capa = new FrameLayout(this);
+        capa.setBackgroundColor(Estilo.FONDO);
+        capa.addView(raiz, new FrameLayout.LayoutParams(-1, -1));
+        setContentView(capa);
+        aLaVista = capa;
         cambiar();
     }
 
     @Override public void onDetachedFromWindow() {
+        aLaVista = null;
         reloj.removeCallbacks(paso);
         super.onDetachedFromWindow();
     }
