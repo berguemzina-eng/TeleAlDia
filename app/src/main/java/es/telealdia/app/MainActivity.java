@@ -143,9 +143,8 @@ public class MainActivity extends Activity {
         desplaza.setVerticalFadingEdgeEnabled(true);
         desplaza.setFadingEdgeLength(dp(18));
         desplaza.setVerticalScrollBarEnabled(false);
-        desplaza.setClipToPadding(false);
-        desplaza.setPadding(0, 0, 0, dp(20));
         contenido = columna();
+        contenido.setPadding(0, 0, 0, dp(20));
         desplaza.addView(contenido);
         derecha.addView(desplaza, new LinearLayout.LayoutParams(-1, 0, 1));
         estado = texto("", 15, SUAVE, false);
