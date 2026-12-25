@@ -134,7 +134,6 @@ public class Escritorio extends Activity {
         // Si el fondo ya está hecho se pone al momento; si no, se prepara aparte y la pantalla no espera.
         if (clavePared.equals(claveGuardada) && paredGuardada != null) raiz.setBackground(new BitmapDrawable(getResources(), paredGuardada));
         else { raiz.setBackgroundColor(Estilo.FONDO); prepararPared(fotoPuesta, false); }
-        raiz.setClipChildren(false);
 
         LinearLayout cabecera = new LinearLayout(this);
         cabecera.setGravity(Gravity.CENTER_VERTICAL);
@@ -274,6 +273,7 @@ public class Escritorio extends Activity {
         TrabajoDiario.programar(this);
         if (diseno != Estilo.marca(this)) { recreate(); return; }
         Pin.cerrar();
+        ponerDia();
         if (Ninos.agotado(this)) Fin.mostrar(this);
         cargar();
         ponerTiempo();
@@ -304,7 +304,9 @@ public class Escritorio extends Activity {
         nota.setVisibility(n.isEmpty() ? View.GONE : View.VISIBLE);
         citas.setText(q);
         citas.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
-        ((LinearLayout.LayoutParams) citas.getLayoutParams()).setMarginStart(n.isEmpty() ? 0 : dp(16));
+        LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) citas.getLayoutParams();
+        p.setMarginStart(n.isEmpty() ? 0 : dp(16));
+        citas.setLayoutParams(p);
     }
 
     /** Un papelito bajo la hora: la nota fija o las citas. */

@@ -70,6 +70,8 @@ public class Salvapantallas extends DreamService {
         tiempo.setPadding(0, Estilo.dp(this, 8), 0, 0);
         tiempo.setCompoundDrawablePadding(Estilo.dp(this, 10));
         bloque.addView(tiempo);
+        // Cada línea con su propio ancho: si no, la más estrecha recortaría a las demás.
+        for (int i = 0; i < bloque.getChildCount(); i++) bloque.getChildAt(i).getLayoutParams().width = bloque.getChildAt(i) instanceof RelojVista ? Estilo.dp(this, 300) : -2;
         raiz.addView(bloque, new FrameLayout.LayoutParams(-2, -2, SITIOS[0]));
         setContentView(raiz);
         cambiar();
