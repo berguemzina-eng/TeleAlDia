@@ -13,6 +13,7 @@ public class Timbre extends BroadcastReceiver {
 
     /** El último en salir queda encima: primero la app, que espera a que se cierren los avisos. */
     static void revisar(Context c) {
+        Ninos.latir(c);
         Aperturas.revisar(c);
         Citas.revisar(c);
         Recordatorios.revisar(c);
@@ -20,6 +21,7 @@ public class Timbre extends BroadcastReceiver {
     }
 
     static void programar(Context c) {
+        Ninos.latir(c);
         Aperturas.programar(c);
         Citas.programar(c);
         Recordatorios.programar(c);

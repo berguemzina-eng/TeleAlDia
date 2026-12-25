@@ -16,6 +16,7 @@ public class Aplicacion extends Application {
 
     @Override public void onCreate() {
         super.onCreate();
+        Fallos.vigilar(this);
         if (getSystemService(UserManager.class).isUserUnlocked()) { Encendido.vigilar(this); return; }
         // Recién encendida, Android aún no deja leer los datos de las apps: se espera a que lo permita.
         registerReceiver(new BroadcastReceiver() {

@@ -1,42 +1,45 @@
 <!DOCTYPE html>
 <html lang="__IDIOMA__" dir="__DIR__"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d191e">
 <title>Tele al Día</title>
+<link rel="icon" id="ic1"><link rel="apple-touch-icon" id="ic2"><link rel="manifest" id="ic3">
+<script>{const b=location.pathname.replace(/\/$/,'');ic1.href=ic2.href=b+'/icono.png';ic3.href=b+'/app.json'}</script>
 <style>
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#0d191e;color:#eff3f4;font:16px/1.4 system-ui,sans-serif;padding:0 14px 40px;max-width:760px;margin:auto}
+*{box-sizing:border-box}[hidden]{display:none!important}html{color-scheme:dark}body{margin:0;background:#0d191e;color:#eff3f4;font:16px/1.4 system-ui,sans-serif;padding:0 14px 40px;max-width:760px;margin:auto}
 header{position:sticky;top:0;background:#0d191e;padding:14px 0 10px;z-index:1}header div{display:flex;gap:8px}
 button,input,textarea,select{font:600 16px system-ui,sans-serif;color:#eff3f4;background:#1b313a;border:0;border-radius:10px;min-height:48px;padding:0 14px}
 button{cursor:pointer}button:active{background:#2b4d5a}:focus-visible{outline:3px solid #f2b544;outline-offset:2px}
 .f{background:#f2b544;color:#0d191e}.f:active{background:#d99d30}#i{flex:1}
 nav{display:flex;gap:4px;margin-top:10px;border-bottom:1px solid #2b4d5a}nav button{flex:1;background:none;border-radius:8px 8px 0 0;color:#a6b5bb;padding:0 4px}nav [aria-selected=true]{color:#f2b544;box-shadow:inset 0 -3px #f2b544}
-#e{min-height:23px;margin:8px 0 10px;color:#f2b544}
+#e{position:fixed;inset:auto 14px calc(18px + env(safe-area-inset-bottom));z-index:2;margin:0 auto;max-width:520px;padding:13px 18px;border-radius:14px;background:#eff3f4;color:#0d191e;font-weight:600;text-align:center;box-shadow:0 8px 30px #000a;transition:opacity .2s,transform .2s}#e:empty{opacity:0;transform:translateY(14px);pointer-events:none}section{padding-top:14px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #l{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
-#l button{padding:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;font-weight:500;font-size:14px}
+#l button{border-radius:14px;padding:0;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;font-weight:500;font-size:14px}
 #l img{width:100%;aspect-ratio:16/9;background:#15262d;display:block}#l span{padding:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-section form{display:grid;gap:10px;margin:0 0 28px}h2{font-size:19px;margin:0 0 2px}p{margin:0;color:#a6b5bb}
+details{background:#15262d;border-radius:16px;margin:0 0 10px;overflow:hidden}details[open]{background:#13232a;box-shadow:inset 0 0 0 1px #2b4d5a}
+summary{display:flex;align-items:center;gap:14px;min-height:62px;padding:0 16px;font-weight:600;font-size:17px;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}summary::-webkit-details-marker{display:none}summary svg{width:24px;height:24px;flex:none;stroke:#f2b544;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}summary>span{flex:1}
+summary i{font-style:normal;font-size:14px;color:#0d191e;background:#f2b544;border-radius:99px;min-width:24px;line-height:24px;text-align:center;padding:0 7px}summary i:empty{display:none}summary:after{content:'';width:9px;height:9px;border:solid #a6b5bb;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-3px,-3px);transition:transform .18s}details[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}
+details form{display:grid;gap:10px;padding:2px 16px 16px}details form p{font-size:15px}p{margin:0;color:#a6b5bb}
 input,textarea,select{width:100%;font-weight:400}textarea{padding:12px 14px;min-height:84px;resize:vertical}.d{display:flex;gap:10px}.d>*{flex:1}
 label.b{display:flex;align-items:center;justify-content:center;min-height:48px;background:#1b313a;border-radius:10px;font-weight:600;cursor:pointer;overflow:hidden}label.b.f{background:#f2b544}label.b input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}label.b:focus-within{outline:3px solid #f2b544}.d>*{min-width:0}label.c{display:flex;align-items:center;gap:10px;min-height:44px}label.c input{width:22px;height:22px;min-height:0;accent-color:#f2b544}
-ul{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:8px}li{display:flex;align-items:center;gap:8px;background:#15262d;border-radius:10px;padding:4px 6px 4px 14px}[dir=rtl] li{padding:4px 14px 4px 6px}
-li>span{flex:1;min-width:0;overflow-wrap:anywhere}li b{color:#f2b544;margin-inline-end:8px}
+ul{list-style:none;margin:0;padding:0 16px 16px;display:grid;gap:8px}ul:empty{display:none}li{display:flex;align-items:center;gap:8px;background:#0d191e;border-radius:10px;padding:4px 6px 4px 14px}[dir=rtl] li{padding:4px 14px 4px 6px}
+li button{min-height:44px}li>span{flex:1;min-width:0;overflow-wrap:anywhere}li b{color:#f2b544;margin-inline-end:8px}
 </style></head><body>
 <header><div><button class="f" id="i"></button><button id="m" data-d="-1">−</button><button id="s" data-d="0">🔇</button><button id="p" data-d="1">+</button></div>
 <nav role="tablist"><button role="tab" data-v="apps" data-t="apps"></button><button role="tab" data-v="enviar" data-t="enviar"></button><button role="tab" data-v="notas" data-t="notas"></button></nav></header>
 <p id="e" role="status"></p>
 <section id="apps"><div id="l"></div></section>
 <section id="enviar" hidden>
-<form id="fw"><h2 data-t="teclear"></h2><p data-t="teclears"></p><textarea id="wt" dir="auto"></textarea><div class="d"><button class="f" data-t="escribe"></button><button type="button" id="wb" data-t="borra"></button><button type="button" id="wo">OK</button></div></form>
-<form id="fp"><h2 data-t="foton"></h2><p data-t="fotons"></p><label class="b f"><input type="file" id="pf" accept="image/*"><span data-t="elige"></span></label></form>
-<form id="fm"><h2 data-t="mensaje"></h2><p data-t="mensajes"></p><textarea id="mt" maxlength="200" dir="auto"></textarea><button class="f" data-t="mostrar"></button></form>
-<form id="fn"><h2 data-t="nota"></h2><p data-t="notass"></p><textarea id="nt" maxlength="140" dir="auto"></textarea><div class="d"><button class="f" data-t="guarda"></button><button type="button" id="nb" data-t="quitar"></button></div></form>
-<form id="fe"><h2 data-t="enlace"></h2><p data-t="enlaces"></p><input id="eu" inputmode="url" autocapitalize="off" autocomplete="off" dir="ltr" placeholder="https://"><button class="f" data-t="abrir"></button><input id="en" maxlength="40" dir="auto"><button type="button" id="eg" data-t="guardar"></button></form>
-<ul id="le"></ul>
-<form id="fi"><h2 data-t="wifi"></h2><p data-t="wifis"></p><input id="ir" maxlength="32" autocapitalize="off" autocomplete="off" dir="auto"><input id="ip" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false" dir="ltr"><button class="f" data-t="ponwifi"></button></form><ul id="li"></ul></section>
+<details name="e" data-i="fp"><summary><span data-t="foton"></span><i></i></summary><form id="fp"><p data-t="fotons"></p><label class="b f"><input type="file" id="pf" accept="image/*"><span data-t="elige"></span></label></form></details>
+<details name="e" data-i="fm"><summary><span data-t="mensaje"></span><i></i></summary><form id="fm"><p data-t="mensajes"></p><textarea id="mt" maxlength="200" dir="auto"></textarea><button class="f" data-t="mostrar"></button></form></details>
+<details name="e" data-i="fw"><summary><span data-t="teclear"></span><i></i></summary><form id="fw"><p data-t="teclears"></p><textarea id="wt" dir="auto"></textarea><div class="d"><button class="f" data-t="escribe"></button><button type="button" id="wb" data-t="borra"></button><button type="button" id="wo">OK</button></div></form></details>
+<details name="e" data-i="fn"><summary><span data-t="nota"></span><i></i></summary><form id="fn"><p data-t="notass"></p><textarea id="nt" maxlength="140" dir="auto"></textarea><div class="d"><button class="f" data-t="guarda"></button><button type="button" id="nb" data-t="quitar"></button></div></form></details>
+<details name="e" data-i="fe"><summary><span data-t="enlace"></span><i></i></summary><form id="fe"><p data-t="enlaces"></p><input id="eu" inputmode="url" autocapitalize="off" autocomplete="off" dir="ltr" placeholder="https://"><button class="f" data-t="abrir"></button><input id="en" maxlength="40" dir="auto"><button type="button" id="eg" data-t="guardar"></button></form><ul id="le"></ul></details>
+<details name="e" data-i="fi"><summary><span data-t="wifi"></span><i></i></summary><form id="fi"><p data-t="wifis"></p><input id="ir" maxlength="32" autocapitalize="off" autocomplete="off" dir="auto"><input id="ip" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false" dir="ltr"><button class="f" data-t="ponwifi"></button></form><ul id="li"></ul></details></section>
 <section id="notas" hidden>
-<form id="fr"><h2 data-t="nuevo"></h2><p data-t="nuevos"></p><input id="rt" maxlength="200" dir="auto"><div class="d"><input type="time" id="rh"><label class="c"><input type="checkbox" id="rd"><span data-t="diario"></span></label></div><button class="f" data-t="poner"></button></form>
-<ul id="lr"></ul>
-<form id="ft"><h2 data-t="cita"></h2><p data-t="citas"></p><input id="tt" maxlength="80" dir="auto"><div class="d"><input type="date" id="td"><input type="time" id="th"></div><button class="f" data-t="ponct"></button></form><ul id="lt"></ul>
-<form id="fc"><h2 data-t="cuenta"></h2><div class="d"><input id="cm" type="number" min="1" max="720" inputmode="numeric" value="12"><button class="f" data-t="avisa"></button><button type="button" id="cd" data-t="duerme"></button></div></form><ul id="lc"></ul>
-<form id="fa"><h2 data-t="sola"></h2><p data-t="solas"></p><select id="ap"></select><div class="d"><input type="time" id="ah"><label class="c"><input type="checkbox" id="ad" checked><span data-t="diario"></span></label></div><button class="f" data-t="ponsola"></button></form><ul id="la"></ul>
-<form id="fk"><h2 data-t="cumple"></h2><p data-t="cumples"></p><input id="kn" maxlength="40" dir="auto"><div class="d"><input type="date" id="kd"><label class="b"><input type="file" id="kf" accept="image/*"><span id="kl"></span></label></div><button class="f" data-t="ponc"></button></form><ul id="lk"></ul></section>
+<details name="n" data-i="fr"><summary><span data-t="nuevo"></span><i></i></summary><form id="fr"><p data-t="nuevos"></p><input id="rt" maxlength="200" dir="auto"><div class="d"><input type="time" id="rh"><label class="c"><input type="checkbox" id="rd"><span data-t="diario"></span></label></div><button class="f" data-t="poner"></button></form><ul id="lr"></ul></details>
+<details name="n" data-i="ft"><summary><span data-t="cita"></span><i></i></summary><form id="ft"><p data-t="citas"></p><input id="tt" maxlength="80" dir="auto"><div class="d"><input type="date" id="td"><input type="time" id="th"></div><button class="f" data-t="ponct"></button></form><ul id="lt"></ul></details>
+<details name="n" data-i="fc"><summary><span data-t="cuenta"></span><i></i></summary><form id="fc"><div class="d"><input id="cm" type="number" min="1" max="720" inputmode="numeric" value="12"><button class="f" data-t="avisa"></button><button type="button" id="cd" data-t="duerme"></button></div></form><ul id="lc"></ul></details>
+<details name="n" data-i="fa"><summary><span data-t="sola"></span><i></i></summary><form id="fa"><p data-t="solas"></p><select id="ap"></select><div class="d"><input type="time" id="ah"><label class="c"><input type="checkbox" id="ad" checked><span data-t="diario"></span></label></div><button class="f" data-t="ponsola"></button></form><ul id="la"></ul></details>
+<details name="n" data-i="fk"><summary><span data-t="cumple"></span><i></i></summary><form id="fk"><p data-t="cumples"></p><input id="kn" maxlength="40" dir="auto"><div class="d"><input type="date" id="kd"><label class="b"><input type="file" id="kf" accept="image/*"><span id="kl"></span></label></div><button class="f" data-t="ponc"></button></form><ul id="lk"></ul></details></section>
 <script>
 const T={es:{inicio:'Inicio',menos:'Bajar el volumen',mas:'Subir el volumen',mudo:'Silenciar',apps:'Apps',enviar:'Enviar',notas:'Recordatorios',
 pinde:'PIN de ',mal:'PIN incorrecto.',espera:'Demasiados intentos. Espera 30 segundos.',permiso:'Hay otra app abierta. Pulsa Inicio en el mando, o activa en la tele «Salir siempre al encender la tele».',no:'No se pudo.',red:'La tele no responde. Mira que esté encendida y en el mismo wifi.',abre:n=>'Abriendo '+n+' en la tele',
@@ -65,9 +68,12 @@ sola:'فتح تطبيق في ساعة محددة',solas:'والتلفاز مشغ
 document.querySelectorAll('[data-t]').forEach(x=>x.textContent=T[x.dataset.t]);
 const ruta=location.pathname.replace(/\/$/,''),$=i=>document.getElementById(i),q=encodeURIComponent,e=$('e');let borrar;
 $('mt').placeholder=$('mt').ariaLabel=T.ej;$('eu').ariaLabel=T.enlace;$('en').placeholder=$('en').ariaLabel=T.nombre;$('rt').placeholder=$('rt').ariaLabel=T.que;
-const di=t=>{e.textContent=t;clearTimeout(borrar);borrar=setTimeout(()=>e.textContent='',6000);scrollTo({top:0,behavior:'smooth'})};
+const di=t=>{e.textContent=t;clearTimeout(borrar);borrar=setTimeout(()=>e.textContent='',6000)};
 $('wt').ariaLabel=T.teclear;$('ir').placeholder=$('ir').ariaLabel=T.red_;$('ip').placeholder=$('ip').ariaLabel=T.clave;$('cm').ariaLabel=T.cuenta;$('kn').placeholder=$('kn').ariaLabel=T.quien;$('kd').ariaLabel=T.cumple;$('kl').textContent=T.foto;
 $('nt').placeholder=T.notaej;$('nt').ariaLabel=T.nota;$('tt').placeholder=$('tt').ariaLabel=T.citaej;$('td').ariaLabel=T.fecha;$('th').ariaLabel=T.horas;$('ap').ariaLabel=T.app;$('ah').ariaLabel=T.sola;
+const dibujos={fp:'M4 6h4l1.5-2h5L16 6h4v13H4zM12 9a3.5 3.5 0 1 0 .01 0',fm:'M4 5h16v11H10l-4 4v-4H4z',fw:'M3 7h18v11H3zM7 11h.01M11 11h.01M15 11h.01M8 14.500h8',fn:'M5 4h14v10l-5 6H5zM19 14h-5v6M8.500 8.500h7M8.500 12h4',fe:'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.600-5.600l-1.400 1.400M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.600 5.600l1.400-1.400',fi:'M3 9.500a13 13 0 0 1 18 0M6 13a8.500 8.500 0 0 1 12 0M9 16.300a4.300 4.300 0 0 1 6 0M12 19.500h.01',fr:'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4',ft:'M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4',fc:'M12 21a8 8 0 1 0-.01 0M12 9v4l2.500 1.500M9.500 2.500h5',fa:'M4 4h16v16H4zM10 8.500v7l5.500-3.500z',fk:'M4 20h16v-8H4zM4 15.500c2.700 2 5.300 2 8 0s5.300-2 8 0M12 12V8M12 5.500V5'};
+document.querySelectorAll('details').forEach(d=>d.firstElementChild.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+dibujos[d.dataset.i]+'"/></svg>'));
+const cuentas=()=>document.querySelectorAll('details').forEach(d=>{const u=d.querySelector('ul');d.querySelector('i').textContent=u&&u.children.length||(d.dataset.i==='fn'&&$('nt').value?1:'')});
 const errores={cita:T.malacita,campo:T.campo,wifi:T.malwifi,enlace:T.malo,lleno:T.lleno,mal:T.mal,espera:T.espera,permiso:T.permiso};
 const manda=async(c,x)=>{try{const r=await fetch(ruta+c,{method:'POST',body:x});return r.ok?'':await r.text()||'no'}catch(z){return 'red'}};
 const pide=async(c,ok,de,x)=>{let r=await manda(c,x);if(r==='pin'){const x=prompt(T.pinde+de);if(!x)return false;r=await manda(c+(c.includes('?')?'&':'?')+'pin='+q(x))}
@@ -86,7 +92,7 @@ const datos=async()=>{try{const d=await(await fetch(ruta+'/datos')).json();
  $('li').replaceChildren(...(d.invitados?[fila('',d.invitados,'',null,'/quitar?invitados=1')]:[]));
  $('lk').replaceChildren(...d.cumples.map(x=>fila(x.d+'/'+x.m,x.n,'',null,'/quitar?cumple='+x.id)));
  $('lc').replaceChildren(...['cocina','dormir'].filter(k=>d[k]>0).map(k=>fila(Math.ceil(d[k]/60000)+' '+T.min,T[k],'',null,'/cuenta?m=0&q='+k)));
- $('lr').replaceChildren(...d.recordatorios.map(x=>fila(x.h,x.t,x.d?' · '+T.cada:'',null,'/quitar?id='+x.id)))}catch(z){di(T.red)}};
+ $('lr').replaceChildren(...d.recordatorios.map(x=>fila(x.h,x.t,x.d?' · '+T.cada:'',null,'/quitar?id='+x.id)));cuentas()}catch(z){di(T.red)}};
 const forma=o=>new URLSearchParams(o);
 $('fw').onsubmit=async v=>{v.preventDefault();const t=$('wt').value;if(t&&await pide('/escribir','',"",forma({t})))$('wt').value=''};
 $('wb').onclick=()=>pide('/escribir','','',forma({a:'borrar'}));$('wo').onclick=()=>pide('/escribir','','',forma({a:'ok'}));
