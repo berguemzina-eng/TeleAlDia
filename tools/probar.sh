@@ -23,7 +23,7 @@ reloj(){ adb shell cmd alarm set-time $(date -d "$1" +%s)000 2>&1 | grep -v '^$'
 YT=com.google.android.youtube.tv
 ab(){ adb shell am start -n "$1" >/dev/null 2>&1; sleep 2; }
 adb logcat -G 8M; adb install anterior.apk; adb shell appops set $A SYSTEM_ALERT_WINDOW allow; hora Europe/Madrid; ab $A/.MainActivity; adb shell pm disable-user --user 0 $L; ir 3; toca corto "Usarla como"
-adb install -r TeleAlDia.apk; adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0; adb shell pm disable-user --user 0 $L; ir 5; toca corto "العربية"; LADO=DPAD_LEFT; sleep 2
+adb install -r TeleAlDia.apk; adb shell settings put global auto_time 0; adb shell settings put global auto_time_zone 0; adb shell pm disable-user --user 0 $L; for v in 1 2 3 4; do ir 5; toca corto "العربية"; sleep 2; R=$(python3 tools/toca.py corto "حول التطبيق"); echo "arabe $R"; case "$R" in ok*) break;; esac; done; LADO=DPAD_LEFT; adb shell ping -c1 -W3 raw.githubusercontent.com | head -2; adb shell date
 ir 3; busca "عند تشغيل"; busca "الظهور دائم"; ir 3; busca "من الهاتف"; toca corto "التحكم من"; foto 01-qr 1; enlace; UM=$U; t BACK
 adb logcat -c; F=foto.jpg; M=com.berguemzina.micamara
 mueve(){ curl -s -m 15 -w ' [%{http_code}]\n' -X POST --data-binary @${2:-$F} "$UM/movimiento?n=$(q "$1")"; }
@@ -38,7 +38,7 @@ for b in "Install" "INSTALL" "Instalar"; do R=$(python3 tools/toca.py corto "$b"
 t HOME; foto 14-boton 4; toca corto "الكاميرا"; sleep 5; quien "abre"; foto 15-abierta 1; t HOME; sleep 2
 adb shell settings put secure screensaver_enabled 1; adb shell settings put secure screensaver_components $A/.Salvapantallas; adb shell am start -n com.android.systemui/.Somnambulator >/dev/null; sleep 5; mueve "المدخل"; foto 16-salvapantallas 1; t BACK; sleep 2
 adb shell input keyevent SLEEP; sleep 3; mueve "de noche"; adb shell dumpsys power | grep -m1 mWakefulness=; adb shell input keyevent WAKEUP; sleep 3; foto 17-despierta 2
-ir 1; toca corto "البحث"; sleep 25; foto 18-buscar 1
+ir 1; toca corto "البحث"; sleep 25; foto 18-buscar 1; adb logcat -d | grep -iE "UnknownHost|SSL|CertPath|telealdia.*Exception" | tail -5
 echo "SIN TRADUCIR:"; adb logcat -d | grep SinTraducir | sed 's/.*SinTraducir *: //' | sort | uniq -c | sort -rn | head -30
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | grep -v svc | grep -A12 -B2 telealdia | head -40
 exit 0

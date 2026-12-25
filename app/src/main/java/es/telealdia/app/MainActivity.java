@@ -633,7 +633,7 @@ public class MainActivity extends Activity {
                         decir("Falta el permiso: activa «Salir siempre al encender la tele».", ROJO);
                     break;
                 case 3:
-                    decir("En el móvil: abre «Mando desde el móvil», toca Enviar, después Cámara, y enlázala. Mi Cámara tiene que tener activado «Avisarme si hay movimiento».", ACENTO);
+                    decir("En el móvil: abre «Mando desde el móvil», toca Enviar, después Cámara, y enlázala. Los avisos de movimiento tienen que estar activados en Mi Cámara.", ACENTO);
                     break;
                 default: instalarCamara();
             }
