@@ -28,6 +28,10 @@ final class Encendido {
     private static Context app;
     private static long ventanaHasta;
     private static int vueltas;
+    /** Queda por abrir la app elegida para el encendido. */
+    private static boolean porAbrir;
+    private static final int CALMA = 5000;
+    private static final Runnable ABRIR = Encendido::abrirElegida;
 
     /** Lo cuenta Escritorio: si está a la vista y si lo último que se abrió fue desde ella. */
     static boolean visible, elegido;
@@ -55,8 +59,7 @@ final class Encendido {
         }, f);
         if (arrancada < 300) empezar();
         Mando.arrancar(c);
-        Recordatorios.programar(c);
-        Cuenta.programar(c);
+        Timbre.programar(c);
         recordar();
     }
 
@@ -69,13 +72,13 @@ final class Encendido {
 
     /** Lo que tocaba con la tele apagada sale al encenderla, cuando ya se ve la pantalla. */
     private static void recordar() {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> { Recordatorios.revisar(app); Cuenta.revisar(app); }, 12000);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> Timbre.revisar(app), 12000);
     }
 
     private static void parar() {
         H.removeCallbacksAndMessages(null);
         ventanaHasta = 0;
-        elegido = false;
+        elegido = porAbrir = false;
     }
 
     private static void empezar() {
@@ -83,6 +86,31 @@ final class Encendido {
         vueltas = 0;
         ventanaHasta = SystemClock.elapsedRealtime() + VENTANA;
         for (int t : INTENTOS) H.postDelayed(() -> { if (!visible && !elegido) ir("intento"); }, t);
+        porAbrir = Aperturas.alEncender(app) != null;
+        planear();
+    }
+
+    /** Se espera a que Mi pantalla lleve un rato a la vista: si la app de canales la tapa, se empieza de nuevo. */
+    private static void planear() {
+        H.removeCallbacks(ABRIR);
+        if (porAbrir && visible && !elegido) H.postDelayed(ABRIR, CALMA);
+    }
+
+    private static void abrirElegida() {
+        if (!porAbrir || !visible || elegido) return;
+        if (SystemClock.elapsedRealtime() >= ventanaHasta) { porAbrir = false; return; }
+        // Con una felicitación, un recordatorio o una ventana delante, se espera.
+        if (!Escritorio.despejada()) { H.postDelayed(ABRIR, 3000); return; }
+        Apps.Ficha f = Apps.buscar(app, Aperturas.alEncender(app));
+        if (f == null || Apps.cerrada(app, f)) { porAbrir = false; return; }
+        apuntar("Se va a abrir la app elegida");
+        Aviso.contar(app, f, false);
+    }
+
+    /** Alguien usa ya el mando, o la app ya se abrió o se rechazó: no hay nada más que abrir. */
+    static void yaNoAbrir() {
+        porAbrir = false;
+        H.removeCallbacks(ABRIR);
     }
 
     static void seVe() {
@@ -90,10 +118,12 @@ final class Encendido {
         if (elegido || SystemClock.elapsedRealtime() < ventanaHasta) apuntar("Mi pantalla a la vista");
         // Si el usuario volvió con Inicio después de abrir algo, ya manda él.
         if (elegido) parar();
+        planear();
     }
 
     static void seTapa() {
         visible = false;
+        H.removeCallbacks(ABRIR);
         if (SystemClock.elapsedRealtime() >= ventanaHasta) return;
         apuntar(elegido ? "Abres algo desde Mi pantalla" : "Algo tapa Mi pantalla");
         if (!elegido && vueltas++ < VUELTAS) H.postDelayed(() -> { if (!visible && !elegido) ir("vuelta"); }, 250);

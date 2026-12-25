@@ -113,6 +113,14 @@
             android:theme="@style/Aviso" />
 
         <activity
+            android:name=".Vistazo"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="es.telealdia.app.vistazo" />
+
+        <activity
             android:name=".Reposo"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:excludeFromRecents="true"

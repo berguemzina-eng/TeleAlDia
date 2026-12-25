@@ -10,9 +10,11 @@ App para Android TV que busca actualizaciones de las apps instaladas, comprueba 
 - **Diseño**: colores, fondos, tamaño de letra, fecha hijri, colores de Ramadán y los Eid, y colores más oscuros de 21:00 a 7:00.
 - **Álbum**: hasta 30 fotos y vídeos enviados desde el móvil, con su nombre y con música.
 - **Para la casa**: cumpleaños, wifi para invitados con código QR, temporizador de cocina y de dormir.
+- **Citas y nota**: citas de la familia con fecha, con aviso la víspera, esa mañana y una hora antes, y una nota fija en Mi pantalla.
+- **Apps solas**: abre una app a su hora o al encender la tele, con una cuenta atrás que se puede parar.
 - **Teclado**: opcional; escribe con el mando o con lo que llega del móvil. No guarda nada.
 - **Modo niños**: solo las apps elegidas; para salir hace falta el PIN.
-- **Desde el móvil**: abrir apps y enlaces, enviar mensajes y APK, poner recordatorios y guardar o recuperar una copia de los ajustes, con un código QR y por la red de casa.
+- **Desde el móvil**: abrir apps y enlaces, enviar mensajes, APK y una foto que sale al momento sin guardarse, poner recordatorios y guardar o recuperar una copia de los ajustes, con un código QR y por la red de casa.
 - **Salvapantallas**: reloj con tus fondos o tus fotos.
 - **Android de la tele**: abre el buscador oficial de Xiaomi. Ninguna app puede instalar el sistema.
 

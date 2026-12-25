@@ -55,5 +55,18 @@ public class NovedadesTest {
         assertEquals("00:01", Cuenta.reloj(1));
     }
 
+    @Test public void avisosDeCitas() {
+        ZoneId z = ZoneId.of("Europe/Madrid");
+        java.time.LocalDate d = java.time.LocalDate.of(2026, 12, 28);
+        java.time.LocalTime once = java.time.LocalTime.of(11, 30), ocho = java.time.LocalTime.of(8, 0);
+        assertArrayEquals(new long[] {ms("2026-12-27T19:00:00+01:00"), ms("2026-12-28T00:00:00+01:00")}, Citas.ventana(d, once, 0, z));
+        assertArrayEquals(new long[] {ms("2026-12-28T09:00:00+01:00"), ms("2026-12-28T10:30:00+01:00")}, Citas.ventana(d, once, 1, z));
+        assertArrayEquals(new long[] {ms("2026-12-28T10:30:00+01:00"), ms("2026-12-28T11:30:00+01:00")}, Citas.ventana(d, once, 2, z));
+        // A las ocho ya no hay aviso de las nueve; sin hora no hay aviso de una hora antes.
+        assertNull(Citas.ventana(d, ocho, 1, z));
+        assertNull(Citas.ventana(d, null, 2, z));
+        assertArrayEquals(new long[] {ms("2026-12-28T09:00:00+01:00"), ms("2026-12-29T00:00:00+01:00")}, Citas.ventana(d, null, 1, z));
+    }
+
     private static long ms(String s) { return OffsetDateTime.parse(s).toInstant().toEpochMilli(); }
 }

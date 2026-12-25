@@ -7,7 +7,6 @@ import android.media.AudioManager;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.json.JSONArray;
@@ -105,12 +104,42 @@ final class Mando {
             if (t == null || t.trim().isEmpty()) return Web.Respuesta.error("no");
             return Aviso.mostrar(c, "Mensaje", t.trim().substring(0, Math.min(200, t.trim().length()))) ? Web.Respuesta.texto("bien") : Web.Respuesta.error("permiso");
         }
+        if (hacer && p.ruta.equals("/foto")) {
+            File f = File.createTempFile("vistazo", ".tmp", c.getCacheDir());
+            boolean puesta = false;
+            try {
+                if (!p.guardar(f, 15 << 20) || !Fotos.esImagen(f)) return Web.Respuesta.error("no");
+                Web.Respuesta r = lanzar(c, Vistazo.abrir(c, f));
+                puesta = r.estado.startsWith("200");
+                return r;
+            } finally { if (!puesta) f.delete(); }
+        }
+        if (hacer && p.ruta.equals("/nota")) {
+            p.formulario();
+            Escritorio.nota(c, p.datos.get("t"));
+            Escritorio.refrescar();
+            return Web.Respuesta.texto("bien");
+        }
+        if (hacer && p.ruta.equals("/cita")) {
+            p.formulario();
+            if (!Citas.anadir(c, p.datos.get("f"), p.datos.get("h"), p.datos.get("t"))) return Web.Respuesta.error("cita");
+            Escritorio.refrescar();
+            return Web.Respuesta.texto("bien");
+        }
+        if (hacer && p.ruta.equals("/apertura")) {
+            Apps.Ficha f = Apps.buscar(c, p.datos.get("p"));
+            if (f == null || Apps.cerrada(c, f)) return Web.Respuesta.error("no");
+            return Aperturas.anadir(c, f.paquete, numero(p.datos.get("h")), numero(p.datos.get("m")), "1".equals(p.datos.get("d")))
+                    ? Web.Respuesta.texto("bien") : Web.Respuesta.error("no");
+        }
         if (hacer && p.ruta.equals("/recordatorio"))
             return Recordatorios.anadir(c, numero(p.datos.get("h")), numero(p.datos.get("m")), p.datos.get("t"), "1".equals(p.datos.get("d")))
                     ? Web.Respuesta.texto("bien") : Web.Respuesta.error("no");
         if (hacer && p.ruta.equals("/quitar")) {
             if (p.datos.containsKey("u")) Enlaces.quitar(c, p.datos.get("u"));
             else if (p.datos.containsKey("cumple")) Cumples.quitar(c, numero(p.datos.get("cumple")));
+            else if (p.datos.containsKey("cita")) Citas.quitar(c, numero(p.datos.get("cita")));
+            else if (p.datos.containsKey("apertura")) Aperturas.quitar(c, numero(p.datos.get("apertura")));
             else if (p.datos.containsKey("invitados")) Invitados.quitar(c);
             else Recordatorios.quitar(c, numero(p.datos.get("id")));
             Escritorio.refrescar();
@@ -124,15 +153,21 @@ final class Mando {
     }
 
     private static Web.Respuesta datos(Context c) throws IOException {
-        JSONArray e = new JSONArray(), r = new JSONArray(), k = new JSONArray();
+        JSONArray e = new JSONArray(), r = new JSONArray(), k = new JSONArray(), t = new JSONArray(), a = new JSONArray();
         try {
             for (Enlaces.Enlace x : Enlaces.lista(c)) e.put(new JSONObject().put("n", x.nombre).put("u", x.url));
             for (Recordatorios.Nota x : Recordatorios.lista(c))
                 r.put(new JSONObject().put("id", x.id).put("h", x.hhmm()).put("t", x.texto).put("d", x.diario));
             for (Cumples.Cumple x : Cumples.lista(c))
                 k.put(new JSONObject().put("id", x.id).put("d", x.dia).put("m", x.mes).put("n", x.nombre));
+            for (Citas.Cita x : Citas.lista(c))
+                t.put(new JSONObject().put("id", x.id).put("c", Citas.cuando(x).replaceAll("[\u2066\u2069]", "")).put("t", x.texto));
+            for (Aperturas.Apertura x : Aperturas.lista(c)) {
+                Apps.Ficha f = Apps.buscar(c, x.paquete);
+                a.put(new JSONObject().put("id", x.id).put("h", x.hhmm()).put("n", f == null ? x.paquete : f.nombre).put("d", x.diaria));
+            }
             return Web.Respuesta.datos("application/json; charset=utf-8",
-                    new JSONObject().put("enlaces", e).put("recordatorios", r).put("cumples", k).put("invitados", Invitados.red(c))
+                    new JSONObject().put("citas", t).put("aperturas", a).put("nota", Escritorio.nota(c)).put("enlaces", e).put("recordatorios", r).put("cumples", k).put("invitados", Invitados.red(c))
                             .put("cocina", Cuenta.queda(c, Cuenta.COCINA)).put("dormir", Cuenta.queda(c, Cuenta.DORMIR)).toString().getBytes(StandardCharsets.UTF_8));
         } catch (JSONException x) { throw new IOException(x); }
     }
@@ -144,31 +179,20 @@ final class Mando {
         return r == Pin.BIEN ? null : Web.Respuesta.error(r == Pin.ESPERA ? "espera" : "mal");
     }
 
-    /** En el modo niños, lo que no está en su lista también pide el PIN. */
-    private static boolean cerrada(Context c, Apps.Ficha f) {
-        return f.protegida || (Ninos.activo(c) && !Ninos.apps(c).contains(f.paquete));
-    }
-
     private static Web.Respuesta apps(Context c) throws IOException {
         JSONArray a = new JSONArray();
         try {
             for (Apps.Ficha f : Apps.listar(c))
-                a.put(new JSONObject().put("p", f.paquete).put("n", f.nombre).put("pin", cerrada(c, f)).put("f", f.favorita));
+                a.put(new JSONObject().put("p", f.paquete).put("n", f.nombre).put("pin", Apps.cerrada(c, f)).put("f", f.favorita));
         } catch (JSONException e) { throw new IOException(e); }
         return Web.Respuesta.datos("application/json; charset=utf-8", a.toString().getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static Apps.Ficha buscar(Context c, String paquete) {
-        List<Apps.Ficha> l = Apps.listar(c);
-        for (Apps.Ficha f : l) if (f.paquete.equals(paquete)) return f;
-        return null;
     }
 
     private static Web.Respuesta cartel(Context c, String paquete) {
         if (paquete == null) return Web.Respuesta.error("no");
         byte[] b = CARTELES.get(paquete);
         if (b == null) {
-            Apps.Ficha f = buscar(c, paquete);
+            Apps.Ficha f = Apps.buscar(c, paquete);
             if (f == null) return Web.Respuesta.error("no");
             b = Apps.png(c, f);
             if (CARTELES.size() > 60) CARTELES.clear();
@@ -178,9 +202,9 @@ final class Mando {
     }
 
     private static Web.Respuesta abrir(Context c, String paquete, String pin) {
-        Apps.Ficha f = buscar(c, paquete);
+        Apps.Ficha f = Apps.buscar(c, paquete);
         if (f == null) return Web.Respuesta.error("no");
-        Web.Respuesta no = cerrada(c, f) ? pedirPin(c, pin) : null;
+        Web.Respuesta no = Apps.cerrada(c, f) ? pedirPin(c, pin) : null;
         return no != null ? no : lanzar(c, f.abrir);
     }
 

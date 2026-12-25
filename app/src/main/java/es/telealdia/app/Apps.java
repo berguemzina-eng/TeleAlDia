@@ -77,6 +77,16 @@ final class Apps {
         return lista;
     }
 
+    static Ficha buscar(Context c, String paquete) {
+        for (Ficha f : listar(c)) if (f.paquete.equals(paquete)) return f;
+        return null;
+    }
+
+    /** En el modo niños, lo que no está en su lista también pide el PIN. */
+    static boolean cerrada(Context c, Ficha f) {
+        return f.protegida || (Ninos.activo(c) && !Ninos.apps(c).contains(f.paquete));
+    }
+
     static void ponerImagen(Context c, Ficha f) {
         PackageManager pm = c.getPackageManager();
         try {
