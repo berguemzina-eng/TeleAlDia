@@ -36,6 +36,7 @@ ir 3; busca "من الهاتف"; foto 09-fila 1; toca corto "الكاميرا"; 
 adb shell appops set $A REQUEST_INSTALL_PACKAGES allow; toca corto "الكاميرا"; toca corto "تثبيت Mi"; sleep 12; foto 12-instalar 1
 for b in "Install" "INSTALL" "Instalar"; do R=$(python3 tools/toca.py corto "$b"); case "$R" in ok*) echo "$R"; break;; esac; done; sleep 12; foto 13-instalada 1; adb shell pm list packages | grep $M; adb shell dumpsys package $M | grep -m1 versionName
 t HOME; foto 14-boton 4; toca corto "الكاميرا"; sleep 5; quien "abre"; foto 15-abierta 1; t HOME; sleep 2
+toca largo "Mi Cámara"; toca corto "طلب"; pin; pin; foto 19-con-pin 2; mueve "المدخل"; foto 20-aviso-con-pin 1; toca corto "الكاميرا"; foto 21-pide-pin 1; quien "sin pin"; pin; sleep 3; quien "con pin"; t HOME; sleep 2; toca largo "الكاميرا"; t DPAD_CENTER; foto 22-ver-con-pin 2; quien "ver ultima"; t BACK; t HOME
 adb shell settings put secure screensaver_enabled 1; adb shell settings put secure screensaver_components $A/.Salvapantallas; adb shell am start -n com.android.systemui/.Somnambulator >/dev/null; sleep 5; mueve "المدخل"; foto 16-salvapantallas 1; t BACK; sleep 2
 adb shell input keyevent SLEEP; sleep 3; mueve "de noche"; adb shell dumpsys power | grep -m1 mWakefulness=; adb shell input keyevent WAKEUP; sleep 3; foto 17-despierta 2
 ir 1; toca corto "البحث"; sleep 25; foto 18-buscar 1; adb logcat -d | grep -iE "UnknownHost|SSL|CertPath|telealdia.*Exception" | tail -5
