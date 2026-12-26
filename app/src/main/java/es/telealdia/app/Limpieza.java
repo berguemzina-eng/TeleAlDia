@@ -173,11 +173,13 @@ final class Limpieza {
     /** Las que has instalado y las de la tele que se pueden abrir. */
     static List<App> medir(Context c) {
         PackageManager pm = c.getPackageManager();
-        Set<String> abribles = new HashSet<>(), inicio = new HashSet<>();
+        Set<String> abribles = new HashSet<>(), fuera = new HashSet<>();
         for (String k : new String[] {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER})
             for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(k), PackageManager.MATCH_DISABLED_COMPONENTS)) abribles.add(r.activityInfo.packageName);
         // Las pantallas de inicio tienen su propio botón en Mi pantalla.
-        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DISABLED_COMPONENTS)) inicio.add(r.activityInfo.packageName);
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DISABLED_COMPONENTS)) fuera.add(r.activityInfo.packageName);
+        // Sin teclado no se podría escribir ni para arreglarlo.
+        for (android.view.inputmethod.InputMethodInfo i : c.getSystemService(android.view.inputmethod.InputMethodManager.class).getInputMethodList()) fuera.add(i.getPackageName());
         boolean mide = puedeMedir(c);
         Map<String, UsageStats> usos = new HashMap<>();
         long ahora = System.currentTimeMillis();
@@ -190,7 +192,7 @@ final class Limpieza {
             a.paquete = i.packageName;
             a.deLaTele = (i.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
             a.apagada = !i.enabled;
-            if (a.paquete.equals(c.getPackageName()) || INTOCABLES.contains(a.paquete) || inicio.contains(a.paquete)) continue;
+            if (a.paquete.equals(c.getPackageName()) || INTOCABLES.contains(a.paquete) || fuera.contains(a.paquete)) continue;
             if (a.deLaTele && !abribles.contains(a.paquete)) continue;
             a.nombre = String.valueOf(pm.getApplicationLabel(i));
             a.programa = peso(i);
