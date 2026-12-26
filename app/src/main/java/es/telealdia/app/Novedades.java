@@ -12,11 +12,14 @@ final class Novedades {
     private Novedades() {}
 
     /** Sube uno cada vez que se cambia la lista. */
-    private static final int EDICION = 3;
+    private static final int EDICION = 4;
+    /** Las últimas son de la edición de ahora; quien ya vio la anterior solo lee esas. */
+    private static final int ULTIMAS = 1;
     private static final String[] LISTA = {
             "Limpiar: mira qué ocupa y gasta cada app, y bórrala, ciérrala o desactívala sin salir de aquí.",
             "La primera vez, pulsa «Activar la limpieza» y sigue los pasos.",
-            "Elige en una sola lista lo que se ve en Mi pantalla: Mi pantalla, Lo que se ve."};
+            "Elige en una sola lista lo que se ve en Mi pantalla: Mi pantalla, Lo que se ve.",
+            "Ahora también puedes borrar las apps que vinieron con la tele, y recuperarlas si te hacen falta."};
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("novedades", Context.MODE_PRIVATE); }
 
@@ -34,9 +37,10 @@ final class Novedades {
     private static void vistas(Context c) { prefs(c).edit().putInt("vista", EDICION).apply(); }
 
     static void mostrar(Activity a) {
+        int desde = prefs(a).getInt("vista", 0) == EDICION - 1 ? LISTA.length - ULTIMAS : 0;
         vistas(a);
         StringBuilder s = new StringBuilder();
-        for (String t : LISTA) s.append(s.length() > 0 ? "\n" : "").append("•  ").append(Idioma.t(t));
+        for (int i = desde; i < LISTA.length; i++) s.append(s.length() > 0 ? "\n" : "").append("•  ").append(Idioma.t(LISTA[i]));
         TextView v = new TextView(a);
         v.setText(s);
         v.setTextSize(17);
