@@ -505,7 +505,7 @@ public class MainActivity extends Activity {
             int color = VERDE;
             try { Limpieza.enlazar(getApplicationContext(), true); }
             catch (Adb.SinPermiso e) { t = "No se ha aceptado. Pulsa otra vez y elige «Permitir siempre»."; color = ROJO; }
-            catch (IOException e) { t = "La tele no contesta. Apaga y enciende la «Depuración USB», o reinicia la tele, y prueba otra vez."; color = ROJO; }
+            catch (IOException e) { android.util.Log.i("TeleAlDia", "Sin limpieza: " + e); t = "La tele no contesta. Apaga y enciende la «Depuración USB», o reinicia la tele, y prueba otra vez."; color = ROJO; }
             final String s = t;
             final int k = color;
             enPantalla(() -> { limpiando = false; medidas = null; medir(() -> decir(s, k)); });

@@ -28,7 +28,7 @@ ir 3; busca "عند تشغيل"; busca "الظهور دائم"; ir 3; busca "م�
 adb logcat -c; M=com.berguemzina.micamara; W=https://raw.githubusercontent.com/berguemzina-eng/MiCamara-App/main
 F=$(curl -s $W/version.json | python3 -c "import json,sys;print(json.load(sys.stdin)['archivo'])"); curl -sLo cam.apk $W/$F; adb install cam.apk
 ab com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity; sleep 8; t HOME; adb shell am start -a android.intent.action.MAIN -n $M/.PrincipalActivity >/dev/null; sleep 3; t HOME
-adb tcpip 5555; sleep 6; timeout 60 adb wait-for-device; adb devices; echo "adb: $(adb shell getprop ro.adb.secure) puerto $(adb shell getprop service.adb.tcp.port) $(adb shell netstat -ltn 2>/dev/null | grep -c 5555)"
+X=$(python3 tools/puente.py mira 5555); echo "adbd del emulador: $X"; case "$X" in real*) adb reverse tcp:5555 tcp:5555;; *) (python3 tools/puente.py sirve > puente.txt 2>&1 &); sleep 1; adb reverse tcp:5555 tcp:5600;; esac; adb reverse --list; echo "adb: $(adb shell getprop ro.adb.secure) puerto $(adb shell getprop service.adb.tcp.port) $(adb shell netstat -ltn 2>/dev/null | grep -c 5555)"
 ir 2; foto 02-sin-activar 4; busca "Mi Cámara"; foto 03-opciones-sin 0; toca corto "حذف التطبيق"; sleep 2; foto 04-pregunta-android 0; quien "pregunta"; t BACK; sleep 3
 ir 2; sleep 3; toca corto "تفعيل"; sleep 4; foto 05-permitir 0; quien "permitir"; python3 tools/toca.py corto "Always allow"; foto 06-siempre 1; for b in 'OK"' 'ALLOW"' 'Allow"'; do R=$(python3 tools/toca.py corto "$b"); case "$R" in ok*) echo "$R"; break;; esac; done; sleep 25; foto 07-lista 0; adb shell dumpsys package $A | grep -A1 "WRITE_SECURE_SETTINGS: granted"; adb shell appops get $A GET_USAGE_STATS
 baja 7; foto 08-lista-abajo 1; ir 0; ir 2; sleep 20; foto 09-otra-vez 0; toca corto "ترتيب"; foto 10-memoria 1; toca corto "ترتيب"; foto 11-sin-abrir 1; toca corto "ترتيب"
@@ -38,7 +38,7 @@ ir 0; ir 2; sleep 20; toca corto "حذف عدة"; foto 20-varias 1; toca corto "
 ir 3; busca "ما يظهر على"; foto 24-grupo 1; toca corto "اختيار"; foto 25-ver 1; toca corto "YouTube"; toca corto "Play Store"; foto 26-quitadas 1; toca corto "تم"; t HOME; sleep 4; foto 27-inicio 0; t BACK; sleep 1; foto 27-inicio 0; ir 3; busca "ما يظهر على"; toca corto "اختيار"; toca corto "YouTube"; foto 28-vuelve 1; toca corto "تم"; t HOME; foto 29-inicio2 4
 echo "SIN TRADUCIR:"; adb logcat -d | grep SinTraducir | sed 's/.*SinTraducir *: //' | sort | uniq -c | sort -rn | head -30
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | grep -v svc | grep -A12 -B2 telealdia | head -40
-echo "APAGAR SOLA:"; adb shell settings put global telealdia_apagar 1
+echo "PUENTE:"; cat puente.txt; adb logcat -d | grep "Sin limpieza"; echo "APAGAR SOLA:"; adb shell settings put global telealdia_apagar 1
 cat > ap.sh <<'E'
 R=/sdcard/ap.txt; sleep 4; echo "antes $(settings get global adb_enabled)" > $R
 am start -n es.telealdia.app/.MainActivity --ei seccion 2; sleep 25; echo "limpiando $(settings get global adb_enabled)" >> $R
