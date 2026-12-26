@@ -38,10 +38,12 @@ final class Apps {
         prefs.edit().putString(clave, TextUtils.join(",", l)).apply();
     }
 
-    static List<Ficha> listar(Context c) {
+    static List<Ficha> listar(Context c) { return listar(c, false); }
+
+    static List<Ficha> listar(Context c, boolean ocultasTambien) {
         PackageManager pm = c.getPackageManager();
         SharedPreferences prefs = Escritorio.prefs(c);
-        Set<String> vistas = new HashSet<>(Escritorio.ocultas(prefs));
+        Set<String> vistas = ocultasTambien ? new HashSet<>() : new HashSet<>(Escritorio.ocultas(prefs));
         vistas.add(c.getPackageName());
         final List<String> favoritas = lista(prefs, "favoritas"), orden = lista(prefs, "orden");
         Set<String> protegidas = Pin.protegidas(c);

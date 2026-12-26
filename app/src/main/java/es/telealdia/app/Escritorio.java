@@ -626,23 +626,41 @@ public class Escritorio extends Activity {
 
     // ---------- HDMI y antena ----------
 
+    /** Todo lo que puede salir en la pantalla, oculto o no: cómo se apunta al ocultarlo y su nombre. */
+    static List<String[]> todo(Context c) {
+        List<String[]> l = new ArrayList<>();
+        for (Apps.Ficha f : Apps.listar(c, true)) l.add(new String[] {f.paquete, f.nombre});
+        if (Camara.app(c) != null) l.add(new String[] {ACCESO + "camara", Idioma.t("Cámara")});
+        if (Fotos.todo(c).length > 0) l.add(new String[] {ACCESO + "album", Idioma.t("Álbum de fotos")});
+        if (Invitados.hay(c)) l.add(new String[] {ACCESO + "invitados", Idioma.t("Wifi para invitados")});
+        l.add(new String[] {ACCESO + "cocina", Idioma.t("Temporizador")});
+        l.add(new String[] {ACCESO + "dormir", Idioma.t("Dormir")});
+        for (Entrada e : entradas(c)) l.add(new String[] {ENTRADA + e.nombre, Idioma.t(e.nombre)});
+        return l;
+    }
+
     private List<Entrada> entradas() {
+        List<Entrada> lista = entradas(this);
+        Set<String> ocultas = ocultas(prefs);
+        lista.removeIf(e -> ocultas.contains(ENTRADA + e.nombre));
+        return lista;
+    }
+
+    private static List<Entrada> entradas(Context c) {
         List<Entrada> lista = new ArrayList<>();
         try {
-            TvInputManager m = (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
+            TvInputManager m = (TvInputManager) c.getSystemService(Context.TV_INPUT_SERVICE);
             Entrada antena = null;
             if (m != null) for (TvInputInfo i : m.getTvInputList()) {
-                if (i.getParentId() != null || i.isHidden(this)) continue;
-                if (i.isPassthroughInput()) lista.add(entrada(String.valueOf(i.loadLabel(this)), false,
+                if (i.getParentId() != null || i.isHidden(c)) continue;
+                if (i.isPassthroughInput()) lista.add(entrada(String.valueOf(i.loadLabel(c)), false,
                         TvContract.buildChannelUriForPassthroughInput(i.getId())));
                 else if (antena == null) antena = entrada("Televisión", true, TvContract.Channels.CONTENT_URI);
             }
             if (antena != null) lista.add(0, antena);
-            Set<String> ocultas = ocultas(prefs);
-            lista.removeIf(e -> ocultas.contains(ENTRADA + e.nombre));
         } catch (RuntimeException e) { /* esta tele no deja consultarlas */ }
         if (BuildConfig.DEMO) for (String n : new String[] {"Televisión", "HDMI 1", "HDMI 2", "HDMI 3"})
-            if (!ocultas(prefs).contains(ENTRADA + n)) lista.add(entrada(n, n.startsWith("T"), Uri.EMPTY));
+            lista.add(entrada(n, n.startsWith("T"), Uri.EMPTY));
         return lista;
     }
 

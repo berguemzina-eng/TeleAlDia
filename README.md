@@ -11,6 +11,7 @@ App para Android TV que busca actualizaciones de las apps instaladas, comprueba 
 - **Álbum**: hasta 30 fotos y vídeos enviados desde el móvil, con su nombre y con música.
 - **Para la casa**: cumpleaños, wifi para invitados con código QR, temporizador de cocina y de dormir.
 - **Citas y nota**: citas de la familia con fecha, con aviso la víspera, esa mañana y una hora antes, y una nota fija en Mi pantalla.
+- **Limpiar**: lo que ocupa, la memoria y la última vez que se abrió cada app; borra archivos temporales, cierra apps, borra sus datos, las desinstala o desactiva las que vinieron con la tele. Usa la depuración USB de Android contra la propia tele (127.0.0.1): hay que aceptarlo una vez en la pantalla, y después la app la enciende solo mientras se limpia y la apaga al salir. Las órdenes son fijas y no se alcanzan desde la página del móvil.
 - **Cámara**: botón que abre [Mi Cámara](https://github.com/berguemzina-eng/MiCamara-App). Los avisos de movimiento los da esa app.
 - **Apps solas**: abre una app a su hora o al encender la tele, con una cuenta atrás que se puede parar.
 - **Tiempo de los niños**: minutos al día en el modo niños; al acabarse, la tele pide el PIN.
