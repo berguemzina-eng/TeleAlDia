@@ -1,6 +1,5 @@
 Inicio	الرئيسية
 Actualizar	التحديثات
-Acelerar	تسريع التلفاز
 Mi pantalla	شاشتي
 Diseño	التصميم
 Acerca de	حول التطبيق
@@ -40,13 +39,7 @@ Actualizar las {n}	تحديث الكل ({n})
 Abrir Google Play (1 app suya)	فتح Google Play (تطبيق واحد)
 Abrir Google Play ({n} apps suyas)	فتح Google Play (تطبيقات: {n})
 No hay apps instaladas que comprobar.	لا توجد تطبيقات مثبتة للفحص.
-Acelerar la tele	تسريع التلفاز
-Memoria libre: {}	الذاكرة المتاحة: {}
-Espacio libre: {}	المساحة المتاحة: {}
-Opciones de desarrollador (animaciones a 0,5x)	خيارات المطوّر (الحركة 0,5x)
 Primero actívalas: en Información, pulsa 7 veces sobre Compilación.	فعّلها أولًا: في «Información» اضغط 7 مرات على «Compilación».
-Tus apps, de mayor a menor	تطبيقاتك من الأكبر إلى الأصغر
-Pulsa una para borrar su caché o desinstalarla. El tamaño no incluye sus datos.	اضغط على تطبيق لمسح ذاكرته المؤقتة أو إلغاء تثبيته. الحجم لا يشمل بياناته.
 Una pantalla de inicio ligera: tus apps y la hora, sin anuncios ni recomendaciones.	شاشة رئيسية خفيفة: تطبيقاتك والساعة، بلا إعلانات ولا اقتراحات.
 Abrir mi pantalla	افتح شاشتي
 Volver a la de Xiaomi	العودة إلى شاشة Xiaomi
@@ -395,7 +388,6 @@ Lleva favoritas, orden, diseño, ciudad, cumpleaños y fotos. No lleva vídeos, 
 Si pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Lo que envías desde el móvil llega a la tele por tu wifi, sin salir a internet. El teclado no guarda lo que escribes.	إذا فعّلت الطقس تتلقى Open-Meteo الإحداثيات التقريبية للمدينة التي تختارها، لا موقع التلفاز. ما ترسله من الهاتف يصل إلى التلفاز عبر الواي فاي دون الخروج إلى الإنترنت. لوحة المفاتيح لا تحفظ ما تكتبه.
 Álbum	الألبوم
 Lo que se ve	ما يظهر على الشاشة
-Tiempo, fecha hijri, orden y salvapantallas	الطقس والتاريخ الهجري والترتيب وشاشة التوقف
 Desde el móvil	من الهاتف
 Mando, enlaces, wifi, escribir y copia	التحكم والروابط والواي فاي والكتابة والنسخة الاحتياطية
 La familia	العائلة
@@ -403,7 +395,6 @@ Citas, nota, recordatorios, cumpleaños, modo niños y PIN	المواعيد وا
 Al encender la tele	عند تشغيل التلفاز
 Salir siempre y abrir apps solas	الظهور دائمًا وفتح التطبيقات تلقائيًا
 Pulsa Atrás para volver a Mi pantalla.	اضغط زر الرجوع للعودة إلى شاشتي.
-Volver a mostrar lo oculto	إظهار المخفي
 Elige el idioma, el color y el fondo.	اختر اللغة واللون والخلفية.
 Envía fotos y vídeos cortos desde el móvil y míralos en grande.	أرسل صورًا وفيديوهات قصيرة من هاتفك وشاهدها على التلفاز.
 Tienes {n} de {n}. Pulsa una para verla, ponerle nombre o quitarla.	لديك {n} من {n}. اضغط على واحدة لعرضها أو تسميتها أو إزالتها.
@@ -477,5 +468,88 @@ IBM Plex Sans Arabic, con licencia SIL Open Font 1.1.	IBM Plex Sans Arabic، ب�
 Cámara	الكاميرا
 Mi Cámara instalada. La tienes en Accesos.	ثُبّت Mi Cámara. تجده في الاختصارات.
 Instalar Mi Cámara	تثبيت Mi Cámara
-Botón Cámara en Accesos: abre Mi Cámara.	زر الكاميرا في الاختصارات: يفتح Mi Cámara.
-Si no la tienes en la tele, se instala desde Mi pantalla, Desde el móvil.	إن لم يكن التطبيق على التلفاز، تثبّته من شاشتي، ثم من الهاتف.
+Limpiar	تنظيف التلفاز
+Limpiar la tele	تنظيف التلفاز
+Todo desde aquí: borrar, cerrar y desinstalar sin salir de Tele al Día.	كل شيء من هنا: مسح وإغلاق وحذف دون الخروج من Tele al Día.
+Archivos temporales	الملفات المؤقتة
+Se pueden borrar sin perder nada	يمكن مسحها دون أن تخسر شيئًا
+Activar la limpieza	تفعيل التنظيف
+Preparando la limpieza…	جارٍ التحضير…
+Solo se hace una vez. Mientras tanto puedes desinstalar tus apps de una en una.	مرة واحدة فقط. وإلى ذلك الحين يمكنك حذف تطبيقاتك واحدًا واحدًا.
+Borrar temporales	مسح المؤقتة
+Borrando archivos temporales…	جارٍ مسح الملفات المؤقتة…
+Hecho. Se han liberado {}.	تم. تحررت مساحة {}.
+Cerrar lo del fondo	إغلاق ما في الخلفية
+Cerrando apps…	جارٍ إغلاق التطبيقات…
+Hecho. Memoria libre: {}.	تم. الذاكرة المتاحة: {}.
+Desinstalar varias	حذف عدة تطبيقات
+Animaciones	سرعة الحركات
+Rápidas	سريعة
+Animaciones normales.	الحركات عادية.
+Animaciones rápidas: los menús se notan más ágiles.	الحركات سريعة: ستصبح القوائم أخف.
+No se pudo cambiar.	تعذّر التغيير.
+Midiendo las apps…	جارٍ قياس التطبيقات…
+Orden de la lista	ترتيب القائمة
+Lo que más ocupa	الأكبر حجمًا
+Lo que más memoria usa	الأكثر استهلاكًا للذاكرة
+Lo que hace más que no abres	ما لم تفتحه منذ مدة
+Tus apps	تطبيقاتك
+Las que vinieron con la tele	تطبيقات جاءت مع التلفاز
+Desactivada	معطَّل
+Memoria: {}	الذاكرة: {}
+Sin abrir en un año	لم يُفتح منذ سنة
+Abierta {}	آخر فتح: {}
+Espera a que termine.	انتظر حتى ينتهي.
+No se pudo. Prueba otra vez.	لم ينجح. حاول مرة أخرى.
+1. Entra en Opciones para desarrolladores.	1. ادخل إلى Opciones para desarrolladores.
+2. Enciende «Depuración USB».	2. شغّل «Depuración USB».
+3. Vuelve aquí y pulsa otra vez «Activar la limpieza».	3. ارجع إلى هنا واضغط «تفعيل التنظيف» مرة أخرى.
+Después, Tele al Día la enciende solo mientras limpias y la apaga al salir.	بعد ذلك يشغّلها Tele al Día وقت التنظيف فقط، ويطفئها عند الخروج.
+Falta encender la depuración	بقيت خطوة: تشغيل Depuración USB
+Ir allí	اذهب إليها
+La tele te va a preguntar: marca «Permitir siempre» y acepta.	سيسألك التلفاز الآن: ضع علامة على «Permitir siempre» ثم وافق.
+Limpieza activada.	تم تفعيل التنظيف.
+No se ha aceptado. Pulsa otra vez y elige «Permitir siempre».	لم تتم الموافقة. اضغط مرة أخرى واختر «Permitir siempre».
+La tele no contesta. Apaga y enciende la «Depuración USB», o reinicia la tele, y prueba otra vez.	التلفاز لا يستجيب. أطفئ «Depuración USB» وشغّلها، أو أعد تشغيل التلفاز، ثم حاول مرة أخرى.
+Volver a activarla	إعادة تفعيله
+Activando {}…	جارٍ تفعيل {}…
+Activada.	تم التفعيل.
+La tele no deja activarla.	التلفاز لا يسمح بتفعيله.
+Cerrarla ahora	إغلاقه الآن
+Cerrando {}…	جارٍ إغلاق {}…
+Cerrada.	تم الإغلاق.
+Borrar sus datos	مسح بياناته
+¿Borrar los datos de {}?	هل تمسح بيانات {}؟
+Queda como recién instalada: tendrás que volver a entrar con tu cuenta.	سيعود كأنه مثبّت من جديد، وستدخل بحسابك مرة أخرى.
+Borrando los datos de {}…	جارٍ مسح بيانات {}…
+Datos borrados.	تم مسح البيانات.
+La tele no deja borrarlos.	التلفاز لا يسمح بمسحها.
+Desactivarla	تعطيله
+¿Desactivar {}?	هل تعطّل {}؟
+Vino con la tele y no se puede borrar del todo. Deja de funcionar y de gastar memoria. Puedes volver a activarla aquí.	جاء مع التلفاز ولا يُحذف نهائيًا. سيتوقف عن العمل وعن استهلاك الذاكرة. يمكنك إعادة تفعيله من هنا.
+Desactivar	تعطيل
+Desactivando {}…	جارٍ تعطيل {}…
+Desactivada.	تم التعطيل.
+La tele no deja desactivarla.	التلفاز لا يسمح بتعطيله.
+Desinstalarla	حذف التطبيق
+¿Desinstalar {}?	هل تحذف {}؟
+Se borra con todos sus datos.	سيُحذف مع كل بياناته.
+Desinstalar	حذف
+Desinstalando {}…	جارٍ حذف {}…
+Desinstalando…	جارٍ الحذف…
+Desinstalada.	تم الحذف.
+La tele no deja desinstalarla.	التلفاز لا يسمح بحذفه.
+Activa primero la limpieza.	فعّل التنظيف أولًا.
+No tienes apps que desinstalar.	لا توجد تطبيقات يمكن حذفها.
+¿Cuáles quieres desinstalar?	ما الذي تريد حذفه؟
+Seguir	متابعة
+¿Desinstalar {n} apps?	هل تحذف التطبيقات المحددة ({n})؟
+Desinstaladas: {n} de {n}.	تم حذف {n} من {n}.
+Elegir lo que se ve	اختيار ما يظهر
+Apps, botones y entradas	التطبيقات والأزرار والمداخل
+Elige lo que se ve en Mi pantalla	اختر ما يظهر في شاشتي
+Elegir apps y botones, tiempo, fecha hijri y orden	اختيار التطبيقات والأزرار، والطقس، والتاريخ الهجري، والترتيب
+Uso de apps y ajustes protegidos: opcionales, solo si activas la limpieza. Sirven para ver cuánto ocupa cada app y para encender la depuración mientras limpias.	استخدام التطبيقات والإعدادات المحمية: اختياريان، فقط إن فعّلت التنظيف. لمعرفة حجم كل تطبيق، ولتشغيل Depuración USB وقت التنظيف.
+Limpiar: mira qué ocupa y gasta cada app, y bórrala, ciérrala o desactívala sin salir de aquí.	تنظيف التلفاز: شاهد حجم كل تطبيق وما يستهلكه، واحذفه أو أغلقه أو عطّله من هنا.
+La primera vez, pulsa «Activar la limpieza» y sigue los pasos.	في المرة الأولى اضغط «تفعيل التنظيف» واتبع الخطوات.
+Elige en una sola lista lo que se ve en Mi pantalla: Mi pantalla, Lo que se ve.	اختر من قائمة واحدة ما يظهر: شاشتي، ثم ما يظهر على الشاشة.

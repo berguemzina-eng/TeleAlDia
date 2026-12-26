@@ -12,10 +12,11 @@ final class Novedades {
     private Novedades() {}
 
     /** Sube uno cada vez que se cambia la lista. */
-    private static final int EDICION = 2;
+    private static final int EDICION = 3;
     private static final String[] LISTA = {
-            "Botón Cámara en Accesos: abre Mi Cámara.",
-            "Si no la tienes en la tele, se instala desde Mi pantalla, Desde el móvil."};
+            "Limpiar: mira qué ocupa y gasta cada app, y bórrala, ciérrala o desactívala sin salir de aquí.",
+            "La primera vez, pulsa «Activar la limpieza» y sigue los pasos.",
+            "Elige en una sola lista lo que se ve en Mi pantalla: Mi pantalla, Lo que se ve."};
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("novedades", Context.MODE_PRIVATE); }
 

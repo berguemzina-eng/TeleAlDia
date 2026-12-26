@@ -67,17 +67,18 @@ public class MainActivity extends Activity {
     private static final String ENFOCAR = "enfocar", MENSAJE = "mensaje", GRUPO = "grupo";
     /** Los ajustes de Mi pantalla van repartidos: nombre del grupo y lo que hay dentro. */
     private static final String[][] GRUPOS = {
-            {"Lo que se ve", "Tiempo, fecha hijri, orden y salvapantallas"},
+            {"Lo que se ve", "Elegir apps y botones, tiempo, fecha hijri y orden"},
             {"Desde el móvil", "Mando, enlaces, wifi, escribir y copia"},
             {"La familia", "Citas, nota, recordatorios, cumpleaños, modo niños y PIN"},
             {"Al encender la tele", "Salir siempre y abrir apps solas"}};
     static final int INICIO = 0, ACTUALIZAR = 1, ACELERAR = 2, PANTALLA = 3, ALBUM = 4, DISENO = 5, ACERCA = 6, FUENTES = 7;
-    private static final String[] SECCIONES = {"Inicio", "Actualizar", "Acelerar", "Mi pantalla", "Álbum", "Diseño", "Acerca de"};
+    private static final String[] SECCIONES = {"Inicio", "Actualizar", "Limpiar", "Mi pantalla", "Álbum", "Diseño", "Acerca de"};
     private static final int[] ICONOS = {R.drawable.ic_inicio, R.drawable.ic_actualizar, R.drawable.ic_acelerar,
             R.drawable.ic_pantalla, R.drawable.ic_foto, R.drawable.ic_diseno, R.drawable.ic_acerca};
 
     private final ExecutorService hilo = Executors.newSingleThreadExecutor();
     private final ExecutorService hiloIconos = Executors.newSingleThreadExecutor();
+    private final ExecutorService hiloLimpieza = Executors.newSingleThreadExecutor();
     private final AtomicBoolean cancelar = new AtomicBoolean();
     private Fuentes fuentes;
     private Historial historial;
@@ -189,6 +190,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onStop() {
         visible = false;
+        // Durante la pregunta de Android esta pantalla se queda debajo: no se corta a medias.
+        if (seccion == ACELERAR && !limpiando) salirDeLimpieza();
         super.onStop();
     }
 
@@ -214,6 +217,7 @@ public class MainActivity extends Activity {
                 principal.requestFocus();
             }, this::finish);
         }
+        if (seccion == ACELERAR && medidas == null && !limpiando) { mostrar(ACELERAR); principal.requestFocus(); }
         if (seccion == PANTALLA && !ocupado) { mostrar(PANTALLA); principal.requestFocus(); }
         if (mensaje != null) { decir(mensaje, VERDE); mensaje = null; }
         // La búsqueda diaria pudo terminar mientras la app estaba en segundo plano.
@@ -230,9 +234,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         cancelar.set(true);
+        if (seccion == ACELERAR) salirDeLimpieza();
         if (ventanaQr != null) ventanaQr.dismiss();
         hilo.shutdown();
         hiloIconos.shutdown();
+        hiloLimpieza.shutdown();
         super.onDestroy();
     }
 
@@ -250,6 +256,7 @@ public class MainActivity extends Activity {
     // ---------- Pantallas ----------
 
     private void mostrar(int n) {
+        if (seccion == ACELERAR && n != ACELERAR) salirDeLimpieza();
         seccion = n;
         contenido.removeAllViews();
         filas.clear();
@@ -273,7 +280,7 @@ public class MainActivity extends Activity {
             case FUENTES: pantallaFuentes(); break;
             default: acerca();
         }
-        if (n >= PANTALLA && ultimaFila != null) {
+        if (n >= ACELERAR && ultimaFila != null) {
             View v = contenido.findViewWithTag(ultimaFila);
             if (v != null) principal = v;
         }
@@ -359,26 +366,231 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------- Limpiar ----------
+
+    private List<Limpieza.App> medidas;
+    private boolean limpiando;
+    private int comoOrdena;
+
     private void acelerar() {
         ActivityManager.MemoryInfo m = memoria();
-        titulo("Acelerar la tele", "Memoria libre: " + Logica.tamano(m.availMem) + " de " + Logica.tamano(m.totalMem)
-                + "  ·  Espacio libre: " + Logica.tamano(espacioLibre()));
-        principal = boton("Opciones de desarrollador (animaciones a 0,5x)", true, v -> {
-            if (Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 0)
-                decir("Primero actívalas: en Información, pulsa 7 veces sobre Compilación.", ACENTO);
-            else abrir(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
-        });
-        subtitulo("Tus apps, de mayor a menor");
-        parrafo("Pulsa una para borrar su caché o desinstalarla. El tamaño no incluye sus datos.");
-        PackageManager pm = getPackageManager();
-        List<ApplicationInfo> apps = new ArrayList<>();
-        for (ApplicationInfo a : pm.getInstalledApplications(0))
-            if ((a.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !a.packageName.equals(getPackageName())) apps.add(a);
-        apps.sort((x, y) -> Long.compare(peso(y), peso(x)));
-        for (final ApplicationInfo a : apps) {
-            fila(Idioma.literal(String.valueOf(pm.getApplicationLabel(a))), Logica.tamano(peso(a)), a.packageName, v ->
-                    abrir(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.packageName))));
+        titulo("Limpiar la tele", "Todo desde aquí: borrar, cerrar y desinstalar sin salir de Tele al Día.");
+        final boolean si = Limpieza.enlazada();
+        long temporal = 0;
+        if (medidas != null) for (Limpieza.App a : medidas) temporal += a.temporal;
+        LinearLayout tarjetas = new LinearLayout(this);
+        tarjetas.setPadding(0, 0, 0, dp(10));
+        long libre = espacioLibre(), total = new StatFs(Environment.getDataDirectory().getPath()).getTotalBytes();
+        tarjeta(tarjetas, "Memoria", Logica.tamano(m.availMem) + " libres", "de " + Logica.tamano(m.totalMem), 1f - m.availMem / (float) m.totalMem, m.lowMemory ? ROJO : TEXTO);
+        tarjeta(tarjetas, "Almacenamiento", Logica.tamano(libre) + " libres", "de " + Logica.tamano(total), 1f - libre / (float) total, libre < 2L << 30 ? ROJO : TEXTO);
+        if (si && medidas != null) tarjeta(tarjetas, "Archivos temporales", Logica.tamano(temporal), "Se pueden borrar sin perder nada", -1, TEXTO);
+        contenido.addView(tarjetas);
+        if (!si && medidas == null && Limpieza.activada(this)) {
+            principal = boton("Preparando la limpieza…", true, v -> { });
+        } else if (!si) {
+            principal = boton("Activar la limpieza", true, v -> activarLimpieza());
+            parrafo("Solo se hace una vez. Mientras tanto puedes desinstalar tus apps de una en una.");
+        } else {
+            principal = boton("Borrar temporales", true, v -> limpiar("Borrando archivos temporales…", () -> {
+                long antes = espacioLibre();
+                Limpieza.borrarTemporales();
+                return "Hecho. Se han liberado " + Idioma.literal(Logica.tamano(Math.max(0, espacioLibre() - antes))) + ".";
+            }));
+            Button b = boton("Cerrar lo del fondo", false, v -> limpiar("Cerrando apps…", () -> {
+                long antes = memoria().availMem;
+                Limpieza.cerrarSegundoPlano();
+                Thread.sleep(1500);
+                return "Hecho. Memoria libre: " + Idioma.literal(Logica.tamano(antes) + " → " + Logica.tamano(memoria().availMem)) + ".";
+            }));
+            Button c = boton("Desinstalar varias", false, v -> desinstalarVarias());
+            juntar((Button) principal, b, c);
+            final float a = Limpieza.animaciones(this);
+            fila("Animaciones", a <= .55f ? "Rápidas" : "Normales", null, v -> {
+                if (Limpieza.animar(this, a <= .55f ? 1f : .5f)) { mostrar(ACELERAR); principal.requestFocus(); decir(a <= .55f ? "Animaciones normales." : "Animaciones rápidas: los menús se notan más ágiles.", VERDE); }
+                else decir("No se pudo cambiar.", ROJO);
+            });
         }
+        if (medidas == null) { if (!limpiando) medir(null); else parrafo("Midiendo las apps…"); return; }
+        final String[] ordenes = {"Lo que más ocupa", "Lo que más memoria usa", "Lo que hace más que no abres"};
+        if (si) fila("Orden de la lista", ordenes[comoOrdena], null, v -> { comoOrdena = (comoOrdena + 1) % ordenes.length; mostrar(ACELERAR); principal.requestFocus(); });
+        Limpieza.ordenar(medidas, si ? comoOrdena : 0);
+        for (int suyas = 0; suyas < 2; suyas++) {
+            boolean primera = true;
+            for (final Limpieza.App a : medidas) {
+                if (a.deLaTele != (suyas == 1)) continue;
+                if (primera) subtitulo(suyas == 0 ? "Tus apps" : "Las que vinieron con la tele");
+                primera = false;
+                TextView[] t = fila(Idioma.literal(a.nombre), a.apagada ? "Desactivada" : Logica.tamano(a.todo()), a.paquete, v -> opciones(a));
+                if (a.apagada) t[2].setTextColor(ROJO);
+                String d = a.memoria > 0 ? "Memoria: " + Idioma.literal(Logica.tamano(a.memoria)) : "";
+                if (a.ultima >= 0) d += (d.isEmpty() ? "" : "  ·  ") + (a.ultima == 0 ? "Sin abrir en un año" : "Abierta " + cuando(a.ultima));
+                if (!d.isEmpty()) { t[1].setText(Idioma.t(d)); t[1].setVisibility(View.VISIBLE); }
+            }
+        }
+    }
+
+    /** Pone los botones uno al lado de otro. */
+    private void juntar(Button... l) {
+        LinearLayout f = new LinearLayout(this);
+        for (Button b : l) {
+            contenido.removeView(b);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.setMarginEnd(dp(10));
+            f.addView(b, p);
+        }
+        contenido.addView(f, margen(-1, -2, 10));
+    }
+
+    private interface Limpia { String hacer() throws IOException, InterruptedException; }
+
+    /** Una orden cada vez, fuera de la pantalla; al terminar se vuelve a medir. */
+    private void limpiar(String mientras, Limpia que) {
+        if (limpiando) { decir("Espera a que termine.", SUAVE); return; }
+        limpiando = true;
+        decir(mientras, SUAVE);
+        hiloLimpieza.execute(() -> {
+            String fin;
+            boolean bien = true;
+            try { fin = que.hacer(); }
+            catch (IOException | InterruptedException | RuntimeException e) { fin = "No se pudo. Prueba otra vez."; bien = false; }
+            final String t = fin;
+            final int color = bien ? VERDE : ROJO;
+            enPantalla(() -> { limpiando = false; medir(() -> decir(t, color)); });
+        });
+    }
+
+    private void medir(final Runnable despues) {
+        limpiando = true;
+        hiloLimpieza.execute(() -> {
+            try { Limpieza.enlazar(getApplicationContext(), false); } catch (IOException e) { /* sin enlace se enseña lo que se pueda */ }
+            final List<Limpieza.App> l = Limpieza.medir(getApplicationContext());
+            enPantalla(() -> {
+                limpiando = false;
+                medidas = l;
+                // Se fue mientras se medía: se cierra todo y al volver se mide otra vez.
+                if (seccion != ACELERAR || !visible) { salirDeLimpieza(); return; }
+                boolean enMenu = menu.hasFocus();
+                mostrar(ACELERAR);
+                if (!enMenu) principal.requestFocus();
+                if (despues != null) despues.run();
+            });
+        });
+        if (seccion == ACELERAR && medidas == null) parrafo("Midiendo las apps…");
+    }
+
+    /** Fuera de la limpieza no queda nada abierto: la siguiente vez se enciende y se mide de nuevo. */
+    private void salirDeLimpieza() {
+        medidas = null;
+        final Context c = getApplicationContext();
+        if (!hiloLimpieza.isShutdown()) hiloLimpieza.execute(() -> Limpieza.soltar(c));
+    }
+
+    private void activarLimpieza() {
+        if (limpiando) { decir("Espera a que termine.", SUAVE); return; }
+        if (!Limpieza.depuracion(this)) {
+            TextView t = texto("1. Entra en Opciones para desarrolladores.\n2. Enciende «Depuración USB».\n3. Vuelve aquí y pulsa otra vez «Activar la limpieza».\n\nDespués, Tele al Día la enciende solo mientras limpias y la apaga al salir.", 17, TEXTO, false);
+            t.setLineSpacing(dp(5), 1);
+            t.setPadding(dp(26), dp(10), dp(26), dp(10));
+            new Dialogo(this).setTitle("Falta encender la depuración").setView(t).setPositiveButton("Ir allí", (d, n) -> {
+                if (Settings.Global.getInt(getContentResolver(), Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 0)
+                    decir("Primero actívalas: en Información, pulsa 7 veces sobre Compilación.", ACENTO);
+                else abrir(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+            }).setNegativeButton("Cancelar", null).show();
+            return;
+        }
+        limpiando = true;
+        decir("La tele te va a preguntar: marca «Permitir siempre» y acepta.", ACENTO);
+        hiloLimpieza.execute(() -> {
+            String t = "Limpieza activada.";
+            int color = VERDE;
+            try { Limpieza.enlazar(getApplicationContext(), true); }
+            catch (Adb.SinPermiso e) { t = "No se ha aceptado. Pulsa otra vez y elige «Permitir siempre»."; color = ROJO; }
+            catch (IOException e) { t = "La tele no contesta. Apaga y enciende la «Depuración USB», o reinicia la tele, y prueba otra vez."; color = ROJO; }
+            final String s = t;
+            final int k = color;
+            enPantalla(() -> { limpiando = false; medidas = null; medir(() -> decir(s, k)); });
+        });
+    }
+
+    private void opciones(final Limpieza.App a) {
+        if (limpiando) { decir("Espera a que termine.", SUAVE); return; }
+        final String nombre = Idioma.literal(a.nombre);
+        final List<String> t = new ArrayList<>();
+        final List<Runnable> r = new ArrayList<>();
+        if (Limpieza.enlazada()) {
+            if (a.apagada) {
+                t.add("Volver a activarla");
+                r.add(() -> limpiar("Activando " + nombre + "…", () -> Limpieza.apagar(a, false) ? "Activada." : "La tele no deja activarla."));
+            } else {
+                if (a.memoria > 0) { t.add("Cerrarla ahora"); r.add(() -> limpiar("Cerrando " + nombre + "…", () -> { Limpieza.cerrar(a); return "Cerrada."; })); }
+                t.add("Borrar sus datos");
+                r.add(() -> seguro("¿Borrar los datos de " + nombre + "?", "Queda como recién instalada: tendrás que volver a entrar con tu cuenta.", "Borrar",
+                        () -> limpiar("Borrando los datos de " + nombre + "…", () -> Limpieza.borrarDatos(a) ? "Datos borrados." : "La tele no deja borrarlos.")));
+                if (a.deLaTele) {
+                    t.add("Desactivarla");
+                    r.add(() -> seguro("¿Desactivar " + nombre + "?", "Vino con la tele y no se puede borrar del todo. Deja de funcionar y de gastar memoria. Puedes volver a activarla aquí.", "Desactivar",
+                            () -> limpiar("Desactivando " + nombre + "…", () -> Limpieza.apagar(a, true) ? "Desactivada." : "La tele no deja desactivarla.")));
+                }
+            }
+        }
+        if (!a.deLaTele) {
+            t.add("Desinstalarla");
+            r.add(() -> {
+                if (Limpieza.enlazada()) seguro("¿Desinstalar " + nombre + "?", "Se borra con todos sus datos.", "Desinstalar",
+                        () -> limpiar("Desinstalando " + nombre + "…", () -> Limpieza.desinstalar(a) ? "Desinstalada." : "La tele no deja desinstalarla."));
+                else {
+                    // Lo pregunta Android; al volver se mide otra vez.
+                    medidas = null;
+                    startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + a.paquete)));
+                }
+            });
+        }
+        if (t.isEmpty()) { decir("Activa primero la limpieza.", SUAVE); return; }
+        new Dialogo(this).setTitle(nombre).setItems(t.toArray(new String[0]), (d, n) -> r.get(n).run()).show();
+    }
+
+    /** Lo que no tiene vuelta atrás se pregunta, con «Cancelar» elegido. */
+    private void seguro(String titulo, String texto, String si, Runnable listo) {
+        TextView t = texto(texto, 17, TEXTO, false);
+        t.setPadding(dp(26), dp(10), dp(26), dp(10));
+        final AlertDialog d = new Dialogo(this).setTitle(titulo).setView(t).setPositiveButton(si, (x, n) -> listo.run()).setNegativeButton("Cancelar", null).show();
+        final Button no = d.getButton(AlertDialog.BUTTON_NEGATIVE);
+        no.post(no::requestFocusFromTouch);
+    }
+
+    private void desinstalarVarias() {
+        if (limpiando || medidas == null) { decir("Espera a que termine.", SUAVE); return; }
+        final List<Limpieza.App> suyas = new ArrayList<>();
+        for (Limpieza.App a : medidas) if (!a.deLaTele) suyas.add(a);
+        if (suyas.isEmpty()) { decir("No tienes apps que desinstalar.", SUAVE); return; }
+        final String[] n = new String[suyas.size()];
+        for (int i = 0; i < n.length; i++) n[i] = suyas.get(i).nombre + "  ·  " + Idioma.cifras(Logica.tamano(suyas.get(i).todo()));
+        final boolean[] si = new boolean[n.length];
+        new Dialogo(this).setTitle("¿Cuáles quieres desinstalar?").setMultiChoiceItems(n, si, (d, i, v) -> { }).setNegativeButton("Cancelar", null).setPositiveButton("Seguir", (d, x) -> {
+            final List<Limpieza.App> fuera = new ArrayList<>();
+            StringBuilder s = new StringBuilder();
+            for (int i = 0; i < si.length; i++) if (si[i]) { fuera.add(suyas.get(i)); s.append(s.length() > 0 ? ", " : "").append(suyas.get(i).nombre); }
+            if (fuera.isEmpty()) return;
+            seguro("¿Desinstalar " + fuera.size() + " apps?", Idioma.literal(s.toString()), "Desinstalar", () -> limpiar("Desinstalando…", () -> {
+                int bien = 0;
+                for (Limpieza.App a : fuera) if (Limpieza.desinstalar(a)) bien++;
+                return "Desinstaladas: " + bien + " de " + fuera.size() + ".";
+            }));
+        }).show();
+    }
+
+    /** Una sola lista con todo lo que puede salir en Mi pantalla. */
+    private void elegirVisibles() {
+        final android.content.SharedPreferences p = Escritorio.prefs(this);
+        final java.util.Set<String> ocultas = Escritorio.ocultas(p);
+        final List<String[]> l = Escritorio.todo(this);
+        final String[] nombres = new String[l.size()];
+        final boolean[] si = new boolean[l.size()];
+        for (int i = 0; i < nombres.length; i++) { nombres[i] = l.get(i)[1]; si[i] = !ocultas.contains(l.get(i)[0]); }
+        new Dialogo(this).setTitle("Elige lo que se ve en Mi pantalla").setMultiChoiceItems(nombres, si, (d, n, v) -> {
+            if (v) ocultas.remove(l.get(n)[0]); else ocultas.add(l.get(n)[0]);
+            p.edit().putStringSet("ocultas", new java.util.TreeSet<>(ocultas)).apply();
+        }).setPositiveButton("Listo", null).show().setOnDismissListener(d -> volverAPantalla("Hecho."));
     }
 
     private void miPantalla() {
@@ -449,13 +661,7 @@ public class MainActivity extends Activity {
                     new Intent(Intent.ACTION_MAIN).setClassName("com.android.tv.settings", "com.android.tv.settings.device.display.daydream.DaydreamActivity"),
                     new Intent(Settings.ACTION_DISPLAY_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
         });
-        final int ocultas = Escritorio.ocultas(Escritorio.prefs(this)).size();
-        if (ocultas > 0) fila("Volver a mostrar lo oculto", String.valueOf(ocultas), null, v -> {
-            Escritorio.prefs(this).edit().remove("ocultas").apply();
-            mostrar(PANTALLA);
-            principal.requestFocus();
-            decir("Hecho.", VERDE);
-        });
+        fila("Elegir lo que se ve", "Apps, botones y entradas", null, v -> elegirVisibles());
     }
 
     private void desdeElMovil() {
@@ -1330,7 +1536,7 @@ public class MainActivity extends Activity {
         boton("Abrir Ajustes", false, v -> abrir(new Intent(Settings.ACTION_SETTINGS)));
         parrafo("Compilación: " + Build.DISPLAY);
         subtitulo("Qué permisos usa");
-        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.");
+        parrafo("Internet y estado de la red: para buscar y descargar actualizaciones.\nInstalar apps: para actualizar. Android te pide confirmar cada una.\nMostrar sobre otras aplicaciones: opcional, solo para que salga Mi pantalla al encender y para que el móvil abra apps. No dibuja nada encima de otras apps.\nUso de apps y ajustes protegidos: opcionales, solo si activas la limpieza. Sirven para ver cuánto ocupa cada app y para encender la depuración mientras limpias.");
         subtitulo("Privacidad");
         parrafo("Sin cuentas, anuncios ni estadísticas. Para saber si hay versiones nuevas, pregunta a GitHub y a F-Droid por las apps que no son de Google Play. A F-Droid le llega el nombre de cada una.\nSi pones el tiempo, Open-Meteo recibe las coordenadas aproximadas de la ciudad que elijas, no las de la tele. Lo que envías desde el móvil llega a la tele por tu wifi, sin salir a internet. El teclado no guarda lo que escribes.");
         final String[] fallos = Fallos.leer(this);
@@ -1627,12 +1833,6 @@ public class MainActivity extends Activity {
 
     private static long espacioLibre() {
         return new StatFs(Environment.getDataDirectory().getPath()).getAvailableBytes();
-    }
-
-    private static long peso(ApplicationInfo a) {
-        long t = a.sourceDir == null ? 0 : new File(a.sourceDir).length();
-        if (a.splitSourceDirs != null) for (String s : a.splitSourceDirs) t += new File(s).length();
-        return t;
     }
 
     private static String parche() {
