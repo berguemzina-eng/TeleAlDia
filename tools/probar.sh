@@ -35,22 +35,17 @@ ir 2; sleep 3; toca corto "تفعيل"; sleep 4; foto 05-permitir 0; quien "perm
 for v in 1 2 3; do t BACK; done; (python3 tools/puente.py sirve > puente.txt 2>&1 &); sleep 1; adb reverse --remove-all; adb reverse tcp:5555 tcp:5600
 listo(){ python3 tools/toca.py corto "حذف عدة" | grep -q "^ok"; }
 for v in 1 2 3; do ir 0; ir 2; sleep 12; if listo; then t BACK; break; fi; toca corto "تفعيل"; sleep 25; if listo; then t BACK; break; fi; done; ir 0; ir 2; sleep 20; cat puente.txt
-foto 07-lista 0; adb shell dumpsys package $A | grep -A1 "WRITE_SECURE_SETTINGS: granted"; adb shell appops get $A GET_USAGE_STATS
-baja 7; foto 08-lista-abajo 1; ir 0; ir 2; sleep 20; foto 09-otra-vez 0; toca corto "ترتيب"; foto 10-memoria 1; toca corto "ترتيب"; foto 11-sin-abrir 1; toca corto "ترتيب"
-toca corto "مسح المؤقتة"; foto 12-borrando 0; sleep 22; foto 13-temporales 0; toca corto "إغلاق ما"; sleep 24; foto 14-fondo 0; toca corto "سرعة"; adb shell settings get global window_animation_scale; foto 15-anim 0; toca corto "سرعة"; adb shell settings get global animator_duration_scale
-busca "YouTube"; foto 16-opciones 0; toca corto "تعطيله"; foto 17-seguro 1; toca corto 'تعطيل"'; sleep 22; adb shell pm list packages -d | grep youtube; foto 18-apagada 0; busca "YouTube"; foto 19-apagada-op 0; toca corto "إعادة"; sleep 22; echo "apagadas: $(adb shell pm list packages -d | grep -c youtube)"
-ir 0; ir 2; sleep 20; toca corto "حذف عدة"; foto 20-varias 1; toca corto "Mi Cámara"; foto 21-marcada 1; toca corto "متابعة"; foto 22-seguro 1; toca corto 'حذف"'; sleep 25; echo "camara: $(adb shell pm list packages | grep -c $M)"; foto 23-borrada 0
-ir 3; busca "ما يظهر على"; foto 24-grupo 1; toca corto "اختيار"; foto 25-ver 1; toca corto "YouTube"; toca corto "Play Store"; foto 26-quitadas 1; toca corto "تم"; t HOME; sleep 4; foto 27-inicio 0; t BACK; sleep 1; foto 27-inicio 0; ir 3; busca "ما يظهر على"; toca corto "اختيار"; toca corto "YouTube"; foto 28-vuelve 1; toca corto "تم"; t HOME; foto 29-inicio2 4
+foto 07-lista 0
+esta(){ echo "$1: instalada $(adb shell pm list packages --user 0 | grep -c "$2")  en /data $(adb shell pm path $2 2>/dev/null | grep -c /data/)"; }
+PJ=com.google.android.play.games
+echo "=== actualizada: se reinstala encima para que tenga copia en /data"; P=$(adb shell pm path $PJ | head -1 | sed 's/package://' | tr -d '\r'); echo "$P"; adb pull "$P" pj.apk | tail -1; adb install -r pj.apk; esta antes $PJ; ir 0; ir 2; sleep 20
+echo "=== borrar YouTube, una sola"; esta antes $YT; busca "YouTube"; foto 08-opciones 0; toca corto "حذفه من"; foto 09-seguro 1; toca corto 'حذف"'; sleep 24; foto 10-borrada 0; esta despues $YT; t HOME; foto 11-inicio 4
+echo "=== borrar varias: Play Games actualizada, Mi Camara"; ir 0; ir 2; sleep 20; toca corto "حذف عدة"; foto 12-varias 1; toca corto "Play Games"; toca corto "Mi Cámara"; foto 13-marcadas 1; toca corto "متابعة"; foto 14-seguro 1; toca corto 'حذف"'; sleep 32; foto 15-hecho 0; esta despues $PJ; esta despues $M; adb shell pm list packages -u --user 0 | grep -E "$PJ|$YT"
+echo "=== recuperar"; busca "استرجاع"; foto 16-recuperar 1; toca corto "YouTube"; sleep 24; foto 17-recuperada 0; esta recuperada $YT; adb shell pm list packages -d | grep -c youtube; ab com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity; quien "abre"; sleep 3; t HOME; foto 18-inicio 4
+echo "=== reinicio: lo borrado sigue borrado"; esta "antes de reiniciar" $PJ; adb shell dumpsys package $PJ | grep -m2 -E "User 0:|codePath"
 echo "SIN TRADUCIR:"; adb logcat -d | grep SinTraducir | sed 's/.*SinTraducir *: //' | sort | uniq -c | sort -rn | head -30
 echo "FALLOS:"; adb logcat -d | grep -E "FATAL EXCEPTION|E AndroidRuntime|ANR in" | grep -v svc | grep -A12 -B2 telealdia | head -40
-echo "PUENTE:"; cat puente.txt; adb logcat -d | grep "Sin limpieza"; echo "APAGAR SOLA:"; adb shell settings put global telealdia_apagar 1
-cat > ap.sh <<'E'
-R=/sdcard/ap.txt; sleep 4; echo "antes $(settings get global adb_enabled)" > $R
-am start -n es.telealdia.app/.MainActivity --ei seccion 2; sleep 25; echo "limpiando $(settings get global adb_enabled)" >> $R
-am start -n es.telealdia.app/.MainActivity --ei seccion 0; sleep 5; echo "al salir $(settings get global adb_enabled)" >> $R
-am start -n es.telealdia.app/.MainActivity --ei seccion 2; sleep 28; echo "otra vez $(settings get global adb_enabled)" >> $R; uiautomator dump /sdcard/fin.xml; screencap -p /sdcard/fin.png
-am start -n es.telealdia.app/.MainActivity --ei seccion 0; sleep 5; echo "al salir $(settings get global adb_enabled)" >> $R
-settings put global telealdia_apagar 0; settings put global adb_enabled 1; echo fin >> $R
-E
-adb push ap.sh /data/local/tmp/; adb shell "setsid sh /data/local/tmp/ap.sh >/dev/null 2>&1 &"; sleep 92; timeout 20 adb kill-server; sleep 2; timeout 20 adb start-server; sleep 8; timeout 40 adb wait-for-device; adb devices; adb shell cat /sdcard/ap.txt; adb pull /sdcard/fin.png capturas/30-sola.png
+echo "PUENTE:"; cat puente.txt; adb logcat -d | grep "Sin limpieza"
+timeout 20 adb reboot; sleep 20; for v in 1 2 3 4 5 6 7 8 9; do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 10; done; sleep 15
+esta "tras reiniciar" $PJ; esta "tras reiniciar" $YT; adb shell dumpsys package $PJ | grep -m1 "User 0:"; foto 19-reinicio 2
 exit 0

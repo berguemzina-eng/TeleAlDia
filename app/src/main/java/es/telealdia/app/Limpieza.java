@@ -43,8 +43,8 @@ final class Limpieza {
 
     static final class App {
         String paquete, nombre;
-        /** Vino con la tele: no se borra, solo se puede apagar. */
-        boolean deLaTele, apagada;
+        /** Vino con la tele: su copia de fábrica no se toca, así que siempre se puede recuperar. */
+        boolean deLaTele, apagada, puestaAlDia;
         /** Bytes; el temporal también está dentro de los datos. Memoria y última vez, -1 si no se saben. */
         long programa, datos, temporal, memoria = -1, ultima = -1;
 
@@ -53,7 +53,9 @@ final class Limpieza {
 
     /** Sin esto la tele deja de funcionar bien, o no habría forma de volver atrás. */
     private static final Set<String> INTOCABLES = new HashSet<>(Arrays.asList("com.android.vending", "com.google.android.gms",
-            "com.android.settings", "com.android.tv.settings", "com.mediatek.wwtv.tvcenter", "com.mediatek.wwtv.mediaplayer"));
+            "com.android.settings", "com.android.tv.settings", "com.mediatek.wwtv.tvcenter", "com.mediatek.wwtv.mediaplayer",
+            "com.android.packageinstaller", "com.google.android.packageinstaller", "com.android.permissioncontroller", "com.google.android.permissioncontroller",
+            "com.android.systemui", "com.android.providers.settings", "com.android.bluetooth"));
 
     private static Adb consola;
     /** La depuración la encendió esta app: al salir de la limpieza, la apaga. */
@@ -147,7 +149,18 @@ final class Limpieza {
 
     // ---------- Órdenes ----------
 
-    static boolean desinstalar(App a) throws IOException { return !a.deLaTele && orden("pm uninstall " + de(a), 60).contains("Success"); }
+    static boolean desinstalar(App a) throws IOException {
+        if (!a.deLaTele) return orden("pm uninstall " + de(a), 60).contains("Success");
+        // Primero sus actualizaciones, que son lo que ocupa sitio; después se quita la de fábrica, que queda guardada en el sistema.
+        if (a.puestaAlDia) orden("pm uninstall " + de(a), 60);
+        return orden("pm uninstall --user 0 " + de(a), 60).contains("Success");
+    }
+
+    static boolean recuperar(App a) throws IOException {
+        if (!orden("cmd package install-existing --user 0 " + de(a), 60).contains("installed for user")) return false;
+        orden("pm enable " + de(a), 30);
+        return true;
+    }
 
     static boolean borrarDatos(App a) throws IOException { return orden("pm clear " + de(a), 60).contains("Success"); }
 
@@ -188,6 +201,9 @@ final class Limpieza {
         for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DISABLED_COMPONENTS)) fuera.add(r.activityInfo.packageName);
         // Sin teclado no se podría escribir ni para arreglarlo.
         for (android.view.inputmethod.InputMethodInfo i : c.getSystemService(android.view.inputmethod.InputMethodManager.class).getInputMethodList()) fuera.add(i.getPackageName());
+        // Las que llevan el HDMI y las demás entradas.
+        android.media.tv.TvInputManager tv = c.getSystemService(android.media.tv.TvInputManager.class);
+        if (tv != null) for (android.media.tv.TvInputInfo i : tv.getTvInputList()) if (i.isPassthroughInput()) fuera.add(i.getServiceInfo().packageName);
         boolean mide = puedeMedir(c);
         Map<String, UsageStats> usos = new HashMap<>();
         long ahora = System.currentTimeMillis();
@@ -199,6 +215,7 @@ final class Limpieza {
             App a = new App();
             a.paquete = i.packageName;
             a.deLaTele = (i.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+            a.puestaAlDia = (i.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
             a.apagada = !i.enabled;
             if (a.paquete.equals(c.getPackageName()) || INTOCABLES.contains(a.paquete) || fuera.contains(a.paquete)) continue;
             if (a.deLaTele && !abribles.contains(a.paquete)) continue;
@@ -216,6 +233,22 @@ final class Limpieza {
             if (mide) a.ultima = u == null || u.getLastTimeUsed() < 86_400_000L ? 0 : u.getLastTimeUsed();
             l.add(a);
         }
+        return l;
+    }
+
+    /** Las de la tele que se han borrado: el sistema las sigue conociendo, y de ahí se recuperan. */
+    static List<App> borradas(Context c) {
+        PackageManager pm = c.getPackageManager();
+        List<App> l = new ArrayList<>();
+        for (ApplicationInfo i : pm.getInstalledApplications(PackageManager.MATCH_UNINSTALLED_PACKAGES)) {
+            if ((i.flags & ApplicationInfo.FLAG_SYSTEM) == 0 || (i.flags & ApplicationInfo.FLAG_INSTALLED) != 0) continue;
+            App a = new App();
+            a.paquete = i.packageName;
+            a.deLaTele = true;
+            a.nombre = String.valueOf(pm.getApplicationLabel(i));
+            l.add(a);
+        }
+        l.sort((a, b) -> a.nombre.compareToIgnoreCase(b.nombre));
         return l;
     }
 

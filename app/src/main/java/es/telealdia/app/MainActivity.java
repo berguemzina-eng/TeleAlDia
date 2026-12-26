@@ -368,7 +368,7 @@ public class MainActivity extends Activity {
 
     // ---------- Limpiar ----------
 
-    private List<Limpieza.App> medidas;
+    private List<Limpieza.App> medidas, borradas = new ArrayList<>();
     private boolean limpiando;
     private int comoOrdena;
 
@@ -413,6 +413,7 @@ public class MainActivity extends Activity {
         if (medidas == null) { if (!limpiando) medir(null); else parrafo("Midiendo las apps…"); return; }
         final String[] ordenes = {"Lo que más ocupa", "Lo que más memoria usa", "Lo que hace más que no abres"};
         if (si) fila("Orden de la lista", ordenes[comoOrdena], null, v -> { comoOrdena = (comoOrdena + 1) % ordenes.length; mostrar(ACELERAR); principal.requestFocus(); });
+        if (si && !borradas.isEmpty()) fila("Recuperar apps de la tele", String.valueOf(borradas.size()), null, v -> recuperar());
         Limpieza.ordenar(medidas, si ? comoOrdena : 0);
         for (int suyas = 0; suyas < 2; suyas++) {
             boolean primera = true;
@@ -463,10 +464,11 @@ public class MainActivity extends Activity {
         limpiando = true;
         hiloLimpieza.execute(() -> {
             try { Limpieza.enlazar(getApplicationContext(), false); } catch (IOException e) { /* sin enlace se enseña lo que se pueda */ }
-            final List<Limpieza.App> l = Limpieza.medir(getApplicationContext());
+            final List<Limpieza.App> l = Limpieza.medir(getApplicationContext()), b = Limpieza.borradas(getApplicationContext());
             enPantalla(() -> {
                 limpiando = false;
                 medidas = l;
+                borradas = b;
                 // Se fue mientras se medía: se cierra todo y al volver se mide otra vez.
                 if (seccion != ACELERAR || !visible) { salirDeLimpieza(); return; }
                 boolean enMenu = menu.hasFocus();
@@ -512,6 +514,17 @@ public class MainActivity extends Activity {
         });
     }
 
+    private static final String AVISO_TELE = "Vino con la tele. Desaparece con sus datos y no vuelve al apagar y encender. Si te hace falta, la traes de vuelta con «Recuperar apps de la tele».";
+
+    private void recuperar() {
+        if (limpiando) { decir("Espera a que termine.", SUAVE); return; }
+        final List<Limpieza.App> l = borradas;
+        String[] n = new String[l.size()];
+        for (int i = 0; i < n.length; i++) n[i] = Idioma.literal(l.get(i).nombre);
+        new Dialogo(this).setTitle("¿Cuál quieres recuperar?").setItems(n, (d, i) ->
+                limpiar("Recuperando " + n[i] + "…", () -> Limpieza.recuperar(l.get(i)) ? "Recuperada." : "La tele no deja recuperarla.")).show();
+    }
+
     private void opciones(final Limpieza.App a) {
         if (limpiando) { decir("Espera a que termine.", SUAVE); return; }
         final String nombre = Idioma.literal(a.nombre);
@@ -528,10 +541,15 @@ public class MainActivity extends Activity {
                         () -> limpiar("Borrando los datos de " + nombre + "…", () -> Limpieza.borrarDatos(a) ? "Datos borrados." : "La tele no deja borrarlos.")));
                 if (a.deLaTele) {
                     t.add("Desactivarla");
-                    r.add(() -> seguro("¿Desactivar " + nombre + "?", "Vino con la tele y no se puede borrar del todo. Deja de funcionar y de gastar memoria. Puedes volver a activarla aquí.", "Desactivar",
+                    r.add(() -> seguro("¿Desactivar " + nombre + "?", "Deja de funcionar y de gastar memoria, pero sigue en la lista. Puedes volver a activarla aquí.", "Desactivar",
                             () -> limpiar("Desactivando " + nombre + "…", () -> Limpieza.apagar(a, true) ? "Desactivada." : "La tele no deja desactivarla.")));
                 }
             }
+        }
+        if (a.deLaTele && Limpieza.enlazada()) {
+            t.add("Borrarla de la tele");
+            r.add(() -> seguro("¿Borrar " + nombre + " de la tele?", AVISO_TELE, "Desinstalar",
+                    () -> limpiar("Desinstalando " + nombre + "…", () -> Limpieza.desinstalar(a) ? "Desinstalada." : "La tele no deja borrarla. Prueba a desactivarla.")));
         }
         if (!a.deLaTele) {
             t.add("Desinstalarla");
@@ -562,16 +580,20 @@ public class MainActivity extends Activity {
         if (limpiando || medidas == null) { decir("Espera a que termine.", SUAVE); return; }
         final List<Limpieza.App> suyas = new ArrayList<>();
         for (Limpieza.App a : medidas) if (!a.deLaTele) suyas.add(a);
+        final int propias = suyas.size();
+        for (Limpieza.App a : medidas) if (a.deLaTele) suyas.add(a);
         if (suyas.isEmpty()) { decir("No tienes apps que desinstalar.", SUAVE); return; }
         final String[] n = new String[suyas.size()];
-        for (int i = 0; i < n.length; i++) n[i] = suyas.get(i).nombre + "  ·  " + Idioma.cifras(Logica.tamano(suyas.get(i).todo()));
+        for (int i = 0; i < n.length; i++) n[i] = suyas.get(i).nombre + "  ·  " + (i < propias ? Idioma.cifras(Logica.tamano(suyas.get(i).todo())) : Idioma.t("Vino con la tele"));
         final boolean[] si = new boolean[n.length];
         new Dialogo(this).setTitle("¿Cuáles quieres desinstalar?").setMultiChoiceItems(n, si, (d, i, v) -> { }).setNegativeButton("Cancelar", null).setPositiveButton("Seguir", (d, x) -> {
             final List<Limpieza.App> fuera = new ArrayList<>();
             StringBuilder s = new StringBuilder();
+            boolean tele = false;
+            for (int i = propias; i < si.length; i++) tele |= si[i];
             for (int i = 0; i < si.length; i++) if (si[i]) { fuera.add(suyas.get(i)); s.append(s.length() > 0 ? ", " : "").append(suyas.get(i).nombre); }
             if (fuera.isEmpty()) return;
-            seguro("¿Desinstalar " + fuera.size() + " apps?", Idioma.literal(s.toString()), "Desinstalar", () -> limpiar("Desinstalando…", () -> {
+            seguro("¿Desinstalar " + fuera.size() + " apps?", Idioma.literal(s.toString()) + (tele ? "\n" + "Las de la tele se pueden recuperar después." : ""), "Desinstalar", () -> limpiar("Desinstalando…", () -> {
                 int bien = 0;
                 for (Limpieza.App a : fuera) if (Limpieza.desinstalar(a)) bien++;
                 return "Desinstaladas: " + bien + " de " + fuera.size() + ".";

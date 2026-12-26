@@ -526,7 +526,19 @@ Datos borrados.	تم مسح البيانات.
 La tele no deja borrarlos.	التلفاز لا يسمح بمسحها.
 Desactivarla	تعطيله
 ¿Desactivar {}?	هل تعطّل {}؟
-Vino con la tele y no se puede borrar del todo. Deja de funcionar y de gastar memoria. Puedes volver a activarla aquí.	جاء مع التلفاز ولا يُحذف نهائيًا. سيتوقف عن العمل وعن استهلاك الذاكرة. يمكنك إعادة تفعيله من هنا.
+Deja de funcionar y de gastar memoria, pero sigue en la lista. Puedes volver a activarla aquí.	سيتوقف عن العمل وعن استهلاك الذاكرة، لكنه يبقى في القائمة. يمكنك إعادة تفعيله من هنا.
+Borrarla de la tele	حذفه من التلفاز
+¿Borrar {} de la tele?	هل تحذف {} من التلفاز؟
+Vino con la tele. Desaparece con sus datos y no vuelve al apagar y encender. Si te hace falta, la traes de vuelta con «Recuperar apps de la tele».	جاء مع التلفاز. سيختفي مع بياناته ولا يرجع عند إعادة التشغيل. إن احتجته فأرجعه من «استرجاع تطبيقات التلفاز».
+La tele no deja borrarla. Prueba a desactivarla.	التلفاز لا يسمح بحذفه. جرّب تعطيله.
+Recuperar apps de la tele	استرجاع تطبيقات التلفاز
+¿Cuál quieres recuperar?	ما الذي تريد استرجاعه؟
+Recuperando {}…	جارٍ استرجاع {}…
+Recuperada.	تم الاسترجاع.
+La tele no deja recuperarla.	التلفاز لا يسمح باسترجاعه.
+Vino con la tele	جاء مع التلفاز
+Las de la tele se pueden recuperar después.	تطبيقات التلفاز يمكن استرجاعها لاحقًا.
+Ahora también puedes borrar las apps que vinieron con la tele, y recuperarlas si te hacen falta.	يمكنك الآن حذف التطبيقات التي جاءت مع التلفاز أيضًا، واسترجاعها إن احتجتها.
 Desactivar	تعطيل
 Desactivando {}…	جارٍ تعطيل {}…
 Desactivada.	تم التعطيل.
