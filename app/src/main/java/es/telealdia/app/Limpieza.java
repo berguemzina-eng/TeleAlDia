@@ -99,6 +99,7 @@ final class Limpieza {
             break;
         } catch (Adb.SinPermiso e) { throw e; }
         catch (IOException e) {
+            if (BuildConfig.DEMO) android.util.Log.i("TeleAlDia", "Consola, intento " + vez + ": " + e);
             // Recién encendida tarda unos segundos en contestar.
             if (vez >= (encendidaAqui ? 10 : 1)) throw e;
             try { Thread.sleep(800); } catch (InterruptedException i) { Thread.currentThread().interrupt(); throw e; }
