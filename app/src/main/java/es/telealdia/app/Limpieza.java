@@ -75,6 +75,8 @@ final class Limpieza {
         return p;
     }
 
+    private static android.content.SharedPreferences prefs(Context c) { return c.getSharedPreferences("limpieza", Context.MODE_PRIVATE); }
+
     private static boolean puedeEncender(Context c) {
         return c.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED;
     }
@@ -101,13 +103,17 @@ final class Limpieza {
         catch (IOException e) {
             if (BuildConfig.DEMO) android.util.Log.i("TeleAlDia", "Consola, intento " + vez + ": " + e);
             // Recién encendida tarda unos segundos en contestar.
-            if (vez >= (encendidaAqui ? 10 : 1)) throw e;
+            if (vez >= (encendidaAqui ? 10 : 1)) {
+                // Hay teles que solo abren el puerto si la enciende una persona: en esas, no se vuelve a apagar.
+                if (encendidaAqui) prefs(c).edit().putBoolean("dejar", true).apply();
+                throw e;
+            }
             try { Thread.sleep(800); } catch (InterruptedException i) { Thread.currentThread().interrupt(); throw e; }
         }
         // Con estos dos permisos ya no hay que volver a Ajustes: ver tamaños y encender la depuración solo al limpiar.
         if (!puedeEncender(c)) consola.orden("pm grant " + c.getPackageName() + " android.permission.WRITE_SECURE_SETTINGS", 15);
         if (!puedeMedir(c)) consola.orden("appops set " + c.getPackageName() + " GET_USAGE_STATS allow", 15);
-        if (puedeEncender(c)) encendidaAqui = true;
+        if (puedeEncender(c)) encendidaAqui = !prefs(c).getBoolean("dejar", false);
     }
 
     static synchronized boolean enlazada() { return consola != null; }
@@ -117,6 +123,7 @@ final class Limpieza {
         soltar();
         if (!encendidaAqui || !puedeEncender(c)) return;
         encendidaAqui = false;
+        if (prefs(c).getBoolean("dejar", false)) return;
         // La tele de prueba se maneja por aquí mismo: apagarla la dejaría sin mando.
         if (BuildConfig.DEMO && Settings.Global.getInt(c.getContentResolver(), "telealdia_apagar", 0) == 0) return;
         Settings.Global.putInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0);

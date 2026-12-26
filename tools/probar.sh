@@ -52,5 +52,5 @@ am start -n es.telealdia.app/.MainActivity --ei seccion 2; sleep 28; echo "otra 
 am start -n es.telealdia.app/.MainActivity --ei seccion 0; sleep 5; echo "al salir $(settings get global adb_enabled)" >> $R
 settings put global telealdia_apagar 0; settings put global adb_enabled 1; echo fin >> $R
 E
-adb push ap.sh /data/local/tmp/; adb shell "setsid sh /data/local/tmp/ap.sh >/dev/null 2>&1 &"; sleep 85; timeout 60 adb wait-for-device; sleep 3; adb shell cat /sdcard/ap.txt; adb pull /sdcard/fin.png capturas/30-sola.png
+adb push ap.sh /data/local/tmp/; adb shell "setsid sh /data/local/tmp/ap.sh >/dev/null 2>&1 &"; sleep 92; timeout 20 adb kill-server; sleep 2; timeout 20 adb start-server; sleep 8; timeout 40 adb wait-for-device; adb devices; adb shell cat /sdcard/ap.txt; adb pull /sdcard/fin.png capturas/30-sola.png
 exit 0

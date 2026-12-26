@@ -394,13 +394,13 @@ public class MainActivity extends Activity {
             principal = boton("Borrar temporales", true, v -> limpiar("Borrando archivos temporales…", () -> {
                 long antes = espacioLibre();
                 Limpieza.borrarTemporales();
-                return "Hecho. Se han liberado " + Idioma.literal(Logica.tamano(Math.max(0, espacioLibre() - antes))) + ".";
+                return "Hecho. Se han liberado " + Idioma.literal(Idioma.cifras(Logica.tamano(Math.max(0, espacioLibre() - antes)))) + ".";
             }));
             Button b = boton("Cerrar lo del fondo", false, v -> limpiar("Cerrando apps…", () -> {
                 long antes = memoria().availMem;
                 Limpieza.cerrarSegundoPlano();
                 Thread.sleep(1500);
-                return "Hecho. Memoria libre: " + Idioma.literal(Logica.tamano(antes) + " → " + Logica.tamano(memoria().availMem)) + ".";
+                return "Hecho. Memoria libre: " + Idioma.literal(Idioma.cifras(Logica.tamano(antes) + " → " + Logica.tamano(memoria().availMem))) + ".";
             }));
             Button c = boton("Desinstalar varias", false, v -> desinstalarVarias());
             juntar((Button) principal, b, c);
@@ -422,7 +422,7 @@ public class MainActivity extends Activity {
                 primera = false;
                 TextView[] t = fila(Idioma.literal(a.nombre), a.apagada ? "Desactivada" : Logica.tamano(a.todo()), a.paquete, v -> opciones(a));
                 if (a.apagada) t[2].setTextColor(ROJO);
-                String d = a.memoria > 0 ? "Memoria: " + Idioma.literal(Logica.tamano(a.memoria)) : "";
+                String d = a.memoria > 0 ? "Memoria: " + Idioma.literal(Idioma.cifras(Logica.tamano(a.memoria))) : "";
                 if (a.ultima >= 0) d += (d.isEmpty() ? "" : "  ·  ") + (a.ultima == 0 ? "Sin abrir en un año" : "Abierta " + cuando(a.ultima));
                 if (!d.isEmpty()) { t[1].setText(Idioma.t(d)); t[1].setVisibility(View.VISIBLE); }
             }
@@ -645,6 +645,7 @@ public class MainActivity extends Activity {
     }
 
     private void loQueSeVe() {
+        fila("Elegir lo que se ve", "Apps, botones y entradas", null, v -> elegirVisibles());
         final String ciudad = new Tiempo(this).ciudad();
         fila("El tiempo", ciudad == null ? "Elegir ciudad" : Idioma.literal(ciudad), null, v -> elegirCiudad());
         fila("Fecha hijri", Hijri.visible(this) ? Hijri.texto(this) : "Desactivado", null, v -> hijri());
@@ -661,7 +662,6 @@ public class MainActivity extends Activity {
                     new Intent(Intent.ACTION_MAIN).setClassName("com.android.tv.settings", "com.android.tv.settings.device.display.daydream.DaydreamActivity"),
                     new Intent(Settings.ACTION_DISPLAY_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
         });
-        fila("Elegir lo que se ve", "Apps, botones y entradas", null, v -> elegirVisibles());
     }
 
     private void desdeElMovil() {
